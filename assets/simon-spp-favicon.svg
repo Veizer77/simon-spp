@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 288" role="img" aria-labelledby="title">
+  <title id="title">SIMON SPP Favicon Badge</title>
+  <rect x="8" y="8" width="272" height="272" rx="64" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="8"/>
+  <g transform="translate(26, 26) scale(0.82)">
+    <g fill="none" stroke="#0A2547" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M260 119V237c0 9-7 16-16 16H44c-9 0-16-7-16-16V60c0-5 4-9 9-9h71c5 0 9 2 12 6l16 22h109c9 0 15 6 15 13"/>
+      <path d="M260 119H111c-11 0-20 9-20 20s9 19 20 19h66c11 0 20 9 20 20s-9 20-20 20H84"/>
+    </g>
+    <circle cx="68.5" cy="198" r="16.5" fill="#E5A000"/>
+  </g>
+</svg>

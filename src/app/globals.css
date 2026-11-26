@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #F7F9FC;
+  color: #0F172A;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+.chart-grid-line {
+  stroke: #F1F5F9;
+  stroke-width: 1.2;
+}
+
+.transition-smooth {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.donut-segment {
+  cursor: pointer;
+  transition: stroke-width 0.2s ease, opacity 0.2s ease;
+}
+.donut-segment:hover {
+  stroke-width: 28;
+}
+
+select.select-clean {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sticky columns untuk tabel 18 kolom OPNAME */
+.sticky-col-left {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
+}
+.sticky-col-right {
+  position: sticky;
+  right: 0;
+  z-index: 10;
+  box-shadow: -4px 0 8px -4px rgba(15, 23, 42, 0.08);
+}
