@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import {
+  PinRowButton,
+  StickyPinnedDock,
+  type StickyPinnedItem,
+} from '@/components/PinControls';
+import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
 import type { Peran, RiwayatUnggahanItem } from '@/types/simon';
 
 interface RiwayatViewProps {
@@ -19,7 +25,33 @@ export default function RiwayatView({
   onPulihkanVersi,
 }: RiwayatViewProps) {
   const [konfirmasiPulihkanId, setKonfirmasiPulihkanId] = useState<string | null>(null);
-  const adalahSpp = peran === 'SPP';
+  const { pinnedIds, isPinned, togglePin, clearPins } = usePinDaftar('riwayat');
+  const adalahAdmin = peran === 'ADMIN';
+
+  const riwayatTerpin = useMemo(
+    () => urutkanDenganPin(riwayatUnggahan, (item) => item.id, pinnedIds),
+    [riwayatUnggahan, pinnedIds]
+  );
+
+  const pinnedDockItems = useMemo<StickyPinnedItem[]>(
+    () =>
+      riwayatTerpin
+        .filter((item) => isPinned(item.id))
+        .map((item) => ({
+          id: item.id,
+          judul: item.namaFile,
+          subjudul: `${item.waktu} • ${item.pengunggah}`,
+          badgeText:
+            item.id === versiUnggahanAktif
+              ? 'Versi Dipakai'
+              : `${Number(item.jumlahValid || 0).toLocaleString('id-ID')} berkas`,
+          badgeClass:
+            item.id === versiUnggahanAktif
+              ? 'bg-blue-50 text-brand-blue border-blue-200'
+              : 'bg-slate-100 text-slate-700 border-slate-200',
+        })),
+    [riwayatTerpin, isPinned, versiUnggahanAktif]
+  );
 
   return (
     <div id="view-riwayat" className="space-y-4">
@@ -43,10 +75,19 @@ export default function RiwayatView({
           </h2>
           <p className="text-[13px] text-slate-500 mt-1">
             Setiap impor Excel atau penyimpanan cadangan di <em>Kelola Berkas</em> tercatat di
-            sini. Apabila terjadi kekeliruan input atau impor, Petugas SPP dapat mengembalikan seluruh
+            sini. Apabila terjadi kekeliruan input atau impor, Admin dapat mengembalikan seluruh
             data ke versi sebelumnya kapan saja.
           </p>
         </div>
+
+        <StickyPinnedDock
+          id="riwayat-sticky-pinned"
+          items={pinnedDockItems}
+          judul="Versi Disematkan"
+          variant="sticky-page"
+          onUnpin={togglePin}
+          onClearAll={clearPins}
+        />
 
         <div className="overflow-x-auto border border-slate-100 rounded-2xl">
           <table className="w-full text-left border-collapse">
@@ -60,15 +101,35 @@ export default function RiwayatView({
               </tr>
             </thead>
             <tbody id="tbody-riwayat-unggulan" className="divide-y divide-slate-100 text-[13px] text-slate-800">
-              {riwayatUnggahan.map((item) => {
+              {riwayatTerpin.map((item) => {
                 const aktif = item.id === versiUnggahanAktif;
                 const sedangKonfirmasi = item.id === konfirmasiPulihkanId;
                 const punyaSnapshot = Array.isArray(item.daftarBerkasSnapshot);
+                const disematkan = isPinned(item.id);
 
                 return (
-                  <tr key={item.id} className={aktif ? 'bg-blue-50/40' : 'bg-white'}>
+                  <tr
+                    key={item.id}
+                    data-pinned-row={disematkan ? 'true' : undefined}
+                    className={
+                      disematkan
+                        ? 'bg-amber-50/75'
+                        : aktif
+                        ? 'bg-blue-50/40'
+                        : 'bg-white'
+                    }
+                  >
                     <td className="py-4 px-4 font-semibold text-slate-900 tabular-nums">
-                      {item.waktu}
+                      <div className="flex items-center gap-2">
+                        <PinRowButton
+                          pinned={disematkan}
+                          itemKey={item.id}
+                          label={item.namaFile}
+                          size="xs"
+                          onToggle={() => togglePin(item.id)}
+                        />
+                        <span>{item.waktu}</span>
+                      </div>
                     </td>
                     <td className="py-4 px-4 font-medium text-slate-800">
                       {item.namaFile}{' '}
@@ -87,8 +148,8 @@ export default function RiwayatView({
                         <span className="text-xs font-semibold text-brand-blue">
                           Aktif Saat Ini
                         </span>
-                      ) : !adalahSpp ? (
-                        <span className="text-xs text-slate-400">Hanya Petugas SPP</span>
+                      ) : !adalahAdmin ? (
+                        <span className="text-xs text-slate-400">Hanya Admin</span>
                       ) : !punyaSnapshot ? (
                         <span className="text-xs text-slate-400">Snapshot tidak tersedia</span>
                       ) : sedangKonfirmasi ? (

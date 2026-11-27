@@ -1,8 +1,13 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import PeriodeBulanFilter from '@/components/PeriodeBulanFilter';
-import { UKURAN_HALAMAN } from '@/data/constants';
+import {
+  PinRowButton,
+  StickyPinnedDock,
+  type StickyPinnedItem,
+} from '@/components/PinControls';
+import { STATUS_STANDAR_LIST, UKURAN_HALAMAN } from '@/data/constants';
 import {
   adalahStatusTuntas,
   adalahTanggalISOValid,
@@ -13,7 +18,8 @@ import {
   hitungLamaHari,
   teksLencanaPosisi,
 } from '@/lib/berkas-engine';
-import type { BerkasRecord, ModeKolom } from '@/types/simon';
+import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
+import type { BerkasRecord, ModeKolom, UrutanBerkas } from '@/types/simon';
 
 interface PantauTableSectionProps {
   hasil: BerkasRecord[];
@@ -24,9 +30,13 @@ interface PantauTableSectionProps {
   kataKunci: string;
   statusFilter: string;
   kecamatan: string;
+  desaFilter: string;
   permohonan: string;
   petugas: string;
+  namaPUFilter: string;
+  namaPGFilter: string;
   kondisiKhusus: string;
+  modeUrut: UrutanBerkas;
   kartuKpiAktif: string | null;
   irisanDonatAktif: string | null;
   bulanPosisiFilter: string | null;
@@ -34,17 +44,26 @@ interface PantauTableSectionProps {
   periodeBulanSampai: string;
   tahunTersedia: number[];
   opsiKecamatan: string[];
+  opsiDesa: string[];
   opsiPermohonan: string[];
   opsiPetugas: string[];
+  opsiNamaPU: [string, number][];
+  jumlahTanpaPU: number;
+  opsiNamaPG: [string, number][];
+  jumlahTanpaPG: number;
   onUbahModeKolom: (mode: ModeKolom) => void;
   onHapusSemuaPilihan: () => void;
   onEksporExcel: () => void;
   onKataKunciChange: (val: string) => void;
   onStatusChange: (val: string) => void;
   onKecamatanChange: (val: string) => void;
+  onDesaChange: (val: string) => void;
   onPermohonanChange: (val: string) => void;
   onPetugasChange: (val: string) => void;
+  onNamaPUChange: (val: string) => void;
+  onNamaPGChange: (val: string) => void;
   onKondisiKhususChange: (val: string) => void;
+  onUbahUrutan: (val: UrutanBerkas) => void;
   onPeriodeBulanChange: (dari: string, sampai: string) => void;
   onUbahHalaman: (delta: number) => void;
   onBukaRincian: (id: string) => void;
@@ -67,9 +86,13 @@ export default function PantauTableSection({
   kataKunci,
   statusFilter,
   kecamatan,
+  desaFilter,
   permohonan,
   petugas,
+  namaPUFilter,
+  namaPGFilter,
   kondisiKhusus,
+  modeUrut,
   kartuKpiAktif,
   irisanDonatAktif,
   bulanPosisiFilter,
@@ -77,22 +100,41 @@ export default function PantauTableSection({
   periodeBulanSampai,
   tahunTersedia,
   opsiKecamatan,
+  opsiDesa,
   opsiPermohonan,
   opsiPetugas,
+  opsiNamaPU,
+  jumlahTanpaPU,
+  opsiNamaPG,
+  jumlahTanpaPG,
   onUbahModeKolom,
   onHapusSemuaPilihan,
   onEksporExcel,
   onKataKunciChange,
   onStatusChange,
   onKecamatanChange,
+  onDesaChange,
   onPermohonanChange,
   onPetugasChange,
+  onNamaPUChange,
+  onNamaPGChange,
   onKondisiKhususChange,
+  onUbahUrutan,
   onPeriodeBulanChange,
   onUbahHalaman,
   onBukaRincian,
 }: PantauTableSectionProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [filterLanjutanTerbuka, setFilterLanjutanTerbuka] = useState(false);
+  const { pinnedIds, isPinned, togglePin, clearPins } = usePinDaftar('berkas');
+
+  const jumlahFilterLanjutan =
+    (kecamatan !== 'ALL' ? 1 : 0) +
+    (desaFilter !== 'ALL' ? 1 : 0) +
+    (permohonan !== 'ALL' ? 1 : 0) +
+    (petugas !== 'ALL' ? 1 : 0) +
+    (kondisiKhusus !== 'ALL' ? 1 : 0) +
+    (periodeBulanDari || periodeBulanSampai ? 1 : 0);
 
   const bagianKet: string[] = [];
   const namaKpiMap: Record<string, string> = {
@@ -106,6 +148,7 @@ export default function PantauTableSection({
     PHP: 'PHP',
     LOKET: 'LOKET',
     DISURATI_TUTUP: 'Disurati & Ditutup',
+    SP_BA_307: 'SP BA & 307',
     MASALAH_LAIN: 'Bermasalah & Lainnya',
   };
   if (statusFilter !== 'ALL') bagianKet.push(`Status: ${statusFilter}`);
@@ -124,15 +167,67 @@ export default function PantauTableSection({
   if (teksPeriode) bagianKet.push(`Periode: ${teksPeriode}`);
   if (kataKunci) bagianKet.push(`Cari: "${kataKunci}"`);
   if (kecamatan !== 'ALL') bagianKet.push(`Kec. ${kecamatan}`);
+  if (desaFilter !== 'ALL') bagianKet.push(`Desa: ${desaFilter}`);
   if (permohonan !== 'ALL') bagianKet.push(permohonan);
   if (petugas !== 'ALL') bagianKet.push(`Petugas: ${petugas}`);
-  if (kondisiKhusus !== 'ALL') bagianKet.push('Kondisi Khusus');
+  if (namaPUFilter !== 'ALL') {
+    bagianKet.push(namaPUFilter === 'TANPA_PU' ? 'PU: Belum Ada' : `PU: ${namaPUFilter}`);
+  }
+  if (namaPGFilter !== 'ALL') {
+    bagianKet.push(namaPGFilter === 'TANPA_PG' ? 'PG: Belum Ada' : `PG: ${namaPGFilter}`);
+  }
+  const namaKondisiMap: Record<string, string> = {
+    SELESAI_LOKET_PHP: 'Selesai (LOKET & PHP)',
+    BELUM_SELESAI_NON_LOKET_PHP: 'Belum Selesai (Selain LOKET & PHP)',
+    LEBIH_14_HARI: 'Tertahan > 14 Hari',
+    DATA_JANGGAL: 'Tahun / Tanggal Janggal',
+    TIDAK_DI_UNGGAHAN: 'Tidak Ada di Unggahan Terakhir',
+    BERKAS_GANDA: 'Berkas Ganda',
+    BELUM_SETOR_PU: 'Belum Setor PU',
+    ANTRE_KORSUB: 'Antre Korsub',
+    ANTRE_KASI: 'Antre Kasi',
+    KASI_BELUM_SELESAI: 'Sudah Kasi, Belum Serah',
+  };
+  if (kondisiKhusus !== 'ALL') {
+    bagianKet.push(namaKondisiMap[kondisiKhusus] || 'Kondisi Khusus');
+  }
 
-  const totalHalaman = Math.max(1, Math.ceil(hasil.length / UKURAN_HALAMAN));
+  const hasilTerpin = useMemo(
+    () => urutkanDenganPin(hasil, (b) => b.id, pinnedIds),
+    [hasil, pinnedIds]
+  );
+
+  const pinnedDockItems = useMemo<StickyPinnedItem[]>(
+    () =>
+      hasilTerpin
+        .filter((b) => isPinned(b.id))
+        .map((b) => {
+          const noTampil = b.noBerkasUkur || b.nonUkur || b.berkas;
+          const hari = hitungLamaHari(b.tanggalPosisiISO);
+          const metaHari =
+            hari === null
+              ? 'Tgl invalid'
+              : adalahStatusTuntas(b.statusStandar)
+              ? 'Tuntas'
+              : `${hari} hari`;
+          return {
+            id: b.id,
+            judul: `${noTampil} — ${b.nama}`,
+            subjudul: `${b.desa ? `${b.desa}, ` : ''}Kec. ${b.kecamatan}`,
+            badgeText: teksLencanaPosisi(b),
+            badgeClass: gayaLencanaStatus(b.statusStandar),
+            metaKanan: metaHari,
+            onClick: () => onBukaRincian(b.id),
+          };
+        }),
+    [hasilTerpin, isPinned, onBukaRincian]
+  );
+
+  const totalHalaman = Math.max(1, Math.ceil(hasilTerpin.length / UKURAN_HALAMAN));
   const pageSafe = Math.min(Math.max(1, halamanTabel), totalHalaman);
   const mulai = (pageSafe - 1) * UKURAN_HALAMAN;
-  const selesaiIdx = Math.min(mulai + UKURAN_HALAMAN, hasil.length);
-  const irisan = hasil.slice(mulai, selesaiIdx);
+  const selesaiIdx = Math.min(mulai + UKURAN_HALAMAN, hasilTerpin.length);
+  const irisan = hasilTerpin.slice(mulai, selesaiIdx);
   const modeOpname = modeKolomPantau === 'opname';
 
   const handleModeChange = (mode: ModeKolom) => {
@@ -170,6 +265,21 @@ export default function PantauTableSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            id="saring-urutan"
+            value={modeUrut}
+            onChange={(e) => onUbahUrutan(e.target.value as UrutanBerkas)}
+            aria-label="Urutkan Daftar Berkas"
+            className="select-clean h-10 px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/80 text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white cursor-pointer"
+          >
+            <option value="DEFAULT">Urutan Bawaan</option>
+            <option value="TERLAMA_POSISI">Urut: Terlama Tertahan</option>
+            <option value="TGL_POSISI_TERBARU">Urut: Tgl Posisi Terbaru</option>
+            <option value="TGL_POSISI_TERLAMA">Urut: Tgl Posisi Terlama</option>
+            <option value="TGL_SPK_TERLAMA">Urut: Tgl SPK Terlama</option>
+            <option value="NO_BERKAS_ASC">Urut: No. Berkas (A–Z)</option>
+          </select>
+
           <div className="inline-flex rounded-xl bg-[#F7F9FC] p-1 border border-slate-200/80">
             <button
               type="button"
@@ -193,7 +303,7 @@ export default function PantauTableSection({
                   : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
               }
             >
-              17 Kolom OPNAME
+              15 Kolom OPNAME
             </button>
           </div>
 
@@ -227,125 +337,272 @@ export default function PantauTableSection({
         </div>
       </div>
 
-      {/* Bilah Saring Data */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 pt-1">
-        <div className="relative flex items-center h-11 bg-[#F7F9FC] rounded-xl px-3.5 border border-slate-200/70 focus-within:border-brand-blue focus-within:bg-white transition-smooth">
-          <svg
-            className="w-4 h-4 text-slate-400 mr-2.5 shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
-          </svg>
-          <input
-            type="text"
-            id="table-search-input"
-            value={kataKunci}
-            onChange={(e) => onKataKunciChange(e.target.value)}
-            placeholder="Cari no berkas / nama..."
-            className="w-full bg-transparent text-[13px] text-slate-700 placeholder-slate-400 focus:outline-none"
-          />
+      {/* Bilah Saring Utama (Ringkas & Cepat) */}
+      <div className="space-y-3 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+          <div className="lg:col-span-4 relative flex items-center h-11 bg-[#F4F7FB] rounded-xl px-3.5 border border-slate-200/70 focus-within:border-brand-blue focus-within:bg-white transition-smooth">
+            <svg
+              className="w-4 h-4 text-slate-400 mr-2.5 shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+            </svg>
+            <input
+              type="text"
+              id="table-search-input"
+              value={kataKunci}
+              onChange={(e) => onKataKunciChange(e.target.value)}
+              placeholder="Saring no berkas, nama, desa, PU, PG..."
+              className="w-full bg-transparent text-[13px] text-slate-700 placeholder-slate-400 focus:outline-none"
+            />
+          </div>
+
+          <div className="lg:col-span-2">
+            <select
+              id="saring-status"
+              value={statusFilter}
+              onChange={(e) => onStatusChange(e.target.value)}
+              aria-label="Saring berdasarkan Status"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+            >
+              <option value="ALL">Semua Status</option>
+              {STATUS_STANDAR_LIST.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <select
+              id="saring-nama-pu"
+              value={namaPUFilter}
+              onChange={(e) => onNamaPUChange(e.target.value)}
+              aria-label="Saring berdasarkan Nama PU"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+            >
+              <option value="ALL">Semua Nama PU</option>
+              {opsiNamaPU.map(([namaPu, jml]) => (
+                <option key={namaPu} value={namaPu}>
+                  {`${namaPu} (${jml.toLocaleString('id-ID')})`}
+                </option>
+              ))}
+              {jumlahTanpaPU > 0 && (
+                <option value="TANPA_PU">
+                  {`Belum Ada Nama PU (${jumlahTanpaPU.toLocaleString('id-ID')})`}
+                </option>
+              )}
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <select
+              id="saring-nama-pg"
+              value={namaPGFilter}
+              onChange={(e) => onNamaPGChange(e.target.value)}
+              aria-label="Saring berdasarkan Nama PG"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+            >
+              <option value="ALL">Semua Nama PG</option>
+              {opsiNamaPG.map(([namaPg, jml]) => (
+                <option key={namaPg} value={namaPg}>
+                  {`${namaPg} (${jml.toLocaleString('id-ID')})`}
+                </option>
+              ))}
+              {jumlahTanpaPG > 0 && (
+                <option value="TANPA_PG">
+                  {`Belum Ada Nama PG (${jumlahTanpaPG.toLocaleString('id-ID')})`}
+                </option>
+              )}
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <button
+              type="button"
+              id="btn-toggle-filter-lanjutan"
+              onClick={() => setFilterLanjutanTerbuka((v) => !v)}
+              className={`w-full h-11 px-3.5 rounded-xl border text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-smooth ${
+                filterLanjutanTerbuka || jumlahFilterLanjutan > 0
+                  ? 'bg-blue-50 border-brand-blue/40 text-brand-blue'
+                  : 'bg-[#F4F7FB] hover:bg-slate-100 border-slate-200/70 text-slate-700'
+              }`}
+            >
+              <svg
+                className="w-4 h-4 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+                />
+              </svg>
+              <span>Filter Lanjutan</span>
+              {jumlahFilterLanjutan > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-brand-blue text-white text-[10.5px] font-bold leading-none tabular-nums">
+                  {jumlahFilterLanjutan}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
-        <div>
-          <select
-            id="saring-status"
-            value={statusFilter}
-            onChange={(e) => onStatusChange(e.target.value)}
-            aria-label="Saring berdasarkan Status"
-            className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+        {/* Panel Filter Lanjutan (Collapsible agar tampilan tetap ringkas) */}
+        {filterLanjutanTerbuka && (
+          <div
+            id="panel-filter-lanjutan"
+            className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3"
           >
-            <option value="ALL">Semua Status</option>
-            <option value="Diproses SPP">Diproses SPP</option>
-            <option value="LOKET">LOKET</option>
-            <option value="PHP">PHP</option>
-            <option value="Disurati">Disurati</option>
-            <option value="Ditutup">Ditutup</option>
-            <option value="Bermasalah">Bermasalah</option>
-            <option value="Lainnya">Lainnya</option>
-          </select>
-        </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <div>
+                <select
+                  id="saring-kecamatan"
+                  value={kecamatan}
+                  onChange={(e) => onKecamatanChange(e.target.value)}
+                  aria-label="Saring berdasarkan Kecamatan"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                >
+                  <option value="ALL">Semua Kecamatan</option>
+                  {opsiKecamatan.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-        <div>
-          <select
-            id="saring-kecamatan"
-            value={kecamatan}
-            onChange={(e) => onKecamatanChange(e.target.value)}
-            aria-label="Saring berdasarkan Kecamatan"
-            className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
-          >
-            <option value="ALL">Semua Kecamatan</option>
-            {opsiKecamatan.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
+              <div>
+                <select
+                  id="saring-desa"
+                  value={desaFilter}
+                  onChange={(e) => onDesaChange(e.target.value)}
+                  aria-label="Saring berdasarkan Nama Desa"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                >
+                  <option value="ALL">
+                    {kecamatan !== 'ALL' ? `Semua Desa (${kecamatan})` : 'Semua Desa'}
+                  </option>
+                  {opsiDesa.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-        <div>
-          <select
-            id="saring-permohonan"
-            value={permohonan}
-            onChange={(e) => onPermohonanChange(e.target.value)}
-            aria-label="Saring berdasarkan Jenis Permohonan"
-            className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
-          >
-            <option value="ALL">Semua Jenis Permohonan</option>
-            {opsiPermohonan.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
+              <div>
+                <select
+                  id="saring-permohonan"
+                  value={permohonan}
+                  onChange={(e) => onPermohonanChange(e.target.value)}
+                  aria-label="Saring berdasarkan Jenis Permohonan"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                >
+                  <option value="ALL">Semua Jenis Permohonan</option>
+                  {opsiPermohonan.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-        <div>
-          <select
-            id="saring-petugas"
-            value={petugas}
-            onChange={(e) => onPetugasChange(e.target.value)}
-            aria-label="Saring berdasarkan Nama Petugas"
-            className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
-          >
-            <option value="ALL">Semua Petugas</option>
-            {opsiPetugas.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
+              <div>
+                <select
+                  id="saring-petugas"
+                  value={petugas}
+                  onChange={(e) => onPetugasChange(e.target.value)}
+                  aria-label="Saring berdasarkan Nama Petugas"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                >
+                  <option value="ALL">Semua Petugas</option>
+                  {opsiPetugas.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-        <div>
-          <select
-            id="saring-khusus"
-            value={kondisiKhusus}
-            onChange={(e) => onKondisiKhususChange(e.target.value)}
-            aria-label="Saring berdasarkan Kondisi Khusus"
-            className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
-          >
-            <option value="ALL">Semua Kondisi</option>
-            <option value="LEBIH_14_HARI">Tertahan &gt; 14 Hari</option>
-            <option value="DATA_JANGGAL">Tahun / Tanggal Janggal</option>
-            <option value="TIDAK_DI_UNGGAHAN">Tidak Ada di Unggahan Terakhir</option>
-            <option value="BERKAS_GANDA">Berkas Ganda</option>
-          </select>
-        </div>
+              <div>
+                <select
+                  id="saring-khusus"
+                  value={kondisiKhusus}
+                  onChange={(e) => onKondisiKhususChange(e.target.value)}
+                  aria-label="Saring berdasarkan Kondisi Khusus"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                >
+                  <option value="ALL">Semua Kondisi</option>
+                  <option value="SELESAI_LOKET_PHP">Selesai (LOKET &amp; PHP)</option>
+                  <option value="BELUM_SELESAI_NON_LOKET_PHP">
+                    Belum Selesai (Selain LOKET &amp; PHP)
+                  </option>
+                  <option value="LEBIH_14_HARI">Tertahan &gt; 14 Hari</option>
+                  <option value="BELUM_SETOR_PU">Belum Setor PU (Sudah SPK)</option>
+                  <option value="ANTRE_KORSUB">Antre Korsub (Sudah Setor PU)</option>
+                  <option value="ANTRE_KASI">Antre Kasi (Sudah Korsub)</option>
+                  <option value="KASI_BELUM_SELESAI">Sudah Kasi, Belum Serah</option>
+                  <option value="DATA_JANGGAL">Tahun / Tanggal Janggal</option>
+                  <option value="TIDAK_DI_UNGGAHAN">Tidak Ada di Unggahan Terakhir</option>
+                  <option value="BERKAS_GANDA">Berkas Ganda</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="pt-2.5 border-t border-slate-200/70">
+              <PeriodeBulanFilter
+                bulanDari={periodeBulanDari}
+                bulanSampai={periodeBulanSampai}
+                tahunTersedia={tahunTersedia}
+                onChangePeriode={onPeriodeBulanChange}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Strip chip filter aktif agar mudah dipantau dan di-reset */}
+        {bagianKet.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-bold text-slate-600 mr-1">Filter aktif:</span>
+              {bagianKet.map((item) => (
+                <span
+                  key={item}
+                  className="px-2.5 py-0.5 rounded-full bg-white border border-blue-200 text-brand-blue font-semibold text-[11.5px]"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={onHapusSemuaPilihan}
+              className="text-[11.5px] font-bold text-rose-600 hover:underline shrink-0"
+            >
+              Reset Semua
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Filter Periode Bulan & Tahun (tanpa tanggal harian) */}
-      <div className="pt-2 border-t border-slate-100">
-        <PeriodeBulanFilter
-          bulanDari={periodeBulanDari}
-          bulanSampai={periodeBulanSampai}
-          tahunTersedia={tahunTersedia}
-          onChangePeriode={onPeriodeBulanChange}
-        />
-      </div>
+      {/* Bilah Berkas Disematkan (tetap tampil di atas saat digeser ke bawah) */}
+      <StickyPinnedDock
+        id="pantau-sticky-pinned"
+        items={pinnedDockItems}
+        judul="Berkas Disematkan"
+        variant="sticky-page"
+        onUnpin={togglePin}
+        onClearAll={clearPins}
+      />
 
       {/* Tabel Daftar Berkas */}
       <div
@@ -356,255 +613,159 @@ export default function PantauTableSection({
         <table className="w-full text-left border-collapse">
           <thead id="thead-berkas">
             {modeOpname ? (
-              <>
-                <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle sticky-col-left bg-[#F7F9FC] border-r border-b border-slate-200"
-                  >
-                    BERKAS
+              <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                <th
+                  scope="col"
+                  className="py-3 px-3 min-w-[126px] align-middle sticky-col-left bg-[#F7F9FC] border-b border-r border-slate-200 text-slate-600"
+                >
+                  No. Berkas
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  NAMA PEMOHON
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  DESA
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  KECAMATAN
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  JENIS PERMOHONAN
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Nama PU
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Tanggal SPK
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  TGL Setor PU
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Nama PG &amp; Entry SU
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Korsub Tematik
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Korsub Survei
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Kasi
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Posisi
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  TANGGAL POSISI
+                </th>
+                {bolehLihatKet && (
+                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                    KETERANGAN
                   </th>
-                  <th
-                    colSpan={2}
-                    scope="colgroup"
-                    className="py-1.5 px-3 text-center align-middle border-b border-x border-slate-300 text-slate-600"
-                  >
-                    No. Berkas
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    NAMA PEMOHON
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    DESA
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    KECAMATAN
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    JENIS PERMOHONAN
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    Nama PU
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    Tanggal SPK
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    TGL Setor PU
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    Nama PG &amp; Entry SU
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    Korsub Tematik
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    Korsub Survei
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    Kasi
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    Posisi
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle border-b border-slate-200"
-                  >
-                    TANGGAL POSISI
-                  </th>
-                  {bolehLihatKet && (
-                    <th
-                      rowSpan={2}
-                      scope="col"
-                      className="py-3 px-3 align-middle border-b border-slate-200"
-                    >
-                      KETERANGAN
-                    </th>
-                  )}
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200 text-right"
-                  >
-                    Rincian
-                  </th>
-                </tr>
-                <tr className="bg-[#F7F9FC] text-[10.5px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                  <th
-                    scope="col"
-                    className="py-1.5 px-3 w-[96px] min-w-[96px] text-center align-middle border-b border-x border-slate-300"
-                  >
-                    Ukur
-                  </th>
-                  <th
-                    scope="col"
-                    className="py-1.5 px-3 w-[96px] min-w-[96px] text-center align-middle border-b border-r border-slate-300"
-                  >
-                    Non Ukur
-                  </th>
-                </tr>
-              </>
+                )}
+                <th
+                  scope="col"
+                  className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200 text-right"
+                >
+                  Rincian
+                </th>
+              </tr>
             ) : (
-              <>
-                <tr className="bg-[#F7F9FC] text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-4 align-middle whitespace-nowrap border-b border-slate-200"
-                  >
-                    Berkas
+              <tr className="bg-[#F7F9FC] text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
+                <th
+                  scope="col"
+                  className="py-3 px-4 min-w-[132px] align-middle whitespace-nowrap border-b border-r border-slate-200 text-slate-600"
+                >
+                  No. Berkas
+                </th>
+                <th scope="col" className="py-3 px-4 align-middle border-b border-slate-200">
+                  Nama Pemohon
+                </th>
+                <th scope="col" className="py-3 px-4 align-middle border-b border-slate-200">
+                  Jenis Permohonan &amp; Wilayah
+                </th>
+                <th
+                  scope="col"
+                  className="py-3 px-4 align-middle whitespace-nowrap border-b border-slate-200"
+                >
+                  Tgl Setor PU
+                </th>
+                <th
+                  scope="col"
+                  className="py-3 px-4 align-middle whitespace-nowrap border-b border-slate-200"
+                >
+                  Nama PG
+                </th>
+                <th scope="col" className="py-3 px-4 align-middle border-b border-slate-200">
+                  Status &amp; Posisi
+                </th>
+                <th
+                  scope="col"
+                  className="py-3 px-4 align-middle whitespace-nowrap border-b border-slate-200"
+                >
+                  Lama di Posisi
+                </th>
+                {bolehLihatKet && (
+                  <th scope="col" className="py-3 px-4 align-middle border-b border-slate-200">
+                    Keterangan
                   </th>
-                  <th
-                    colSpan={2}
-                    scope="colgroup"
-                    className="py-2 px-3 text-center align-middle whitespace-nowrap border-b border-x border-slate-300 text-slate-600"
-                  >
-                    No. Berkas
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-4 align-middle border-b border-slate-200"
-                  >
-                    Nama Pemohon
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-4 align-middle border-b border-slate-200"
-                  >
-                    Jenis Permohonan &amp; Wilayah
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-4 align-middle border-b border-slate-200"
-                  >
-                    Status &amp; Posisi
-                  </th>
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-4 align-middle whitespace-nowrap border-b border-slate-200"
-                  >
-                    Lama di Posisi
-                  </th>
-                  {bolehLihatKet && (
-                    <th
-                      rowSpan={2}
-                      scope="col"
-                      className="py-3 px-4 align-middle border-b border-slate-200"
-                    >
-                      Keterangan
-                    </th>
-                  )}
-                  <th
-                    rowSpan={2}
-                    scope="col"
-                    className="py-3 px-4 align-middle text-right whitespace-nowrap border-b border-slate-200"
-                  >
-                    Rincian
-                  </th>
-                </tr>
-                <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th
-                    scope="col"
-                    className="py-2 px-3 w-[104px] min-w-[104px] text-center align-middle whitespace-nowrap border-b border-x border-slate-300"
-                  >
-                    Ukur
-                  </th>
-                  <th
-                    scope="col"
-                    className="py-2 px-3 w-[104px] min-w-[104px] text-center align-middle whitespace-nowrap border-b border-r border-slate-300"
-                  >
-                    Non Ukur
-                  </th>
-                </tr>
-              </>
+                )}
+                <th
+                  scope="col"
+                  className="py-3 px-4 align-middle text-right whitespace-nowrap border-b border-slate-200"
+                >
+                  Rincian
+                </th>
+              </tr>
             )}
           </thead>
           <tbody id="tbody-berkas" className="divide-y divide-slate-100 text-[13px] text-slate-800">
-            {hasil.length > 0 &&
+            {hasilTerpin.length > 0 &&
               irisan.map((b) => {
                 const badgeClass = gayaLencanaStatus(b.statusStandar);
+                const noBerkasTampil = b.noBerkasUkur || b.nonUkur || b.berkas;
+                const disematkan = isPinned(b.id);
+
                 if (modeOpname) {
                   return (
                     <tr
                       key={b.id}
+                      data-pinned-row={disematkan ? 'true' : undefined}
                       onClick={() => onBukaRincian(b.id)}
-                      className="cursor-pointer hover:bg-blue-50/40 transition-smooth group text-[12px]"
+                      className={`cursor-pointer transition-smooth group text-[12px] ${
+                        disematkan
+                          ? 'bg-amber-50/75 hover:bg-amber-100/60'
+                          : 'hover:bg-blue-50/40'
+                      }`}
                     >
                       <td
-                        className={`py-3 px-3 sticky-col-left bg-white group-hover:bg-[#F5F9FF] border-r border-slate-100 font-bold ${
+                        className={`py-3 px-3 min-w-[156px] sticky-col-left border-r border-slate-100 font-bold ${
+                          disematkan
+                            ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
+                            : 'bg-white group-hover:bg-[#F5F9FF]'
+                        } ${
                           b.tahunJanggal ? 'text-amber-700' : 'text-slate-900'
                         } tabular-nums whitespace-nowrap`}
                       >
-                        {b.berkas}
-                        {b.tahunJanggal && (
-                          <span
-                            className="ml-1 text-[10px] text-amber-600 font-bold"
-                            title="Tahun Janggal"
-                          >
-                            ●
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 text-center tabular-nums whitespace-nowrap text-slate-700 border-r border-slate-100">
-                        {b.noBerkasUkur || ''}
-                      </td>
-                      <td className="py-3 px-3 text-center tabular-nums whitespace-nowrap text-slate-700 border-r border-slate-100">
-                        {b.nonUkur || ''}
+                        <div className="flex items-center gap-1.5">
+                          <PinRowButton
+                            pinned={disematkan}
+                            itemKey={b.id}
+                            label={noBerkasTampil}
+                            size="xs"
+                            onToggle={() => togglePin(b.id)}
+                          />
+                          <span>{noBerkasTampil}</span>
+                          {b.tahunJanggal && (
+                            <span
+                              className="text-[10px] text-amber-600 font-bold"
+                              title="Tahun Janggal"
+                            >
+                              ●
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-3 font-semibold text-slate-900 min-w-[180px]">
                         {b.nama}
@@ -624,7 +785,7 @@ export default function PantauTableSection({
                       <td className="py-3 px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}`}
-                          title={`Tulisan asli Excel: ${b.posisiAsli || '-'}`}
+                          title={b.posisiAsli || '-'}
                         >
                           {teksLencanaPosisi(b)}
                         </span>
@@ -635,7 +796,13 @@ export default function PantauTableSection({
                           <span className="line-clamp-2">{b.keterangan || '-'}</span>
                         </td>
                       )}
-                      <td className="py-3 px-3 sticky-col-right bg-white group-hover:bg-[#F5F9FF] border-l border-slate-100 text-right whitespace-nowrap">
+                      <td
+                        className={`py-3 px-3 sticky-col-right border-l border-slate-100 text-right whitespace-nowrap ${
+                          disematkan
+                            ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
+                            : 'bg-white group-hover:bg-[#F5F9FF]'
+                        }`}
+                      >
                         <span className="text-xs font-semibold text-brand-blue">Lihat →</span>
                       </td>
                     </tr>
@@ -646,7 +813,7 @@ export default function PantauTableSection({
                 const infoPosisi =
                   b.statusStandar === 'Diproses SPP'
                     ? `Dipegang oleh ${b.petugas}`
-                    : `Tulisan Excel: ${b.posisiAsli || '(Kosong)'}`;
+                    : b.posisiAsli || '(Kosong)';
                 const wilayahTeks = b.desa
                   ? `${b.desa} • Kec. ${b.kecamatan}`
                   : `Kec. ${b.kecamatan}`;
@@ -679,49 +846,66 @@ export default function PantauTableSection({
                   );
                 }
 
+                const lencanaAnomali =
+                  b.tahunJanggal ||
+                  b.tanggalJanggal ||
+                  b.berkasGanda ||
+                  b.tidakDiUnggahanTerakhir ? (
+                    <div className="flex flex-col items-start gap-1 mt-1.5">
+                      {b.tahunJanggal && (
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          Tahun Janggal
+                        </span>
+                      )}
+                      {b.tanggalJanggal && (
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-orange-50 text-orange-800 border border-orange-200">
+                          Tanggal Janggal
+                        </span>
+                      )}
+                      {b.berkasGanda && (
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                          Berkas Ganda
+                        </span>
+                      )}
+                      {b.tidakDiUnggahanTerakhir && (
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                          Tidak ada di unggahan terakhir
+                        </span>
+                      )}
+                    </div>
+                  ) : null;
+
                 return (
                   <tr
                     key={b.id}
+                    data-pinned-row={disematkan ? 'true' : undefined}
                     onClick={() => onBukaRincian(b.id)}
-                    className="cursor-pointer hover:bg-blue-50/40 transition-smooth group"
+                    className={`cursor-pointer transition-smooth group ${
+                      disematkan
+                        ? 'bg-amber-50/75 hover:bg-amber-100/60'
+                        : 'hover:bg-blue-50/40'
+                    }`}
                   >
-                    <td className="py-4 px-4 align-top whitespace-nowrap">
-                      <div className="font-bold text-slate-900 tabular-nums group-hover:text-brand-blue transition-smooth">
-                        {b.berkas}
-                      </div>
-                      {(b.tahunJanggal ||
-                        b.tanggalJanggal ||
-                        b.berkasGanda ||
-                        b.tidakDiUnggahanTerakhir) && (
-                        <div className="flex flex-col items-start gap-1 mt-1.5">
-                          {b.tahunJanggal && (
-                            <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                              Tahun Janggal
-                            </span>
-                          )}
-                          {b.tanggalJanggal && (
-                            <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-orange-50 text-orange-800 border border-orange-200">
-                              Tanggal Janggal
-                            </span>
-                          )}
-                          {b.berkasGanda && (
-                            <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                              Berkas Ganda
-                            </span>
-                          )}
-                          {b.tidakDiUnggahanTerakhir && (
-                            <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                              Tidak ada di unggahan terakhir
-                            </span>
-                          )}
+                    <td className="py-4 px-4 align-top whitespace-nowrap border-r border-slate-100">
+                      <div className="flex items-center gap-2">
+                        <PinRowButton
+                          pinned={disematkan}
+                          itemKey={b.id}
+                          label={noBerkasTampil}
+                          onToggle={() => togglePin(b.id)}
+                        />
+                        <div>
+                          <div className="flex items-center gap-1.5 font-bold text-slate-900 tabular-nums group-hover:text-brand-blue transition-smooth">
+                            <span>{noBerkasTampil}</span>
+                            {disematkan && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[9.5px] font-extrabold text-amber-800 uppercase tracking-wide">
+                                Pin
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </td>
-                    <td className="py-4 px-3 align-top text-center tabular-nums whitespace-nowrap text-slate-700 border-x border-slate-100">
-                      {b.noBerkasUkur || ''}
-                    </td>
-                    <td className="py-4 px-3 align-top text-center tabular-nums whitespace-nowrap text-slate-700 border-r border-slate-100">
-                      {b.nonUkur || ''}
+                      </div>
+                      {lencanaAnomali}
                     </td>
                     <td className="py-4 px-4 align-top">
                       <div className="font-bold text-slate-900">{b.nama}</div>
@@ -734,6 +918,23 @@ export default function PantauTableSection({
                       <div className="text-[11.5px] font-semibold text-slate-500 mt-0.5">
                         {wilayahTeks}
                       </div>
+                    </td>
+                    <td className="py-4 px-4 align-top whitespace-nowrap">
+                      <div className="font-semibold text-slate-800">
+                        {renderSelTanggalTeks(b.tglSetorPUISO)}
+                      </div>
+                      {b.namaPU && (
+                        <div className="text-[11.5px] font-medium text-slate-500 mt-0.5">
+                          {`PU: ${b.namaPU}`}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-4 px-4 align-top whitespace-nowrap">
+                      {b.namaPG ? (
+                        <span className="font-semibold text-slate-800">{b.namaPG}</span>
+                      ) : (
+                        <span className="text-slate-300">-</span>
+                      )}
                     </td>
                     <td className="py-4 px-4 align-top">
                       <span

@@ -2,6 +2,8 @@ import * as XLSX from 'xlsx';
 import {
   BULAN_ID,
   BULAN_PANJANG,
+  KODE_NON_PETUGAS,
+  OPNAME_DUPLIKAT,
   OPNAME_PAYLOAD,
   PERMOHONAN_LOKET_SET,
   STATUS_STANDAR_LIST,
@@ -9,13 +11,21 @@ import {
 } from '@/data/constants';
 import type {
   AliasPetugas,
+  AnalisisBerkasGanda,
+  AnalisisKondisiBerkas,
   AnomaliJanggalTemuan,
   BerkasRecord,
   DuplikatTemuan,
+  KemunculanGandaItem,
+  KondisiBerkasDetail,
+  KondisiFaktaItem,
+  KondisiTone,
+  LangkahTahapOpname,
   PemetaanStatus,
   PratinjauImport,
   StatistikData,
   TahapanBerkas,
+  UrutanBerkas,
 } from '@/types/simon';
 
 export interface AturanPemetaanContext {
@@ -26,6 +36,39 @@ export interface AturanPemetaanContext {
 
 export function adalahStatusTuntas(statusStandar: string): boolean {
   return STATUS_TUNTAS_SET.has(statusStandar);
+}
+
+export function adalahTuntasSpp(statusStandar: string): boolean {
+  return (
+    statusStandar === 'LOKET' ||
+    statusStandar === 'PHP' ||
+    statusStandar === 'Ditutup'
+  );
+}
+
+export function adalahBelumSetorPU(b: BerkasRecord): boolean {
+  return Boolean(b.tglSPKISO) && !b.tglSetorPUISO && !adalahTuntasSpp(b.statusStandar);
+}
+
+export function adalahAntreKorsub(b: BerkasRecord): boolean {
+  return (
+    Boolean(b.tglSetorPUISO) &&
+    !b.korsubTematikISO &&
+    !b.korsubSurveiISO &&
+    !adalahTuntasSpp(b.statusStandar)
+  );
+}
+
+export function adalahAntreKasi(b: BerkasRecord): boolean {
+  return (
+    Boolean(b.korsubTematikISO || b.korsubSurveiISO) &&
+    !b.kasiISO &&
+    !adalahTuntasSpp(b.statusStandar)
+  );
+}
+
+export function adalahKasiBelumSelesai(b: BerkasRecord): boolean {
+  return Boolean(b.kasiISO) && !adalahTuntasSpp(b.statusStandar);
 }
 
 export function bersihkanNilaiExcel(val: unknown): string {
@@ -95,6 +138,10 @@ export function petakanPosisiKeStatus(
       petugas: statusStandar === 'Diproses SPP' ? terapkanAliasPetugas(norm, ctx.tabelNamaPetugas) : '-',
       adalahNamaPetugasBaru: false,
     };
+  }
+
+  if (KODE_NON_PETUGAS.has(norm) || /^ALIH\s*MEDIA\b/.test(norm)) {
+    return { statusStandar: 'Lainnya', petugas: '-', adalahNamaPetugasBaru: false };
   }
 
   const petugasStandar = terapkanAliasPetugas(norm, ctx.tabelNamaPetugas);
@@ -416,11 +463,15 @@ export function evaluasiBerkasDenganAturan(
       (item.kasiISO && !adalahTanggalISOValid(item.kasiISO))
   );
 
+  const noBerkasUkurClean = item.noBerkasUkur ? normalisasiNamaTeks(item.noBerkasUkur) : '';
+  const nonUkurClean = item.nonUkur ? normalisasiNamaTeks(item.nonUkur) : '';
+  const noBerkasUkurFinal = noBerkasUkurClean || (!nonUkurClean ? berkas : '');
+
   const updated: BerkasRecord = {
     ...item,
     berkas,
-    noBerkasUkur: item.noBerkasUkur ? normalisasiNamaTeks(item.noBerkasUkur) : '',
-    nonUkur: item.nonUkur ? normalisasiNamaTeks(item.nonUkur) : '',
+    noBerkasUkur: noBerkasUkurFinal,
+    nonUkur: nonUkurClean,
     kecamatan: normalisasiKecamatan(item.kecamatanAsli || item.kecamatan),
     statusStandar: hasil.statusStandar,
     petugas: hasil.petugas,
@@ -448,12 +499,14 @@ export function evaluasiSemuaBerkas(
 
 export function hidrasiDataOpname(ctx: AturanPemetaanContext): BerkasRecord[] {
   return OPNAME_PAYLOAD.records.map((r, idx) => {
+    const noBerkas = r[0] || '-';
+    const tahun = r[1] || '-';
     return evaluasiBerkasDenganAturan(
       {
         id: `op-${idx + 1}`,
-        noBerkas: r[0] || '-',
-        tahun: r[1] || '-',
-        noBerkasUkur: '',
+        noBerkas,
+        tahun,
+        noBerkasUkur: `${noBerkas}/${tahun}`,
         nonUkur: '',
         nama: r[2] || '(Tanpa Nama)',
         desa: r[3] || '',
@@ -474,6 +527,7 @@ export function hidrasiDataOpname(ctx: AturanPemetaanContext): BerkasRecord[] {
         catatanTanggalJanggal: r[18] || '',
         berkasGanda: Boolean(r[19]),
         catatanGanda: r[19] || '',
+        kemunculanGanda: OPNAME_DUPLIKAT[`${noBerkas}/${tahun}`],
         tidakDiUnggahanTerakhir: false,
       },
       ctx
@@ -512,11 +566,753 @@ export function formatPersen(bagian: number, total: number): string {
   return `${pct >= 10 || pct === 0 ? Math.round(pct) : pct.toFixed(1).replace('.', ',')}%`;
 }
 
+const GELAR_NAMA_SET = new Set([
+  'DRS',
+  'DR',
+  'DRA',
+  'H',
+  'HJ',
+  'IR',
+  'SH',
+  'MH',
+  'MSI',
+  'SE',
+  'ST',
+  'SPD',
+  'CS',
+  'QQ',
+  'CQ',
+  'B',
+  'BIN',
+  'BINTI',
+  'ALM',
+]);
+
+function tokenNamaInti(nama: string): string[] {
+  return normalisasiNamaTeks(nama)
+    .replace(/[^A-Z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length > 1 && !GELAR_NAMA_SET.has(t));
+}
+
+function namaBerbedaTotal(a: string, b: string): boolean {
+  const ta = tokenNamaInti(a);
+  const tb = tokenNamaInti(b);
+  if (ta.length === 0 || tb.length === 0) return false;
+  const setB = new Set(tb);
+  return !ta.some((t) => setB.has(t));
+}
+
+function parseKemunculanDariCatatan(berkas: BerkasRecord): KemunculanGandaItem[] {
+  const txt = String(berkas.catatanGanda || '');
+  const terpilihMatch = /Dipilih Baris (\d+)/i.exec(txt);
+  const terpilihRow = terpilihMatch ? Number(terpilihMatch[1]) : 0;
+  const items: KemunculanGandaItem[] = [];
+  const rx = /Baris (\d+)\s*\(([^,)]+),\s*Posisi:\s*([^)]+)\)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = rx.exec(txt)) !== null) {
+    const rowExcel = Number(m[1]);
+    const tglTeks = m[2].trim();
+    const posAsli = m[3].trim() === '-' ? '' : m[3].trim();
+    const terpilih = rowExcel === terpilihRow;
+    items.push({
+      rowExcel,
+      berkas: berkas.berkas,
+      nama: berkas.nama,
+      desa: berkas.desa,
+      kecamatan: berkas.kecamatan,
+      permohonan: berkas.permohonan,
+      namaPU: berkas.namaPU,
+      namaPG: berkas.namaPG,
+      posisiAsli: posAsli,
+      tanggalPosisiISO: terpilih ? berkas.tanggalPosisiISO : null,
+      tanggalPosisiTeks: tglTeks,
+      keterangan: terpilih ? berkas.keterangan : '',
+      terpilih,
+    });
+  }
+  return items;
+}
+
+export function analisisBerkasGanda(
+  berkas: BerkasRecord,
+  daftarBerkas: BerkasRecord[] = []
+): AnalisisBerkasGanda | null {
+  const berkasTerkaitDiDaftar = daftarBerkas.filter(
+    (b) => b.id !== berkas.id && b.noBerkas === berkas.noBerkas && b.noBerkas !== ''
+  );
+
+  if (!berkas.berkasGanda && berkasTerkaitDiDaftar.length === 0) {
+    return null;
+  }
+
+  let kemunculan: KemunculanGandaItem[] = [];
+  if (Array.isArray(berkas.kemunculanGanda) && berkas.kemunculanGanda.length > 0) {
+    kemunculan = berkas.kemunculanGanda;
+  } else if (berkas.id.startsWith('op-') && OPNAME_DUPLIKAT[berkas.berkas]?.length) {
+    kemunculan = OPNAME_DUPLIKAT[berkas.berkas];
+  } else if (berkas.catatanGanda) {
+    kemunculan = parseKemunculanDariCatatan(berkas);
+  }
+
+  const kemunculanUrut = [...kemunculan].sort(
+    (a, b) => Number(b.terpilih) - Number(a.terpilih) || a.rowExcel - b.rowExcel
+  );
+
+  const uniqNama = Array.from(
+    new Set(kemunculanUrut.map((k) => normalisasiNamaTeks(k.nama)).filter(Boolean))
+  );
+  const uniqDesa = Array.from(
+    new Set(kemunculanUrut.map((k) => normalisasiNamaTeks(k.desa)).filter(Boolean))
+  );
+  const uniqKec = Array.from(
+    new Set(kemunculanUrut.map((k) => normalisasiKecamatan(k.kecamatan)).filter((v) => v !== '-'))
+  );
+  const uniqPerm = Array.from(
+    new Set(kemunculanUrut.map((k) => normalisasiNamaTeks(k.permohonan)).filter((v) => v && v !== '-'))
+  );
+  const uniqPos = Array.from(
+    new Set(kemunculanUrut.map((k) => normalisasiNamaTeks(k.posisiAsli || '(KOSONG)')))
+  );
+  const uniqTgl = Array.from(
+    new Set(kemunculanUrut.map((k) => (k.tanggalPosisiTeks || '-').trim()))
+  );
+  const uniqPU = Array.from(
+    new Set(kemunculanUrut.map((k) => normalisasiNamaTeks(k.namaPU)).filter(Boolean))
+  );
+  const uniqPG = Array.from(
+    new Set(kemunculanUrut.map((k) => normalisasiNamaTeks(k.namaPG)).filter(Boolean))
+  );
+
+  let adaNamaBedaTotal = false;
+  for (let i = 0; i < uniqNama.length; i++) {
+    for (let j = i + 1; j < uniqNama.length; j++) {
+      if (namaBerbedaTotal(uniqNama[i], uniqNama[j])) {
+        adaNamaBedaTotal = true;
+      }
+    }
+  }
+
+  let adaDesaBedaTotal = false;
+  for (let i = 0; i < uniqDesa.length; i++) {
+    for (let j = i + 1; j < uniqDesa.length; j++) {
+      const a = uniqDesa[i];
+      const b = uniqDesa[j];
+      if (!a.startsWith(b) && !b.startsWith(a)) {
+        adaDesaBedaTotal = true;
+      }
+    }
+  }
+
+  const fieldBerbeda = {
+    nama: uniqNama.length > 1,
+    desa: uniqDesa.length > 1,
+    kecamatan: uniqKec.length > 1,
+    permohonan: uniqPerm.length > 1,
+    posisi: uniqPos.length > 1,
+    tanggal: uniqTgl.length > 1,
+    pu: uniqPU.length > 1,
+    pg: uniqPG.length > 1,
+  };
+
+  const perbedaanBidang: string[] = [];
+  const alasanDetail: string[] = [];
+
+  if (adaNamaBedaTotal) {
+    perbedaanBidang.push('Nama Pemohon Berbeda');
+    alasanDetail.push(
+      `Nama pemohon berbeda antar baris (${uniqNama.join(' vs ')}) — kuat indikasi salah ketik nomor berkas atau dua berkas berbeda memakai nomor yang sama.`
+    );
+  } else if (fieldBerbeda.nama) {
+    perbedaanBidang.push('Variasi Penulisan Nama');
+    alasanDetail.push(
+      `Terdapat sedikit variasi ejaan nama pemohon (${uniqNama.join(' vs ')}) untuk nomor berkas yang sama.`
+    );
+  }
+
+  if (adaDesaBedaTotal) {
+    perbedaanBidang.push('Desa Berbeda');
+    alasanDetail.push(
+      `Desa tercatat berbeda antar baris (${uniqDesa.join(' vs ')}) — periksa apakah berkas kolektif/lintas desa atau terjadi kekeliruan nomor berkas.`
+    );
+  } else if (fieldBerbeda.desa) {
+    perbedaanBidang.push('Variasi Nama Desa');
+    alasanDetail.push(
+      `Penulisan nama desa sedikit berbeda (${uniqDesa.join(' vs ')}), namun masih mengarah ke wilayah yang sama.`
+    );
+  }
+
+  if (fieldBerbeda.kecamatan) {
+    perbedaanBidang.push('Kecamatan Berbeda');
+    alasanDetail.push(`Kecamatan berbeda antar baris (${uniqKec.join(' vs ')}).`);
+  }
+  if (fieldBerbeda.permohonan) {
+    perbedaanBidang.push('Permohonan Berbeda');
+    alasanDetail.push(`Jenis permohonan berbeda antar baris (${uniqPerm.join(' vs ')}).`);
+  }
+  if (fieldBerbeda.posisi) {
+    perbedaanBidang.push('Posisi / Petugas Berbeda');
+    alasanDetail.push(
+      `Posisi berkas berbeda (${uniqPos.join(' vs ')}) — umumnya terjadi ketika pembaruan progres/status diinput pada baris baru di sheet OPNAME tanpa menghapus baris lama.`
+    );
+  }
+  if (fieldBerbeda.tanggal) {
+    perbedaanBidang.push('Tanggal Posisi Berbeda');
+    alasanDetail.push(`Tanggal posisi tercatat berbeda (${uniqTgl.join(' vs ')}).`);
+  }
+  if (fieldBerbeda.pu) {
+    perbedaanBidang.push('Petugas Ukur Berbeda');
+    alasanDetail.push(`Nama PU berbeda antar baris (${uniqPU.join(' vs ')}).`);
+  }
+  if (fieldBerbeda.pg) {
+    perbedaanBidang.push('Petugas Gambar Berbeda');
+    alasanDetail.push(`Nama PG berbeda antar baris (${uniqPG.join(' vs ')}).`);
+  }
+
+  const jumlahMuncul = Math.max(kemunculanUrut.length, berkas.berkasGanda ? 2 : 1);
+  let penyebabUtama = '';
+  if (adaNamaBedaTotal) {
+    penyebabUtama = `Nomor berkas ${berkas.berkas} muncul ${jumlahMuncul} kali di sheet OPNAME dengan Nama Pemohon berbeda. Perlu dicek ulang di Excel apakah ada salah ketik nomor berkas.`;
+  } else if (adaDesaBedaTotal) {
+    penyebabUtama = `Nomor berkas ${berkas.berkas} muncul ${jumlahMuncul} kali dengan lokasi Desa berbeda (${uniqDesa.join(' & ')}). Kemungkinan berkas kolektif lintas desa atau duplikasi nomor berkas.`;
+  } else if (fieldBerbeda.posisi) {
+    penyebabUtama = `Nomor berkas ${berkas.berkas} tercatat ${jumlahMuncul} kali pada baris berbeda karena pembaruan status/posisi diinput di baris baru tanpa menghapus baris sebelumnya.`;
+  } else if (berkas.berkasGanda) {
+    penyebabUtama = `Nomor berkas ${berkas.berkas} terduplikasi ${jumlahMuncul} kali pada sheet OPNAME dengan data hampir identik (indikasi double input di Excel).`;
+  } else {
+    penyebabUtama = `Nomor berkas ${berkas.noBerkas} juga ditemukan pada berkas lain dengan tahun berbeda di daftar aktif.`;
+  }
+
+  if (alasanDetail.length === 0 && berkas.berkasGanda) {
+    alasanDetail.push(
+      'Seluruh informasi utama (pemohon, wilayah, dan posisi) sama persis pada lebih dari satu baris Excel.'
+    );
+  }
+
+  const barisTerpilih = kemunculanUrut.find((k) => k.terpilih) || kemunculanUrut[0];
+  let alasanDipilih = berkas.catatanGanda || '';
+  if (barisTerpilih) {
+    alasanDipilih = fieldBerbeda.tanggal
+      ? `Sistem otomatis menampilkan Baris ${barisTerpilih.rowExcel} (${barisTerpilih.tanggalPosisiTeks}, Posisi: ${barisTerpilih.posisiAsli || '-'}) karena memiliki Tanggal Posisi paling terbaru.`
+      : `Sistem otomatis menampilkan Baris ${barisTerpilih.rowExcel} (${barisTerpilih.tanggalPosisiTeks}, Posisi: ${barisTerpilih.posisiAsli || '-'}) karena berada di urutan baris paling bawah pada sheet OPNAME.`;
+  }
+
+  return {
+    jumlahMuncul,
+    tingkatPerhatian: adaNamaBedaTotal || adaDesaBedaTotal ? 'tinggi' : 'sedang',
+    penyebabUtama,
+    alasanDetail,
+    perbedaanBidang,
+    alasanDipilih,
+    kemunculan: kemunculanUrut,
+    fieldBerbeda,
+    berkasTerkaitDiDaftar,
+  };
+}
+
+function hitungSelisihHariAntarISO(
+  dariISO: string | null | undefined,
+  sampaiISO: string | null | undefined
+): number | null {
+  if (!adalahTanggalISOValid(dariISO) || !adalahTanggalISOValid(sampaiISO)) return null;
+  const [y1, m1, d1] = dariISO.split('-').map(Number);
+  const [y2, m2, d2] = sampaiISO.split('-').map(Number);
+  const t1 = new Date(y1, m1 - 1, d1).getTime();
+  const t2 = new Date(y2, m2 - 1, d2).getTime();
+  return Math.floor((t2 - t1) / 86400000);
+}
+
+export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerkas {
+  const adalahSelesai = berkas.statusStandar === 'LOKET' || berkas.statusStandar === 'PHP';
+  const tujuanAkhirDisarankan: 'LOKET' | 'PHP' = PERMOHONAN_LOKET_SET.has(
+    normalisasiNamaTeks(berkas.permohonan || '')
+  )
+    ? 'LOKET'
+    : 'PHP';
+
+  const adaSPK = Boolean(berkas.tglSPKISO);
+  const adaSetorPU = Boolean(berkas.tglSetorPUISO);
+  const adaKorsub = Boolean(berkas.korsubTematikISO || berkas.korsubSurveiISO);
+  const tglKorsubTerakhir =
+    [berkas.korsubTematikISO, berkas.korsubSurveiISO]
+      .filter((v) => adalahTanggalISOValid(v))
+      .sort()
+      .pop() ||
+    berkas.korsubTematikISO ||
+    berkas.korsubSurveiISO ||
+    '';
+  const adaKasi = Boolean(berkas.kasiISO);
+
+  const hariPosisi = hitungLamaHari(berkas.tanggalPosisiISO);
+  const kondisiBelumSetorPU = adalahBelumSetorPU(berkas);
+  const kondisiAntreKorsub = adalahAntreKorsub(berkas);
+  const kondisiAntreKasi = adalahAntreKasi(berkas);
+  const kondisiKasiBelumSerah = adalahKasiBelumSelesai(berkas);
+  const kondisiLebih14 =
+    hariPosisi !== null && hariPosisi > 14 && !adalahStatusTuntas(berkas.statusStandar);
+  const kondisiJanggal = Boolean(berkas.tahunJanggal || berkas.tanggalJanggal);
+  const kondisiTidakDiUnggahan = Boolean(berkas.tidakDiUnggahanTerakhir);
+
+  // Bangun 5 tahapan visual OPNAME
+  const langkahTahapan: LangkahTahapOpname[] = [
+    {
+      nomor: 1,
+      label: 'SPK',
+      tanggal: adaSPK ? formatTanggalTeks(berkas.tglSPKISO) : '-',
+      status: adaSPK ? 'selesai' : adalahSelesai ? 'belum' : 'menunggu',
+    },
+    {
+      nomor: 2,
+      label: 'Setor PU',
+      tanggal: adaSetorPU ? formatTanggalTeks(berkas.tglSetorPUISO) : '-',
+      status: adaSetorPU ? 'selesai' : kondisiBelumSetorPU ? 'menunggu' : 'belum',
+    },
+    {
+      nomor: 3,
+      label: 'Korsub',
+      tanggal: adaKorsub ? formatTanggalTeks(tglKorsubTerakhir) : '-',
+      status: adaKorsub ? 'selesai' : kondisiAntreKorsub ? 'menunggu' : 'belum',
+    },
+    {
+      nomor: 4,
+      label: 'Kasi',
+      tanggal: adaKasi ? formatTanggalTeks(berkas.kasiISO) : '-',
+      status: adaKasi ? 'selesai' : kondisiAntreKasi ? 'menunggu' : 'belum',
+    },
+    {
+      nomor: 5,
+      label: tujuanAkhirDisarankan,
+      tanggal: adalahSelesai ? berkas.tanggalPosisiTeks || '-' : '-',
+      status: adalahSelesai ? 'selesai' : kondisiKasiBelumSerah ? 'menunggu' : 'belum',
+    },
+  ];
+
+  const daftarTagKondisi: { kode: string; label: string; tone: KondisiTone }[] = [];
+  const rincianKondisi: KondisiBerkasDetail[] = [];
+
+  // 1. Tag status umum (Selesai vs Belum Selesai)
+  if (adalahSelesai) {
+    daftarTagKondisi.push({
+      kode: 'SELESAI_LOKET_PHP',
+      label: `Selesai (${berkas.statusStandar})`,
+      tone: 'emerald',
+    });
+  } else {
+    daftarTagKondisi.push({
+      kode: 'BELUM_SELESAI_NON_LOKET_PHP',
+      label: `Belum Selesai (${berkas.statusStandar})`,
+      tone: 'blue',
+    });
+  }
+
+  // 2. Kondisi Antrean Tahapan & Tunggakan
+  if (kondisiBelumSetorPU) {
+    const hariSpk = hitungLamaHari(berkas.tglSPKISO);
+    const lewatBatasPU = hariSpk !== null && hariSpk > 10;
+    daftarTagKondisi.push({
+      kode: 'BELUM_SETOR_PU',
+      label: lewatBatasPU ? `Belum Setor PU (${hariSpk} hr)` : 'Belum Setor PU',
+      tone: lewatBatasPU ? 'rose' : 'amber',
+    });
+    const fakta: KondisiFaktaItem[] = [
+      { label: 'Tanggal SPK', nilai: formatTanggalTeks(berkas.tglSPKISO) },
+      { label: 'Tgl Setor PU', nilai: 'Belum diisi (Kosong)', sorot: 'amber' },
+      { label: 'Petugas Ukur (PU)', nilai: berkas.namaPU || 'Belum diisi' },
+      {
+        label: 'Lama Sejak SPK',
+        nilai:
+          hariSpk === null
+            ? 'Tgl SPK tidak valid'
+            : lewatBatasPU
+            ? `${hariSpk} hari (+${hariSpk - 10} hr lewat batas 10 hr)`
+            : `${hariSpk} hari (batas wajar 10 hari)`,
+        sorot: lewatBatasPU ? 'rose' : 'amber',
+      },
+    ];
+    rincianKondisi.push({
+      kode: 'BELUM_SETOR_PU',
+      judul: 'Antrean Tahap 1 — Belum Setor PU (Sudah SPK)',
+      lencana: lewatBatasPU ? `Tunggakan PU > 10 Hari (${hariSpk} hr)` : 'Menunggu Setor Hasil Ukur',
+      tone: lewatBatasPU ? 'rose' : 'amber',
+      penjelasan: `Berkas ini masuk kondisi Belum Setor PU karena Tanggal SPK sudah terbit (${formatTanggalTeks(
+        berkas.tglSPKISO
+      )}), tetapi kolom TGL Setor PU masih kosong dan status berkas belum selesai di SPP.`,
+      fakta,
+      saran: berkas.namaPU
+        ? `Koordinasikan jadwal ukur & penyetoran hasil ukur dengan PU ${berkas.namaPU} untuk lokasi ${
+            berkas.desa ? `Desa ${berkas.desa}, ` : ''
+          }Kec. ${berkas.kecamatan}.`
+        : 'Tetapkan/konfirmasi Petugas Ukur (PU) dan pantau penyetoran hasil ukur lapangan.',
+    });
+  }
+
+  if (kondisiAntreKorsub) {
+    const hariSetor = hitungLamaHari(berkas.tglSetorPUISO);
+    const lewatBatasPG = hariSetor !== null && hariSetor > 4;
+    daftarTagKondisi.push({
+      kode: 'ANTRE_KORSUB',
+      label: lewatBatasPG ? `Antre Korsub (${hariSetor} hr)` : 'Antre Korsub',
+      tone: lewatBatasPG ? 'rose' : 'sky',
+    });
+    const fakta: KondisiFaktaItem[] = [
+      { label: 'Tgl Setor PU', nilai: formatTanggalTeks(berkas.tglSetorPUISO) },
+      { label: 'Korsub Tematik & Survei', nilai: 'Keduanya masih kosong', sorot: 'amber' },
+      { label: 'Petugas Gambar (PG)', nilai: berkas.namaPG || 'Belum diisi' },
+      {
+        label: 'Lama Sejak Setor PU',
+        nilai:
+          hariSetor === null
+            ? 'Tgl setor tidak valid'
+            : lewatBatasPG
+            ? `${hariSetor} hari (+${hariSetor - 4} hr lewat batas 4 hr PG)`
+            : `${hariSetor} hari (batas wajar 4 hari PG)`,
+        sorot: lewatBatasPG ? 'rose' : 'blue',
+      },
+    ];
+    rincianKondisi.push({
+      kode: 'ANTRE_KORSUB',
+      judul: 'Antrean Tahap 2 — Menunggu Pemeriksaan Korsub',
+      lencana: lewatBatasPG ? `Tunggakan PG > 4 Hari (${hariSetor} hr)` : 'Sudah Setor PU',
+      tone: lewatBatasPG ? 'rose' : 'sky',
+      penjelasan: `Hasil pengukuran sudah disetor pada ${formatTanggalTeks(
+        berkas.tglSetorPUISO
+      )}, namun tanggal pemeriksaan Korsub Tematik maupun Korsub Survei belum terisi.`,
+      fakta,
+      saran: berkas.namaPG
+        ? `Periksa progres penggambaran/entry SU pada PG ${berkas.namaPG} agar berkas segera diserahkan ke Korsub.`
+        : 'Pastikan hasil ukur sudah masuk proses penggambaran/entry SU dan segera diperiksa Korsub.',
+    });
+  }
+
+  if (kondisiAntreKasi) {
+    const hariKorsub = hitungLamaHari(tglKorsubTerakhir);
+    daftarTagKondisi.push({
+      kode: 'ANTRE_KASI',
+      label: 'Antre Kasi',
+      tone: 'indigo',
+    });
+    const fakta: KondisiFaktaItem[] = [
+      {
+        label: 'Korsub Tematik',
+        nilai: berkas.korsubTematikISO ? formatTanggalTeks(berkas.korsubTematikISO) : '-',
+      },
+      {
+        label: 'Korsub Survei',
+        nilai: berkas.korsubSurveiISO ? formatTanggalTeks(berkas.korsubSurveiISO) : '-',
+      },
+      { label: 'Tanggal Kasi', nilai: 'Belum diisi (Kosong)', sorot: 'amber' },
+      {
+        label: 'Lama Antre Kasi',
+        nilai: hariKorsub !== null ? `${hariKorsub} hari sejak Korsub` : '-',
+        sorot: hariKorsub !== null && hariKorsub > 7 ? 'amber' : 'blue',
+      },
+    ];
+    rincianKondisi.push({
+      kode: 'ANTRE_KASI',
+      judul: 'Antrean Tahap 3 — Menunggu Pemeriksaan / Paraf Kasi',
+      lencana: hariKorsub !== null ? `Antre ${hariKorsub} hari` : 'Sudah Korsub',
+      tone: 'indigo',
+      penjelasan: `Berkas sudah melewati pemeriksaan Korsub (${formatTanggalTeks(
+        tglKorsubTerakhir
+      )}), namun kolom tanggal Kasi belum terisi dan status belum selesai.`,
+      fakta,
+      saran: `Konfirmasi kelengkapan berkas pada posisi ${
+        berkas.posisiAsli || berkas.petugas || '-'
+      } untuk dilanjutkan ke peninjauan/paraf Kasi.`,
+    });
+  }
+
+  if (kondisiKasiBelumSerah) {
+    const hariKasi = hitungLamaHari(berkas.kasiISO);
+    daftarTagKondisi.push({
+      kode: 'KASI_BELUM_SELESAI',
+      label: 'Sudah Kasi, Belum Serah',
+      tone: 'rose',
+    });
+    const fakta: KondisiFaktaItem[] = [
+      { label: 'Tanggal Kasi', nilai: formatTanggalTeks(berkas.kasiISO), sorot: 'emerald' },
+      { label: 'Posisi Saat Ini', nilai: `${berkas.statusStandar} (${berkas.posisiAsli || '-'})`, sorot: 'amber' },
+      { label: 'Target Serah', nilai: tujuanAkhirDisarankan, sorot: 'blue' },
+      {
+        label: 'Lama Menunggu Serah',
+        nilai: hariKasi !== null ? `${hariKasi} hari sejak tgl Kasi` : '-',
+        sorot: hariKasi !== null && hariKasi > 3 ? 'rose' : 'amber',
+      },
+    ];
+    rincianKondisi.push({
+      kode: 'KASI_BELUM_SELESAI',
+      judul: 'Antrean Tahap 4 — Sudah Kasi, Belum Serah ke LOKET / PHP',
+      lencana: hariKasi !== null ? `Tertunda ${hariKasi} hari` : 'Siap Serah',
+      tone: 'rose',
+      penjelasan: `Semua tahap teknis hingga Kasi sudah selesai pada ${formatTanggalTeks(
+        berkas.kasiISO
+      )}, tetapi kolom Posisi belum diperbarui menjadi SELESAI / ${tujuanAkhirDisarankan}.`,
+      fakta,
+      saran: `Segera selesaikan penyerahan berkas ke ${tujuanAkhirDisarankan} dan perbarui kolom Posisi di Kelola Berkas.`,
+    });
+  }
+
+  // 3. Kondisi Tertahan > 14 Hari
+  if (kondisiLebih14 && hariPosisi !== null) {
+    const lebihDariBatas = hariPosisi - 14;
+    daftarTagKondisi.push({
+      kode: 'LEBIH_14_HARI',
+      label: `Tertahan ${hariPosisi} Hari`,
+      tone: 'amber',
+    });
+    const saranTertahan = kondisiBelumSetorPU
+      ? `Prioritaskan tindak lanjut ke PU ${berkas.namaPU || '-'} untuk penyetoran hasil ukur.`
+      : kondisiAntreKorsub
+      ? `Prioritaskan tindak lanjut ke PG ${berkas.namaPG || '-'} dan Korsub.`
+      : kondisiAntreKasi
+      ? 'Koordinasikan jadwal peninjauan / paraf Kasi agar antrean tidak menumpuk.'
+      : kondisiKasiBelumSerah
+      ? `Berkas sudah diparaf Kasi — segera serahkan ke ${tujuanAkhirDisarankan}.`
+      : `Periksa hambatan berkas di posisi ${berkas.posisiAsli || berkas.petugas || '-'} (${
+          berkas.statusStandar
+        }).`;
+
+    rincianKondisi.push({
+      kode: 'LEBIH_14_HARI',
+      judul: 'Perhatian: Berkas Tertahan > 14 Hari',
+      lencana: `${hariPosisi} hari (+${lebihDariBatas} hr lewat batas)`,
+      tone: 'amber',
+      penjelasan: `Berkas berstatus belum tuntas (${berkas.statusStandar}) dan belum mengalami perubahan posisi selama ${hariPosisi} hari sejak ${berkas.tanggalPosisiTeks} (melewati batas pemantauan 14 hari).`,
+      fakta: [
+        { label: 'Tanggal Posisi Terakhir', nilai: berkas.tanggalPosisiTeks },
+        {
+          label: 'Total Lama Tertahan',
+          nilai: `${hariPosisi} hari (+${lebihDariBatas} hari)`,
+          sorot: 'rose',
+        },
+        {
+          label: 'Tertahan di Posisi',
+          nilai:
+            berkas.statusStandar === 'Diproses SPP'
+              ? `${berkas.petugas} (${berkas.posisiAsli || '-'})`
+              : `${berkas.statusStandar} (${berkas.posisiAsli || '-'})`,
+          sorot: 'amber',
+        },
+        { label: 'PU / PG Terkait', nilai: `${berkas.namaPU || '-'} / ${berkas.namaPG || '-'}` },
+      ],
+      saran: saranTertahan,
+    });
+  }
+
+  // 4. Kondisi Tahun / Tanggal Janggal (audit per kolom tanggal)
+  if (kondisiJanggal) {
+    daftarTagKondisi.push({
+      kode: 'DATA_JANGGAL',
+      label: 'Tahun / Tanggal Janggal',
+      tone: 'orange',
+    });
+
+    const daftarKolomTanggal: { nama: string; val: string | null | undefined; wajib?: boolean }[] = [
+      { nama: 'Tanggal SPK', val: berkas.tglSPKISO },
+      { nama: 'Tgl Setor PU', val: berkas.tglSetorPUISO },
+      { nama: 'Korsub Tematik', val: berkas.korsubTematikISO },
+      { nama: 'Korsub Survei', val: berkas.korsubSurveiISO },
+      { nama: 'Tanggal Kasi', val: berkas.kasiISO },
+      { nama: 'Tanggal Posisi', val: berkas.tanggalPosisiISO, wajib: true },
+    ];
+
+    const faktaJanggal: KondisiFaktaItem[] = [];
+    if (berkas.tahunJanggal) {
+      faktaJanggal.push({
+        label: 'Tahun Berkas',
+        nilai: `${berkas.tahun} (${berkas.catatanTahunJanggal || 'Di luar rentang wajar'})`,
+        sorot: 'rose',
+      });
+    }
+
+    const batasTahunMaks = new Date().getFullYear();
+    daftarKolomTanggal.forEach((kol) => {
+      const v = String(kol.val || '').trim();
+      if (!v) {
+        if (kol.wajib) {
+          faktaJanggal.push({
+            label: kol.nama,
+            nilai: 'Kosong (wajib terisi untuk hitung lama posisi)',
+            sorot: 'amber',
+          });
+        }
+        return;
+      }
+      if (!adalahTanggalISOValid(v)) {
+        faktaJanggal.push({
+          label: kol.nama,
+          nilai: `Format tidak valid: "${v}"`,
+          sorot: 'rose',
+        });
+      } else {
+        const th = Number(v.slice(0, 4));
+        const selisihHari = hitungLamaHari(v);
+        if (th < 2015 || th > batasTahunMaks) {
+          faktaJanggal.push({
+            label: kol.nama,
+            nilai: `${formatTanggalTeks(v)} (tahun ${th} tidak wajar)`,
+            sorot: 'rose',
+          });
+        } else if (selisihHari !== null && selisihHari < 0) {
+          faktaJanggal.push({
+            label: kol.nama,
+            nilai: `${formatTanggalTeks(v)} (${Math.abs(selisihHari)} hari di masa depan)`,
+            sorot: 'amber',
+          });
+        }
+      }
+    });
+
+    if (berkas.catatanTanggalJanggal) {
+      const potongan = berkas.catatanTanggalJanggal
+        .split('•')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      potongan.forEach((p, idx) => {
+        const sudahAda = faktaJanggal.some((f) => p.toLowerCase().includes(f.label.toLowerCase()));
+        if (!sudahAda) {
+          faktaJanggal.push({
+            label: `Temuan Tanggal ${idx + 1}`,
+            nilai: p,
+            sorot: 'rose',
+          });
+        }
+      });
+    }
+
+    rincianKondisi.push({
+      kode: 'DATA_JANGGAL',
+      judul: 'Perhatian: Ditemukan Tahun / Tanggal Janggal',
+      lencana: `${Math.max(1, faktaJanggal.length)} temuan`,
+      tone: 'orange',
+      penjelasan:
+        'Sistem mendeteksi angka tanggal Excel tidak wajar, tahun berkas di luar rentang normal, atau kolom tanggal posisi kosong/mendatang. Data tetap dipertahankan agar berkas tidak hilang.',
+      fakta:
+        faktaJanggal.length > 0
+          ? faktaJanggal
+          : [
+              {
+                label: 'Detail Temuan',
+                nilai:
+                  [berkas.catatanTahunJanggal, berkas.catatanTanggalJanggal]
+                    .filter(Boolean)
+                    .join(' • ') || 'Ada kolom tanggal kosong atau tidak valid.',
+                sorot: 'amber',
+              },
+            ],
+      saran:
+        'Periksa kembali sel tahun/tanggal pada sheet OPNAME di Excel atau koreksi langsung lewat menu Kelola Berkas (Admin).',
+    });
+  }
+
+  // 5. Kondisi Tidak Ada di Unggahan Terakhir
+  if (kondisiTidakDiUnggahan) {
+    daftarTagKondisi.push({
+      kode: 'TIDAK_DI_UNGGAHAN',
+      label: 'Tidak di Unggahan Terakhir',
+      tone: 'slate',
+    });
+    rincianKondisi.push({
+      kode: 'TIDAK_DI_UNGGAHAN',
+      judul: 'Tidak Tercantum di File Impor Terakhir',
+      lencana: 'Dipertahankan (Mode Gabung)',
+      tone: 'slate',
+      penjelasan:
+        'Berkas ini tercatat pada data/versi sebelumnya, namun nomor berkasnya tidak lagi ditemukan pada file Excel/CSV yang terakhir diimpor dengan mode Gabung.',
+      fakta: [
+        { label: 'Posisi Terakhir Tersimpan', nilai: `${berkas.statusStandar} (${berkas.posisiAsli || '-'})` },
+        { label: 'Tanggal Posisi Terakhir', nilai: berkas.tanggalPosisiTeks || '-' },
+      ],
+      saran:
+        'Pastikan apakah berkas memang sudah dikeluarkan dari sheet OPNAME atau terlewat saat ekspor Excel terbaru.',
+    });
+  }
+
+  // 6. Rincian Status Umum (Selesai LOKET/PHP vs Belum Selesai Selain LOKET/PHP)
+  if (adalahSelesai) {
+    const durasiTotal = hitungSelisihHariAntarISO(berkas.tglSPKISO, berkas.tanggalPosisiISO);
+    const alasanRute =
+      berkas.statusStandar === 'LOKET'
+        ? `Jenis permohonan "${berkas.permohonan}" termasuk layanan pengukuran/pengembalian batas sehingga diarahkan ke LOKET.`
+        : `Jenis permohonan "${berkas.permohonan}" diarahkan selesai menuju PHP sesuai aturan pemetaan status.`;
+
+    rincianKondisi.push({
+      kode: 'SELESAI_LOKET_PHP',
+      judul: `Status Selesai — ${berkas.statusStandar} (LOKET & PHP)`,
+      lencana: berkas.statusStandar,
+      tone: 'emerald',
+      penjelasan: `Berkas ini masuk kategori Selesai (LOKET & PHP) karena posisi terakhir tercatat "${
+        berkas.posisiAsli || berkas.statusStandar
+      }" pada ${berkas.tanggalPosisiTeks}. ${alasanRute}`,
+      fakta: [
+        { label: 'Status Akhir', nilai: berkas.statusStandar, sorot: 'emerald' },
+        { label: 'Posisi di OPNAME', nilai: berkas.posisiAsli || '-' },
+        { label: 'Tanggal Posisi Akhir', nilai: berkas.tanggalPosisiTeks || '-' },
+        {
+          label: 'Durasi SPK → Akhir',
+          nilai:
+            durasiTotal !== null && durasiTotal >= 0
+              ? `${durasiTotal} hari`
+              : adaSPK
+              ? 'Tanggal tidak berurutan'
+              : 'Tanpa Tgl SPK',
+        },
+      ],
+    });
+  } else {
+    const tahapMenunggu = kondisiBelumSetorPU
+      ? 'Setor Hasil Ukur PU'
+      : kondisiAntreKorsub
+      ? 'Pemeriksaan Korsub'
+      : kondisiAntreKasi
+      ? 'Pemeriksaan / Paraf Kasi'
+      : kondisiKasiBelumSerah
+      ? `Penyerahan ke ${tujuanAkhirDisarankan}`
+      : !adaSPK
+      ? 'Penerbitan SPK / Verifikasi Berkas'
+      : `Penyelesaian menuju ${tujuanAkhirDisarankan}`;
+
+    rincianKondisi.push({
+      kode: 'BELUM_SELESAI_NON_LOKET_PHP',
+      judul: `Status Belum Selesai — ${berkas.statusStandar}`,
+      lencana: 'Selain LOKET & PHP',
+      tone: 'blue',
+      penjelasan: `Berkas ini masuk kategori Belum Selesai karena statusnya saat ini "${
+        berkas.statusStandar
+      }" (belum masuk LOKET maupun PHP). Posisi terakhir berada pada "${
+        berkas.posisiAsli || '(Kosong)'
+      }" sejak ${berkas.tanggalPosisiTeks}.`,
+      fakta: [
+        { label: 'Status Saat Ini', nilai: berkas.statusStandar, sorot: 'blue' },
+        {
+          label: 'Posisi / Penanggung Jawab',
+          nilai:
+            berkas.statusStandar === 'Diproses SPP'
+              ? `${berkas.petugas} (${berkas.posisiAsli || '-'})`
+              : berkas.posisiAsli || '(Kosong)',
+        },
+        { label: 'Tahap Berikutnya', nilai: tahapMenunggu, sorot: 'amber' },
+        { label: 'Target Serah Akhir', nilai: tujuanAkhirDisarankan },
+      ],
+    });
+  }
+
+  return {
+    adalahSelesai,
+    tujuanAkhirDisarankan,
+    daftarTagKondisi,
+    langkahTahapan,
+    rincianKondisi,
+  };
+}
+
 export function gayaLencanaStatus(status: string): string {
   const map: Record<string, string> = {
     'Diproses SPP': 'bg-blue-50 text-blue-700 border-blue-200',
+    '307': 'bg-cyan-50 text-cyan-800 border-cyan-200',
     LOKET: 'bg-[#4C3277]/10 text-[#4C3277] border-[#4C3277]/25',
     PHP: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    'SP BA': 'bg-indigo-50 text-indigo-700 border-indigo-200',
     Disurati: 'bg-amber-50 text-amber-800 border-amber-200',
     Bermasalah: 'bg-rose-50 text-rose-700 border-rose-200',
     Ditutup: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -551,6 +1347,11 @@ export function ambilDataSesuaiKartu(
     basis = daftarBerkas.filter((b) => b.statusStandar === 'LOKET' || b.statusStandar === 'PHP');
   }
 
+  if (subFilter === 'SP_BA_307') {
+    return basis.filter(
+      (b) => b.statusStandar === 'SP BA' || b.statusStandar === '307'
+    );
+  }
   if (subFilter === 'MASALAH_LAIN') {
     return basis.filter(
       (b) => b.statusStandar === 'Bermasalah' || b.statusStandar === 'Lainnya'
@@ -658,7 +1459,8 @@ export function analisisMatrixSheet(
     const calon = (matrix[i] || []).map((c) => normalisasiNamaTeks(c));
     if (
       (calon.includes('NO BERKAS') && calon.includes('TAHUN')) ||
-      (calon.includes('BERKAS') && calon.includes('POSISI'))
+      (calon.includes('BERKAS') && calon.includes('POSISI')) ||
+      ((calon.includes('NO. BERKAS') || calon.includes('NO BERKAS')) && calon.includes('POSISI'))
     ) {
       headerIdx = i;
       break;
@@ -677,6 +1479,7 @@ export function analisisMatrixSheet(
     Boolean(matrix[headerIdx + 1]) &&
     (subHeaderNorm.includes('UKUR') ||
       subHeaderNorm.includes('NON UKUR') ||
+      subHeaderNorm.includes('NONUKUR') ||
       subHeaderNorm.includes('NO BERKAS UKUR')) &&
     (idxBerkasUtama === -1 || !subHeaderNorm[idxBerkasUtama]) &&
     (idxNamaUtama === -1 || !subHeaderNorm[idxNamaUtama]);
@@ -689,7 +1492,9 @@ export function analisisMatrixSheet(
         if (
           hindariSubUkur &&
           adalahSubHeader &&
-          (subHeaderNorm[idx] === 'UKUR' || subHeaderNorm[idx] === 'NON UKUR')
+          (subHeaderNorm[idx] === 'UKUR' ||
+            subHeaderNorm[idx] === 'NON UKUR' ||
+            subHeaderNorm[idx] === 'NONUKUR')
         ) {
           continue;
         }
@@ -712,8 +1517,16 @@ export function analisisMatrixSheet(
     'NO. BERKAS UKUR',
     'NO BERKAS UKUR DAN NON UKUR',
     'NO BERKAS UKUR / NON UKUR',
+    'UKUR',
   ]);
-  const nonUkurLangsung = cariKolom(['NON UKUR', 'NO BERKAS NON UKUR', 'NO. BERKAS NON UKUR']);
+  const nonUkurLangsung = cariKolom([
+    'NON UKUR',
+    'NONUKUR',
+    'NO BERKAS NON UKUR',
+    'NO. BERKAS NON UKUR',
+    'NO BERKAS NONUKUR',
+    'NO. BERKAS NONUKUR',
+  ]);
 
   const colIdx = {
     berkas: cariKolom(['BERKAS']),
@@ -724,8 +1537,8 @@ export function analisisMatrixSheet(
     nonUkur:
       nonUkurLangsung !== -1
         ? nonUkurLangsung
-        : cariSubKolom(['NON UKUR', 'NO BERKAS NON UKUR', 'NO. BERKAS NON UKUR']),
-    noBerkas: cariKolom(['NO BERKAS'], true),
+        : cariSubKolom(['NON UKUR', 'NONUKUR', 'NO BERKAS NON UKUR', 'NO. BERKAS NON UKUR']),
+    noBerkas: cariKolom(['NO BERKAS', 'NO. BERKAS'], true),
     tahun: cariKolom(['TAHUN']),
     nama: cariKolom(['NAMA', 'NAMA PEMOHON']),
     permohonan: cariKolom(['PERMOHONAN', 'JENIS PERMOHONAN']),
@@ -750,7 +1563,8 @@ export function analisisMatrixSheet(
   };
 
   const hilang: string[] = [];
-  const adaBerkasGabung = colIdx.berkas !== -1;
+  const adaBerkasGabung =
+    colIdx.berkas !== -1 || colIdx.noBerkasUkur !== -1 || colIdx.nonUkur !== -1;
   if (!adaBerkasGabung && colIdx.noBerkas === -1) hilang.push('BERKAS / NO BERKAS');
   if (!adaBerkasGabung && colIdx.tahun === -1) hilang.push('TAHUN');
   if (colIdx.nama === -1) hilang.push('NAMA PEMOHON');
@@ -783,20 +1597,27 @@ export function analisisMatrixSheet(
       continue;
     }
 
+    const ukurRaw = colIdx.noBerkasUkur !== -1 ? bersihkanNilaiExcel(row[colIdx.noBerkasUkur]) : '';
+    const nonUkurRaw = colIdx.nonUkur !== -1 ? bersihkanNilaiExcel(row[colIdx.nonUkur]) : '';
     let noBerkasRaw = colIdx.noBerkas !== -1 ? bersihkanNilaiExcel(row[colIdx.noBerkas]) : '';
     let tahunRaw = colIdx.tahun !== -1 ? bersihkanNilaiExcel(row[colIdx.tahun]) : '';
-    if ((!noBerkasRaw || !tahunRaw) && colIdx.berkas !== -1) {
-      const berkasRaw = bersihkanNilaiExcel(row[colIdx.berkas]);
-      if (adalahNilaiErrorExcel(berkasRaw)) {
+    const sumberGabung = [
+      colIdx.berkas !== -1 ? bersihkanNilaiExcel(row[colIdx.berkas]) : '',
+      ukurRaw,
+      nonUkurRaw,
+    ].find((s) => Boolean(s)) || '';
+
+    if ((!noBerkasRaw || !tahunRaw) && sumberGabung) {
+      if (adalahNilaiErrorExcel(sumberGabung)) {
         barisErrorDilewati++;
         continue;
       }
-      if (berkasRaw.includes('/')) {
-        const parts = berkasRaw.split('/');
+      if (sumberGabung.includes('/')) {
+        const parts = sumberGabung.split('/');
         if (!noBerkasRaw) noBerkasRaw = parts[0].trim();
         if (!tahunRaw) tahunRaw = parts.slice(1).join('/').trim();
-      } else if (berkasRaw && !noBerkasRaw) {
-        noBerkasRaw = berkasRaw;
+      } else if (!noBerkasRaw) {
+        noBerkasRaw = sumberGabung;
       }
     }
     const namaRaw = bersihkanNilaiExcel(row[colIdx.nama]);
@@ -806,6 +1627,8 @@ export function analisisMatrixSheet(
     if (
       adalahNilaiErrorExcel(noBerkasRaw) ||
       adalahNilaiErrorExcel(tahunRaw) ||
+      adalahNilaiErrorExcel(ukurRaw) ||
+      adalahNilaiErrorExcel(nonUkurRaw) ||
       adalahNilaiErrorExcel(namaRaw) ||
       adalahNilaiErrorExcel(posisiRaw)
     ) {
@@ -820,6 +1643,43 @@ export function analisisMatrixSheet(
     const noBerkas = noBerkasRaw || '-';
     const tahun = tahunRaw || '-';
     const kunci = `${noBerkas}/${tahun}`;
+    const formatNomorKolom = (valRaw: string) => {
+      const norm = normalisasiNamaTeks(valRaw);
+      if (!norm) return '';
+      if (norm.includes('/')) return norm;
+      if (/^\d{4}$/.test(tahun) && norm === normalisasiNamaTeks(noBerkas)) {
+        return kunci;
+      }
+      return norm;
+    };
+
+    const penandaNonUkur = new Set(['YA', 'NON UKUR', 'NONUKUR', 'V', 'X', '1', 'TRUE']);
+    let noBerkasUkurFinal = '';
+    let nonUkurFinal = '';
+    if (ukurRaw || nonUkurRaw) {
+      const nonUkurNorm = normalisasiNamaTeks(nonUkurRaw);
+      if (colIdx.noBerkasUkur === -1 && nonUkurRaw) {
+        // Sheet OPNAME standar (NO BERKAS + TAHUN) dengan kolom tambahan NON UKUR
+        if (
+          penandaNonUkur.has(nonUkurNorm) ||
+          nonUkurNorm === normalisasiNamaTeks(noBerkas) ||
+          nonUkurNorm === normalisasiNamaTeks(kunci)
+        ) {
+          noBerkasUkurFinal = '';
+          nonUkurFinal = kunci;
+        } else {
+          noBerkasUkurFinal = noBerkasRaw ? kunci : '';
+          nonUkurFinal = formatNomorKolom(nonUkurRaw);
+        }
+      } else {
+        noBerkasUkurFinal = formatNomorKolom(ukurRaw);
+        nonUkurFinal = formatNomorKolom(nonUkurRaw);
+      }
+    } else {
+      // Data OPNAME standar tanpa kolom Non Ukur -> masuk ke No. Berkas (Ukur)
+      noBerkasUkurFinal = kunci;
+      nonUkurFinal = '';
+    }
     const tahunNum = Number(tahun);
     const tahunJanggal = !/^\d{4}$/.test(tahun) || tahunNum < 2015 || tahunNum > batasTahunMaks;
     const catatanTahunJanggal = tahunJanggal
@@ -859,9 +1719,8 @@ export function analisisMatrixSheet(
         rowExcel: r + 1,
         noBerkas,
         tahun,
-        noBerkasUkur:
-          colIdx.noBerkasUkur !== -1 ? normalisasiNamaTeks(row[colIdx.noBerkasUkur]) : '',
-        nonUkur: colIdx.nonUkur !== -1 ? normalisasiNamaTeks(row[colIdx.nonUkur]) : '',
+        noBerkasUkur: noBerkasUkurFinal,
+        nonUkur: nonUkurFinal,
         nama: namaRaw || '(Tanpa Nama)',
         desa: colIdx.desa !== -1 ? bersihkanNilaiExcel(row[colIdx.desa]) : '',
         kecamatanAsli: kecAsli,
@@ -917,6 +1776,22 @@ export function analisisMatrixSheet(
         .map((m) => `Baris ${m.rowExcel} (${m.tanggalPosisiTeks}, Posisi: ${m.posisiAsli || '-'})`)
         .join('; ');
       rec.catatanGanda = `Muncul ${grup.kemunculan.length}x: ${ringkasMuncul}. Dipilih Baris ${rec.rowExcel} (${rec.tanggalPosisiTeks}).`;
+      rec.kemunculanGanda = grup.kemunculan.map((m) => ({
+        rowExcel: m.rowExcel || 0,
+        berkas: m.berkas,
+        nama: m.nama,
+        desa: m.desa,
+        kecamatan: m.kecamatan,
+        kecamatanAsli: m.kecamatanAsli,
+        permohonan: m.permohonan,
+        namaPU: m.namaPU,
+        namaPG: m.namaPG,
+        posisiAsli: m.posisiAsli,
+        tanggalPosisiISO: m.tanggalPosisiISO,
+        tanggalPosisiTeks: m.tanggalPosisiTeks,
+        keterangan: m.keterangan,
+        terpilih: m.rowExcel === rec.rowExcel && m.id === rec.id,
+      }));
       daftarDuplikat.push({
         kunci,
         jumlah: grup.kemunculan.length,
@@ -926,6 +1801,8 @@ export function analisisMatrixSheet(
     }
     hasilBerkas.push(rec);
   }
+
+  const hasilBerkasBaruOnly = [...hasilBerkas];
 
   const berkasHilang: BerkasRecord[] = [];
   daftarBerkasLama.forEach((bLama) => {
@@ -950,6 +1827,7 @@ export function analisisMatrixSheet(
       namaBaruList: Array.from(namaBaruMap.entries()).sort((a, b) => b[1] - a[1]),
       daftarAnomaliJanggal,
       berkasHilangCount: berkasHilang.length,
+      hasilBerkasBaruOnly,
       hasilBerkas,
     },
   };
@@ -962,10 +1840,8 @@ export function amanSelCsv(val: unknown): string {
 }
 
 export function eksporKeExcelOpname(data: BerkasRecord[], bolehLihatKet: boolean): number {
-  const headerRow1 = [
-    'BERKAS',
-    'No. Berkas',
-    '',
+  const headerRow = [
+    'NO. BERKAS',
     'NAMA PEMOHON',
     'DESA',
     'KECAMATAN',
@@ -980,15 +1856,12 @@ export function eksporKeExcelOpname(data: BerkasRecord[], bolehLihatKet: boolean
     'Posisi',
     'TANGGAL POSISI',
   ];
-  if (bolehLihatKet) headerRow1.push('KETERANGAN');
-
-  const headerRow2 = ['', 'Ukur', 'Non Ukur', ...Array(headerRow1.length - 3).fill('')];
+  if (bolehLihatKet) headerRow.push('KETERANGAN');
 
   const aoaRows = data.map((b) => {
+    const noBerkasVal = b.noBerkasUkur || b.nonUkur || b.berkas;
     const row = [
-      b.berkas,
-      b.noBerkasUkur || '',
-      b.nonUkur || '',
+      noBerkasVal,
       b.nama,
       b.desa || '',
       b.kecamatan === '-' ? '' : b.kecamatan,
@@ -1007,18 +1880,488 @@ export function eksporKeExcelOpname(data: BerkasRecord[], bolehLihatKet: boolean
     return row;
   });
 
-  const ws = XLSX.utils.aoa_to_sheet([headerRow1, headerRow2, ...aoaRows]);
-  const merges: XLSX.Range[] = [
-    { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
-    { s: { r: 0, c: 1 }, e: { r: 0, c: 2 } },
-  ];
-  for (let c = 3; c < headerRow1.length; c++) {
-    merges.push({ s: { r: 0, c }, e: { r: 1, c } });
-  }
-  ws['!merges'] = merges;
+  const ws = XLSX.utils.aoa_to_sheet([headerRow, ...aoaRows]);
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'OPNAME');
   XLSX.writeFile(wb, 'Opname_Berkas_SP_2026_Update.xlsx');
   return data.length;
+}
+
+export function urutkanDaftarBerkas(
+  list: BerkasRecord[],
+  modeUrut: UrutanBerkas
+): BerkasRecord[] {
+  if (modeUrut === 'DEFAULT' || list.length <= 1) return list;
+
+  const salinan = [...list];
+  if (modeUrut === 'TERLAMA_POSISI') {
+    return salinan.sort((a, b) => {
+      const tuntasA = adalahTuntasSpp(a.statusStandar) ? 1 : 0;
+      const tuntasB = adalahTuntasSpp(b.statusStandar) ? 1 : 0;
+      if (tuntasA !== tuntasB) return tuntasA - tuntasB;
+      const hariA = hitungLamaHari(a.tanggalPosisiISO);
+      const hariB = hitungLamaHari(b.tanggalPosisiISO);
+      const skorA = hariA === null ? -999999 : hariA;
+      const skorB = hariB === null ? -999999 : hariB;
+      return skorB - skorA;
+    });
+  }
+
+  if (modeUrut === 'TGL_POSISI_TERBARU') {
+    return salinan.sort((a, b) => {
+      const isoA = adalahTanggalISOValid(a.tanggalPosisiISO) ? a.tanggalPosisiISO : '';
+      const isoB = adalahTanggalISOValid(b.tanggalPosisiISO) ? b.tanggalPosisiISO : '';
+      return isoB.localeCompare(isoA);
+    });
+  }
+
+  if (modeUrut === 'TGL_POSISI_TERLAMA') {
+    return salinan.sort((a, b) => {
+      const isoA = adalahTanggalISOValid(a.tanggalPosisiISO) ? a.tanggalPosisiISO : '9999-99-99';
+      const isoB = adalahTanggalISOValid(b.tanggalPosisiISO) ? b.tanggalPosisiISO : '9999-99-99';
+      return isoA.localeCompare(isoB);
+    });
+  }
+
+  if (modeUrut === 'TGL_SPK_TERLAMA') {
+    return salinan.sort((a, b) => {
+      const isoA = adalahTanggalISOValid(a.tglSPKISO) ? a.tglSPKISO : '9999-99-99';
+      const isoB = adalahTanggalISOValid(b.tglSPKISO) ? b.tglSPKISO : '9999-99-99';
+      return isoA.localeCompare(isoB);
+    });
+  }
+
+  if (modeUrut === 'NO_BERKAS_ASC') {
+    return salinan.sort((a, b) => {
+      const noA = Number(a.noBerkas);
+      const noB = Number(b.noBerkas);
+      if (Number.isFinite(noA) && Number.isFinite(noB) && noA !== noB) {
+        return noA - noB;
+      }
+      return String(a.berkas).localeCompare(String(b.berkas), 'id');
+    });
+  }
+
+  return salinan;
+}
+
+export interface RekapPetugasItem {
+  nama: string;
+  total: number;
+  selesai: number;
+  aktif: number;
+  belumSetor: number;
+  tunggakanBatas: number; // >10 hari utk PU, >4 hari utk PG
+  persenTuntas: number;
+}
+
+export interface RekapPermohonanItem {
+  permohonan: string;
+  total: number;
+  selesai: number;
+  aktif: number;
+  lebih14: number;
+  persenTuntas: number;
+}
+
+export interface RekapDesaItem {
+  desa: string;
+  kecamatan: string;
+  total: number;
+  selesai: number;
+  aktif: number;
+  belumSetorPU: number;
+  lebih14: number;
+  persenTuntas: number;
+}
+
+export interface RekapKecamatanItem {
+  kecamatan: string;
+  jumlahDesa: number;
+  total: number;
+  selesai: number;
+  aktif: number;
+  belumSetorPU: number;
+  lebih14: number;
+  persenTuntas: number;
+  desaList: RekapDesaItem[];
+}
+
+export interface RekapOpnameRingkasan {
+  belumSetorPU: number;
+  antreKorsub: number;
+  antreKasi: number;
+  kasiBelumSelesai: number;
+  rekapPU: RekapPetugasItem[];
+  rekapPG: RekapPetugasItem[];
+  rekapPermohonan: RekapPermohonanItem[];
+  rekapKecamatan: RekapKecamatanItem[];
+  rekapDesa: RekapDesaItem[];
+}
+
+export function hitungRekapOpname(daftarBerkas: BerkasRecord[]): RekapOpnameRingkasan {
+  const mapPU = new Map<string, Omit<RekapPetugasItem, 'persenTuntas'>>();
+  const mapPG = new Map<string, Omit<RekapPetugasItem, 'persenTuntas'>>();
+  const mapPerm = new Map<string, Omit<RekapPermohonanItem, 'persenTuntas'>>();
+  const mapKec = new Map<
+    string,
+    Omit<RekapKecamatanItem, 'persenTuntas' | 'jumlahDesa' | 'desaList'> & {
+      desaMap: Map<string, Omit<RekapDesaItem, 'persenTuntas'>>;
+    }
+  >();
+
+  let belumSetorPU = 0;
+  let antreKorsub = 0;
+  let antreKasi = 0;
+  let kasiBelumSelesai = 0;
+
+  daftarBerkas.forEach((b) => {
+    const tuntas = adalahTuntasSpp(b.statusStandar);
+    const adalahUkur = Boolean(b.noBerkasUkur || !b.nonUkur);
+
+    if (adalahBelumSetorPU(b)) belumSetorPU += 1;
+    if (adalahAntreKorsub(b)) antreKorsub += 1;
+    if (adalahAntreKasi(b)) antreKasi += 1;
+    if (adalahKasiBelumSelesai(b)) kasiBelumSelesai += 1;
+
+    // Rekap PU (berkas ukur yang memiliki Nama PU)
+    const puNorm = normalisasiNamaTeks(b.namaPU || '');
+    if (puNorm && adalahUkur) {
+      if (!mapPU.has(puNorm)) {
+        mapPU.set(puNorm, {
+          nama: puNorm,
+          total: 0,
+          selesai: 0,
+          aktif: 0,
+          belumSetor: 0,
+          tunggakanBatas: 0,
+        });
+      }
+      const row = mapPU.get(puNorm)!;
+      row.total += 1;
+      if (tuntas) {
+        row.selesai += 1;
+      } else {
+        row.aktif += 1;
+        if (!b.tglSetorPUISO) {
+          row.belumSetor += 1;
+          const hariSpk = hitungLamaHari(b.tglSPKISO || b.tanggalPosisiISO);
+          if (hariSpk !== null && hariSpk > 10) {
+            row.tunggakanBatas += 1;
+          }
+        }
+      }
+    }
+
+    // Rekap PG (berkas yang memiliki Nama PG)
+    const pgNorm = normalisasiNamaTeks(b.namaPG || '');
+    if (pgNorm) {
+      if (!mapPG.has(pgNorm)) {
+        mapPG.set(pgNorm, {
+          nama: pgNorm,
+          total: 0,
+          selesai: 0,
+          aktif: 0,
+          belumSetor: 0,
+          tunggakanBatas: 0,
+        });
+      }
+      const row = mapPG.get(pgNorm)!;
+      row.total += 1;
+      if (tuntas) {
+        row.selesai += 1;
+      } else {
+        row.aktif += 1;
+        if (!b.korsubTematikISO && !b.korsubSurveiISO) {
+          row.belumSetor += 1;
+        }
+        const hariPg = hitungLamaHari(b.tglSetorPUISO || b.tanggalPosisiISO);
+        if (hariPg !== null && hariPg > 4) {
+          row.tunggakanBatas += 1;
+        }
+      }
+    }
+
+    // Rekap Jenis Permohonan
+    const perm = b.permohonan || '-';
+    if (!mapPerm.has(perm)) {
+      mapPerm.set(perm, {
+        permohonan: perm,
+        total: 0,
+        selesai: 0,
+        aktif: 0,
+        lebih14: 0,
+      });
+    }
+    const pRow = mapPerm.get(perm)!;
+    pRow.total += 1;
+    const hariPos = hitungLamaHari(b.tanggalPosisiISO);
+    const adalahLebih14 = !tuntas && hariPos !== null && hariPos > 14;
+    const adalahBelumSetor = adalahBelumSetorPU(b);
+    if (tuntas) {
+      pRow.selesai += 1;
+    } else {
+      pRow.aktif += 1;
+      if (adalahLebih14) {
+        pRow.lebih14 += 1;
+      }
+    }
+
+    // Rekap Wilayah (Kecamatan & Desa)
+    const kecKey = b.kecamatan && b.kecamatan !== '-' ? b.kecamatan : 'TANPA KECAMATAN';
+    if (!mapKec.has(kecKey)) {
+      mapKec.set(kecKey, {
+        kecamatan: kecKey,
+        total: 0,
+        selesai: 0,
+        aktif: 0,
+        belumSetorPU: 0,
+        lebih14: 0,
+        desaMap: new Map(),
+      });
+    }
+    const kRow = mapKec.get(kecKey)!;
+    kRow.total += 1;
+    if (tuntas) {
+      kRow.selesai += 1;
+    } else {
+      kRow.aktif += 1;
+      if (adalahBelumSetor) kRow.belumSetorPU += 1;
+      if (adalahLebih14) kRow.lebih14 += 1;
+    }
+
+    const desaNorm = normalisasiNamaTeks(b.desa || '') || 'TANPA DESA';
+    if (!kRow.desaMap.has(desaNorm)) {
+      kRow.desaMap.set(desaNorm, {
+        desa: desaNorm,
+        kecamatan: kecKey,
+        total: 0,
+        selesai: 0,
+        aktif: 0,
+        belumSetorPU: 0,
+        lebih14: 0,
+      });
+    }
+    const dRow = kRow.desaMap.get(desaNorm)!;
+    dRow.total += 1;
+    if (tuntas) {
+      dRow.selesai += 1;
+    } else {
+      dRow.aktif += 1;
+      if (adalahBelumSetor) dRow.belumSetorPU += 1;
+      if (adalahLebih14) dRow.lebih14 += 1;
+    }
+  });
+
+  const rekapPU: RekapPetugasItem[] = Array.from(mapPU.values())
+    .map((r) => ({
+      ...r,
+      persenTuntas: r.total ? Math.round((r.selesai / r.total) * 100) : 0,
+    }))
+    .sort((a, b) => b.belumSetor - a.belumSetor || b.aktif - a.aktif || b.total - a.total);
+
+  const rekapPG: RekapPetugasItem[] = Array.from(mapPG.values())
+    .map((r) => ({
+      ...r,
+      persenTuntas: r.total ? Math.round((r.selesai / r.total) * 100) : 0,
+    }))
+    .sort((a, b) => b.tunggakanBatas - a.tunggakanBatas || b.aktif - a.aktif || b.total - a.total);
+
+  const rekapPermohonan: RekapPermohonanItem[] = Array.from(mapPerm.values())
+    .map((r) => ({
+      ...r,
+      persenTuntas: r.total ? Math.round((r.selesai / r.total) * 100) : 0,
+    }))
+    .sort((a, b) => b.aktif - a.aktif || b.total - a.total);
+
+  const semuaDesa: RekapDesaItem[] = [];
+  const rekapKecamatan: RekapKecamatanItem[] = Array.from(mapKec.values())
+    .map((k) => {
+      const desaList: RekapDesaItem[] = Array.from(k.desaMap.values())
+        .map((d) => ({
+          ...d,
+          persenTuntas: d.total ? Math.round((d.selesai / d.total) * 100) : 0,
+        }))
+        .sort(
+          (a, b) =>
+            b.belumSetorPU - a.belumSetorPU || b.aktif - a.aktif || b.total - a.total
+        );
+      semuaDesa.push(...desaList);
+      return {
+        kecamatan: k.kecamatan,
+        jumlahDesa: desaList.length,
+        total: k.total,
+        selesai: k.selesai,
+        aktif: k.aktif,
+        belumSetorPU: k.belumSetorPU,
+        lebih14: k.lebih14,
+        persenTuntas: k.total ? Math.round((k.selesai / k.total) * 100) : 0,
+        desaList,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.belumSetorPU - a.belumSetorPU || b.aktif - a.aktif || b.total - a.total
+    );
+
+  const rekapDesa = semuaDesa.sort(
+    (a, b) => b.belumSetorPU - a.belumSetorPU || b.aktif - a.aktif || b.total - a.total
+  );
+
+  return {
+    belumSetorPU,
+    antreKorsub,
+    antreKasi,
+    kasiBelumSelesai,
+    rekapPU,
+    rekapPG,
+    rekapPermohonan,
+    rekapKecamatan,
+    rekapDesa,
+  };
+}
+
+export function eksporRekapMultiSheet(daftarBerkas: BerkasRecord[]): void {
+  const rekap = hitungRekapOpname(daftarBerkas);
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Rekap PU (Pengganti Live View & Setoran Berkas PU)
+  const aoaPU = [
+    [
+      'No',
+      'Nama PU',
+      'Total Berkas Ukur',
+      'Selesai (LOKET/PHP/Tutup)',
+      'Masih Aktif',
+      'Belum Setor PU',
+      'Tunggakan > 10 Hari',
+      '% Tuntas',
+    ],
+    ...rekap.rekapPU.map((r, i) => [
+      i + 1,
+      r.nama,
+      r.total,
+      r.selesai,
+      r.aktif,
+      r.belumSetor,
+      r.tunggakanBatas,
+      `${r.persenTuntas}%`,
+    ]),
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaPU), 'Rekap PU');
+
+  // Sheet 2: Rekap PG (Pengganti Live View & Setoran Berkas PG)
+  const aoaPG = [
+    [
+      'No',
+      'Nama PG',
+      'Total Berkas',
+      'Selesai (LOKET/PHP/Tutup)',
+      'Masih Aktif',
+      'Belum Masuk Korsub',
+      'Tunggakan > 4 Hari',
+      '% Tuntas',
+    ],
+    ...rekap.rekapPG.map((r, i) => [
+      i + 1,
+      r.nama,
+      r.total,
+      r.selesai,
+      r.aktif,
+      r.belumSetor,
+      r.tunggakanBatas,
+      `${r.persenTuntas}%`,
+    ]),
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaPG), 'Rekap PG');
+
+  // Sheet 3: Rekap Jenis Permohonan (Pengganti Sheet REKAP)
+  const aoaPerm = [
+    [
+      'No',
+      'Jenis Permohonan',
+      'Total Berkas',
+      'Selesai',
+      'Tunggakan / Aktif',
+      'Tertahan > 14 Hari',
+      '% Tuntas',
+    ],
+    ...rekap.rekapPermohonan.map((r, i) => [
+      i + 1,
+      r.permohonan,
+      r.total,
+      r.selesai,
+      r.aktif,
+      r.lebih14,
+      `${r.persenTuntas}%`,
+    ]),
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaPerm), 'Rekap Permohonan');
+
+  // Sheet 4: Ringkasan Bottleneck Tahapan
+  const aoaTahap = [
+    ['Tahapan / Kondisi Antrean', 'Jumlah Berkas Belum Tuntas'],
+    ['Sudah SPK, Belum Setor PU', rekap.belumSetorPU],
+    ['Sudah Setor PU, Belum Korsub', rekap.antreKorsub],
+    ['Sudah Korsub, Belum Kasi', rekap.antreKasi],
+    ['Sudah Kasi, Belum Selesai / LOKET', rekap.kasiBelumSelesai],
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaTahap), 'Antrean Tahapan');
+
+  // Sheet 5: Rekap Wilayah per Kecamatan
+  const aoaKec = [
+    [
+      'No',
+      'Kecamatan',
+      'Jumlah Desa',
+      'Total Berkas',
+      'Selesai',
+      'Belum Tuntas',
+      'Belum Setor PU',
+      'Tertahan > 14 Hari',
+      '% Tuntas',
+    ],
+    ...rekap.rekapKecamatan.map((r, i) => [
+      i + 1,
+      r.kecamatan,
+      r.jumlahDesa,
+      r.total,
+      r.selesai,
+      r.aktif,
+      r.belumSetorPU,
+      r.lebih14,
+      `${r.persenTuntas}%`,
+    ]),
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaKec), 'Rekap Kecamatan');
+
+  // Sheet 6: Rekap Wilayah per Desa
+  const aoaDesa = [
+    [
+      'No',
+      'Desa',
+      'Kecamatan',
+      'Total Berkas',
+      'Selesai',
+      'Belum Tuntas',
+      'Belum Setor PU',
+      'Tertahan > 14 Hari',
+      '% Tuntas',
+    ],
+    ...rekap.rekapDesa.map((r, i) => [
+      i + 1,
+      r.desa,
+      r.kecamatan,
+      r.total,
+      r.selesai,
+      r.aktif,
+      r.belumSetorPU,
+      r.lebih14,
+      `${r.persenTuntas}%`,
+    ]),
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaDesa), 'Rekap Desa');
+
+  XLSX.writeFile(wb, 'Rekap_Tunggakan_OPNAME_SIMON_SPP.xlsx');
 }

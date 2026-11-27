@@ -10,7 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 /**
- * 1. Users — Akun petugas internal ATR/BPN Jombang (SPP, LOKET, PHP, ADMIN)
+ * 1. Users — Akun pengguna aplikasi SIMON SPP (ADMIN, USER)
  */
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -18,7 +18,7 @@ export const users = pgTable('users', {
   pinHash: text('pin_hash').notNull(),
   nama: varchar('nama', { length: 160 }).notNull(),
   inisial: varchar('inisial', { length: 8 }).notNull(),
-  role: varchar('role', { length: 24 }).notNull(), // 'SPP' | 'LOKET' | 'PHP' | 'ADMIN'
+  role: varchar('role', { length: 24 }).notNull(), // 'ADMIN' | 'USER'
   label: varchar('label', { length: 160 }).notNull(),
   deskripsi: text('deskripsi').notNull().default(''),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

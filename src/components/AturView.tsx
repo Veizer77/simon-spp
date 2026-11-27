@@ -1,7 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import {
+  PinRowButton,
+  StickyPinnedDock,
+  type StickyPinnedItem,
+} from '@/components/PinControls';
 import { STATUS_STANDAR_LIST } from '@/data/constants';
+import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
 import type { AliasPetugas, PemetaanStatus, Peran } from '@/types/simon';
 
 interface AturViewProps {
@@ -32,11 +38,74 @@ export default function AturView({
   const [ket, setKet] = useState('');
   const [namaMentah, setNamaMentah] = useState('');
   const [namaStandar, setNamaStandar] = useState('');
+  const pinAturan = usePinDaftar('aturan_status');
+  const pinAlias = usePinDaftar('alias_petugas');
 
-  const adalahSpp = peran === 'SPP';
+  const aturanTerpin = useMemo(
+    () =>
+      urutkanDenganPin(
+        tabelPemetaanStatus.map((row, origIdx) => ({ row, origIdx })),
+        (item) => item.row.kodeExcel,
+        pinAturan.pinnedIds
+      ),
+    [tabelPemetaanStatus, pinAturan.pinnedIds]
+  );
+
+  const aliasTerpin = useMemo(
+    () =>
+      urutkanDenganPin(
+        tabelNamaPetugas.map((row, origIdx) => ({ row, origIdx })),
+        (item) => item.row.mentah,
+        pinAlias.pinnedIds
+      ),
+    [tabelNamaPetugas, pinAlias.pinnedIds]
+  );
+
+  const pinnedAturanDock = useMemo<StickyPinnedItem[]>(
+    () =>
+      aturanTerpin
+        .filter((item) => pinAturan.isPinned(item.row.kodeExcel))
+        .map((item) => ({
+          id: item.row.kodeExcel,
+          judul: item.row.kodeExcel,
+          subjudul: item.row.keterangan,
+          badgeText: item.row.statusStandar,
+          badgeClass: 'bg-blue-50 text-brand-blue border-blue-200',
+        })),
+    [aturanTerpin, pinAturan]
+  );
+
+  const pinnedAliasDock = useMemo<StickyPinnedItem[]>(
+    () =>
+      aliasTerpin
+        .filter((item) => pinAlias.isPinned(item.row.mentah))
+        .map((item) => ({
+          id: item.row.mentah,
+          judul: item.row.mentah,
+          subjudul: `Disamakan menjadi ${item.row.standar}`,
+          badgeText: item.row.standar,
+          badgeClass: 'bg-blue-50 text-brand-blue border-blue-200',
+        })),
+    [aliasTerpin, pinAlias]
+  );
+
+  const adalahAdmin = peran === 'ADMIN';
+  const adalahKodeLoketForm = kode.trim().toUpperCase() === 'LOKET';
+  const opsiStatusForm = adalahKodeLoketForm
+    ? STATUS_STANDAR_LIST.filter((opt) => opt !== 'PHP')
+    : STATUS_STANDAR_LIST;
+
+  const handleUbahKode = (val: string) => {
+    setKode(val);
+    if (val.trim().toUpperCase() === 'LOKET' && statusStandar === 'PHP') {
+      setStatusStandar('LOKET');
+    }
+  };
 
   const handleTambahPemetaan = () => {
-    onTambahPemetaanStatus(kode, statusStandar, ket);
+    const statusFinal =
+      kode.trim().toUpperCase() === 'LOKET' && statusStandar === 'PHP' ? 'LOKET' : statusStandar;
+    onTambahPemetaanStatus(kode, statusFinal, ket);
     if (kode.trim()) {
       setKode('');
       setKet('');
@@ -62,9 +131,9 @@ export default function AturView({
           ← Kembali ke Pantau Berkas
         </button>
         <span id="atur-mode-note" className="text-xs font-medium text-slate-500">
-          {adalahSpp
+          {adalahAdmin
             ? 'Perubahan langsung diterapkan ke seluruh berkas yang cocok'
-            : 'Mode Baca Saja (hanya Petugas SPP yang dapat mengubah aturan)'}
+            : 'Hanya Admin yang dapat mengubah aturan'}
         </span>
       </div>
 
@@ -75,8 +144,9 @@ export default function AturView({
               Pemetaan Nilai Kolom Posisi
             </h2>
             <p className="text-[12.5px] text-slate-500 mt-1">
-              Nilai asli kolom <code>Posisi</code> tetap disimpan, lalu dipetakan ke 7 status
-              standar berikut (untuk posisi <code>SELESAI</code> / <code>LOKET</code>: permohonan{' '}
+              Nilai asli kolom <code>Posisi</code> tetap disimpan, lalu dipetakan ke{' '}
+              {STATUS_STANDAR_LIST.length} status standar berikut (untuk posisi{' '}
+              <code>SELESAI</code> / <code>LOKET</code>: permohonan{' '}
               <strong>Pengukuran dan Pemetaan Kadastral</strong> dan{' '}
               <strong>Pengembalian Batas</strong> masuk <strong>LOKET</strong>, selainnya masuk{' '}
               <strong>PHP</strong>). Nilai yang belum tercantum di tabel ini otomatis dianggap nama
@@ -84,7 +154,7 @@ export default function AturView({
             </p>
           </div>
 
-          {adalahSpp && (
+          {adalahAdmin && (
             <div
               id="form-tambah-pemetaan-status"
               className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3"
@@ -98,7 +168,7 @@ export default function AturView({
                     id="input-posisi-kode"
                     type="text"
                     value={kode}
-                    onChange={(e) => setKode(e.target.value)}
+                    onChange={(e) => handleUbahKode(e.target.value)}
                     placeholder="Contoh: SP BA"
                     className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold uppercase"
                   />
@@ -109,17 +179,15 @@ export default function AturView({
                   </label>
                   <select
                     id="input-posisi-status"
-                    value={statusStandar}
+                    value={adalahKodeLoketForm && statusStandar === 'PHP' ? 'LOKET' : statusStandar}
                     onChange={(e) => setStatusStandar(e.target.value)}
                     className="select-clean w-full py-[11px] px-3 rounded-xl bg-white border border-slate-200 text-xs leading-4 font-semibold text-slate-800 focus:outline-none focus:border-brand-blue cursor-pointer"
                   >
-                    <option value="PHP">PHP</option>
-                    <option value="LOKET">LOKET</option>
-                    <option value="Disurati">Disurati</option>
-                    <option value="Ditutup">Ditutup</option>
-                    <option value="Bermasalah">Bermasalah</option>
-                    <option value="Diproses SPP">Diproses SPP</option>
-                    <option value="Lainnya">Lainnya</option>
+                    {opsiStatusForm.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -146,6 +214,15 @@ export default function AturView({
             </div>
           )}
 
+          <StickyPinnedDock
+            id="atur-status-sticky-pinned"
+            items={pinnedAturanDock}
+            judul="Aturan Status Disematkan"
+            variant="sticky-page"
+            onUnpin={pinAturan.togglePin}
+            onClearAll={pinAturan.clearPins}
+          />
+
           <div className="overflow-x-auto border border-slate-100 rounded-2xl">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -157,39 +234,64 @@ export default function AturView({
                 </tr>
               </thead>
               <tbody id="tbody-pemetaan-status" className="divide-y divide-slate-100 text-[13px]">
-                {tabelPemetaanStatus.map((row, idx) => (
-                  <tr key={`${row.kodeExcel}-${idx}`}>
-                    <td className="py-3 px-4 font-bold text-slate-900">{row.kodeExcel}</td>
-                    <td className="py-3 px-4">
-                      <select
-                        disabled={!adalahSpp}
-                        value={row.statusStandar}
-                        onChange={(e) => onUbahPemetaanStatus(idx, e.target.value)}
-                        className="select-clean w-full min-w-[144px] py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200 text-xs leading-4 font-semibold text-slate-800 focus:outline-none focus:border-brand-blue cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                      >
-                        {STATUS_STANDAR_LIST.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="py-3 px-4 text-xs text-slate-500">{row.keterangan}</td>
-                    <td className="py-3 px-4 text-right">
-                      {adalahSpp ? (
-                        <button
-                          type="button"
-                          onClick={() => onHapusPemetaanStatus(idx)}
-                          className="text-xs font-semibold text-rose-600 hover:underline"
+                {aturanTerpin.map(({ row, origIdx }) => {
+                  const adalahBarisLoket = row.kodeExcel.trim().toUpperCase() === 'LOKET';
+                  const opsiStatusBaris = adalahBarisLoket
+                    ? STATUS_STANDAR_LIST.filter((opt) => opt !== 'PHP')
+                    : STATUS_STANDAR_LIST;
+                  const nilaiStatusBaris =
+                    adalahBarisLoket && row.statusStandar === 'PHP' ? 'LOKET' : row.statusStandar;
+                  const disematkan = pinAturan.isPinned(row.kodeExcel);
+
+                  return (
+                    <tr
+                      key={`${row.kodeExcel}-${origIdx}`}
+                      data-pinned-row={disematkan ? 'true' : undefined}
+                      className={disematkan ? 'bg-amber-50/75' : ''}
+                    >
+                      <td className="py-3 px-4 font-bold text-slate-900">
+                        <div className="flex items-center gap-2">
+                          <PinRowButton
+                            pinned={disematkan}
+                            itemKey={row.kodeExcel}
+                            label={row.kodeExcel}
+                            size="xs"
+                            onToggle={() => pinAturan.togglePin(row.kodeExcel)}
+                          />
+                          <span>{row.kodeExcel}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <select
+                          disabled={!adalahAdmin}
+                          value={nilaiStatusBaris}
+                          onChange={(e) => onUbahPemetaanStatus(origIdx, e.target.value)}
+                          className="select-clean w-full min-w-[144px] py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200 text-xs leading-4 font-semibold text-slate-800 focus:outline-none focus:border-brand-blue cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         >
-                          Hapus
-                        </button>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                          {opsiStatusBaris.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3 px-4 text-xs text-slate-500">{row.keterangan}</td>
+                      <td className="py-3 px-4 text-right">
+                        {adalahAdmin ? (
+                          <button
+                            type="button"
+                            onClick={() => onHapusPemetaanStatus(origIdx)}
+                            className="text-xs font-semibold text-rose-600 hover:underline"
+                          >
+                            Hapus
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -203,7 +305,7 @@ export default function AturView({
             </p>
           </div>
 
-          {adalahSpp && (
+          {adalahAdmin && (
             <div
               id="form-tambah-nama-petugas"
               className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3"
@@ -246,6 +348,15 @@ export default function AturView({
             </div>
           )}
 
+          <StickyPinnedDock
+            id="atur-alias-sticky-pinned"
+            items={pinnedAliasDock}
+            judul="Alias Petugas Disematkan"
+            variant="sticky-page"
+            onUnpin={pinAlias.togglePin}
+            onClearAll={pinAlias.clearPins}
+          />
+
           <div className="overflow-x-auto border border-slate-100 rounded-2xl">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -256,25 +367,43 @@ export default function AturView({
                 </tr>
               </thead>
               <tbody id="tbody-nama-petugas" className="divide-y divide-slate-100 text-[13px]">
-                {tabelNamaPetugas.map((row, idx) => (
-                  <tr key={`${row.mentah}-${idx}`}>
-                    <td className="py-3 px-4 font-semibold text-slate-700">{row.mentah}</td>
-                    <td className="py-3 px-4 font-bold text-brand-blue">{row.standar}</td>
-                    <td className="py-3 px-4 text-right">
-                      {adalahSpp ? (
-                        <button
-                          type="button"
-                          onClick={() => onHapusAliasNama(idx)}
-                          className="text-xs font-semibold text-rose-600 hover:underline"
-                        >
-                          Hapus
-                        </button>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {aliasTerpin.map(({ row, origIdx }) => {
+                  const disematkan = pinAlias.isPinned(row.mentah);
+                  return (
+                    <tr
+                      key={`${row.mentah}-${origIdx}`}
+                      data-pinned-row={disematkan ? 'true' : undefined}
+                      className={disematkan ? 'bg-amber-50/75' : ''}
+                    >
+                      <td className="py-3 px-4 font-semibold text-slate-700">
+                        <div className="flex items-center gap-2">
+                          <PinRowButton
+                            pinned={disematkan}
+                            itemKey={row.mentah}
+                            label={row.mentah}
+                            size="xs"
+                            onToggle={() => pinAlias.togglePin(row.mentah)}
+                          />
+                          <span>{row.mentah}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-bold text-brand-blue">{row.standar}</td>
+                      <td className="py-3 px-4 text-right">
+                        {adalahAdmin ? (
+                          <button
+                            type="button"
+                            onClick={() => onHapusAliasNama(origIdx)}
+                            className="text-xs font-semibold text-rose-600 hover:underline"
+                          >
+                            Hapus
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

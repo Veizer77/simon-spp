@@ -36,8 +36,10 @@ interface ChartsSectionProps {
 
 const WARNA_DOT_STRIP: Record<string, string> = {
   'Diproses SPP': 'bg-blue-500',
+  '307': 'bg-cyan-500',
   LOKET: 'bg-[#4C3277]',
   PHP: 'bg-emerald-500',
+  'SP BA': 'bg-indigo-500',
   Disurati: 'bg-amber-500',
   Ditutup: 'bg-slate-400',
   Bermasalah: 'bg-rose-500',
@@ -91,6 +93,7 @@ export default function ChartsSection({
       PHP: 'PHP',
       LOKET: 'LOKET',
       DISURATI_TUTUP: 'Disurati & Ditutup',
+      SP_BA_307: 'SP BA & 307',
       MASALAH_LAIN: 'Bermasalah & Lainnya',
     };
     partsChip.push(labelDonat[irisanDonatAktif] || irisanDonatAktif);
@@ -267,6 +270,14 @@ export default function ChartsSection({
       warna: '#FACC15',
       dotClass: 'bg-brand-yellow',
       hoverClass: 'hover:text-amber-500',
+    },
+    {
+      kode: 'SP_BA_307',
+      label: 'SP BA & 307',
+      jumlah: (stats.perStatus['SP BA'] || 0) + (stats.perStatus['307'] || 0),
+      warna: '#06B6D4',
+      dotClass: 'bg-cyan-500',
+      hoverClass: 'hover:text-cyan-600',
     },
     {
       kode: 'MASALAH_LAIN',

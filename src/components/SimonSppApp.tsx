@@ -9,8 +9,10 @@ import KelolaView from '@/components/KelolaView';
 import KolomView from '@/components/KolomView';
 import KpiCardsSection from '@/components/KpiCardsSection';
 import KpiListModal from '@/components/KpiListModal';
+import LandingPageView from '@/components/LandingPageView';
 import LoginOverlay from '@/components/LoginOverlay';
 import PantauTableSection from '@/components/PantauTableSection';
+import RekapView from '@/components/RekapView';
 import RiwayatView from '@/components/RiwayatView';
 import Sidebar from '@/components/Sidebar';
 import SimonDatePicker, { type DatePickerState } from '@/components/SimonDatePicker';
@@ -33,6 +35,10 @@ import {
   STATUS_STANDAR_LIST,
 } from '@/data/constants';
 import {
+  adalahAntreKasi,
+  adalahAntreKorsub,
+  adalahBelumSetorPU,
+  adalahKasiBelumSelesai,
   adalahStatusTuntas,
   adalahTanggalISOValid,
   cocokRentangBulan,
@@ -47,6 +53,7 @@ import {
   normalisasiNamaTeks,
   normalisasiRentangBulan,
   tanggalHariIniISO,
+  urutkanDaftarBerkas,
 } from '@/lib/berkas-engine';
 import {
   buatDefaultState,
@@ -59,23 +66,26 @@ import type {
   HalamanAktif,
   IzinKeterangan,
   KelolaTab,
+  ModeImpor,
   ModeKolom,
   PemetaanStatus,
   Peran,
   PratinjauImport,
   RentangGrafik,
   RiwayatUnggahanItem,
+  UrutanBerkas,
 } from '@/types/simon';
 
 export default function SimonSppApp() {
   const quickSearchRef = useRef<HTMLInputElement>(null);
+  const heroSearchRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const datePickerAnchorRef = useRef<HTMLElement | null>(null);
 
-  // Autentikasi & Halaman
-  const [loginRoleTerpilih, setLoginRoleTerpilih] = useState<Peran>('SPP');
-  const [peran, setPeran] = useState<Peran | null>(null);
-  const [halamanAktif, setHalamanAktif] = useState<HalamanAktif>('pantau');
+  // Autentikasi & Halaman (langsung tampil Landing Page Beranda; Login hanya untuk Admin)
+  const [peran, setPeran] = useState<Peran>('USER');
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [halamanAktif, setHalamanAktif] = useState<HalamanAktif>('beranda');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Data Utama & Pengaturan
@@ -107,9 +117,13 @@ export default function SimonSppApp() {
   const [periodeBulanSampai, setPeriodeBulanSampai] = useState<string>('');
   const [kataKunci, setKataKunci] = useState('');
   const [kecamatan, setKecamatan] = useState('ALL');
+  const [desaFilter, setDesaFilter] = useState('ALL');
   const [permohonan, setPermohonan] = useState('ALL');
   const [petugas, setPetugas] = useState('ALL');
+  const [namaPUFilter, setNamaPUFilter] = useState('ALL');
+  const [namaPGFilter, setNamaPGFilter] = useState('ALL');
   const [kondisiKhusus, setKondisiKhusus] = useState('ALL');
+  const [modeUrutPantau, setModeUrutPantau] = useState<UrutanBerkas>('DEFAULT');
   const [halamanTabel, setHalamanTabel] = useState(1);
 
   // Filter Kelola Berkas
@@ -117,6 +131,8 @@ export default function SimonSppApp() {
   const [kelolaTab, setKelolaTab] = useState<KelolaTab>('ALL');
   const [kelolaKataKunci, setKelolaKataKunci] = useState('');
   const [kelolaStatus, setKelolaStatus] = useState('ALL');
+  const [kelolaNamaPU, setKelolaNamaPU] = useState('ALL');
+  const [kelolaNamaPG, setKelolaNamaPG] = useState('ALL');
   const [kelolaHalaman, setKelolaHalaman] = useState(1);
 
   // Overlay, Modal, Drawer, DatePicker, Popover & Toast
@@ -183,11 +199,13 @@ export default function SimonSppApp() {
       }
 
       try {
-        const sesiTersimpan = sessionStorage.getItem('simon_spp_session_role') as Peran | null;
-        if (sesiTersimpan && AKUN_PERAN[sesiTersimpan]) {
-          setPeran(sesiTersimpan);
-          const info = AKUN_PERAN[sesiTersimpan];
-          tampilkanPesan(`Masuk sebagai ${info.nama} (${info.label})`);
+        const rawSesi = sessionStorage.getItem('simon_spp_session_role');
+        if (rawSesi === 'ADMIN' || rawSesi === 'SPP') {
+          if (rawSesi !== 'ADMIN') {
+            sessionStorage.setItem('simon_spp_session_role', 'ADMIN');
+          }
+          setPeran('ADMIN');
+          setHalamanAktif('pantau');
         }
       } catch {
         // ignore
@@ -204,9 +222,14 @@ export default function SimonSppApp() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (peran && quickSearchRef.current) quickSearchRef.current.focus();
+        if (!loginModalOpen) {
+          const targetSearch = heroSearchRef.current || quickSearchRef.current;
+          if (targetSearch) targetSearch.focus();
+        }
       } else if (e.key === 'Escape') {
-        if (datePickerState.terbuka) {
+        if (loginModalOpen) {
+          setLoginModalOpen(false);
+        } else if (datePickerState.terbuka) {
           tutupDatePicker();
         } else if (formModalOpen) {
           tutupDatePicker();
@@ -246,7 +269,7 @@ export default function SimonSppApp() {
       document.removeEventListener('click', onDocClick);
     };
   }, [
-    peran,
+    loginModalOpen,
     datePickerState.terbuka,
     formModalOpen,
     drawerBerkasId,
@@ -308,7 +331,7 @@ export default function SimonSppApp() {
           id: idBaru,
           waktu,
           namaFile: namaSumber,
-          pengunggah: `${AKUN_PERAN.SPP.nama} (Petugas SPP)`,
+          pengunggah: `${AKUN_PERAN.ADMIN.nama} (Admin)`,
           jumlahValid: dataSnapshot.length,
           daftarBerkasSnapshot: structuredClone(dataSnapshot),
         },
@@ -319,37 +342,39 @@ export default function SimonSppApp() {
     [riwayatUnggahan]
   );
 
-  // Login & Logout
-  const handleLoginBerhasil = (role: Peran) => {
-    setPeran(role);
-    setHalamanAktif('pantau');
+  // Login & Logout Admin
+  const handleLoginBerhasil = (_role: Peran) => {
+    setPeran('ADMIN');
+    setLoginModalOpen(false);
+    setHalamanAktif((prev) => (prev === 'beranda' ? 'pantau' : prev));
     try {
-      sessionStorage.setItem('simon_spp_session_role', role);
+      sessionStorage.setItem('simon_spp_session_role', 'ADMIN');
     } catch {
       // ignore
     }
-    const info = AKUN_PERAN[role];
-    tampilkanPesan(`Masuk sebagai ${info.nama} (${info.label})`);
+    tampilkanPesan('Berhasil masuk ke Dashboard Admin');
   };
 
   const handleKeluarSesi = () => {
-    setPeran(null);
+    setPeran('USER');
+    setHalamanAktif('beranda');
     tutupDatePicker();
     setKpiModalKunci(null);
     setDrawerBerkasId(null);
     setFormModalOpen(false);
     setEditingBerkasId(null);
-    setLoginRoleTerpilih('SPP');
+    setMobileSidebarOpen(false);
     try {
       sessionStorage.removeItem('simon_spp_session_role');
     } catch {
       // ignore
     }
+    tampilkanPesan('Keluar dari Dashboard Admin');
   };
 
   const handlePindahHalaman = (halaman: HalamanAktif) => {
-    if ((halaman === 'unggah' || halaman === 'kelola') && peran !== 'SPP') {
-      tampilkanPesan('Hanya Petugas SPP yang berwenang mengakses halaman ini.');
+    if ((halaman === 'unggah' || halaman === 'kelola') && peran !== 'ADMIN') {
+      tampilkanPesan('Hanya Admin yang berwenang mengakses halaman ini.');
       setHalamanAktif('pantau');
       setMobileSidebarOpen(false);
       return;
@@ -367,62 +392,123 @@ export default function SimonSppApp() {
     setStatusFilter('ALL');
     setKataKunci('');
     setKecamatan('ALL');
+    setDesaFilter('ALL');
     setPermohonan('ALL');
     setPetugas('ALL');
+    setNamaPUFilter('ALL');
+    setNamaPGFilter('ALL');
     setKondisiKhusus('ALL');
+    setModeUrutPantau('DEFAULT');
     setHalamanTabel(1);
     if (!tanpaToast) tampilkanPesan('Semua pilihan saring data telah dihapus');
   };
 
   const handleKembaliKeUtama = () => {
     handleHapusSemuaPilihan(true);
-    handlePindahHalaman('pantau');
-    tampilkanPesan('Menampilkan halaman utama Pantau Berkas SPP');
+    handlePindahHalaman(peran === 'ADMIN' ? 'pantau' : 'beranda');
   };
 
-  // Opsi dropdown filter dinamis & datalist
+  // Opsi dropdown filter dinamis & datalist (100% mengikuti berkas OPNAME aktif)
   const {
     opsiKecamatan,
+    opsiDesa,
     opsiPermohonan,
     opsiPetugas,
+    opsiNamaPU,
+    jumlahTanpaPU,
+    opsiNamaPG,
+    jumlahTanpaPG,
     opsiTahunPosisi,
     dlKecamatan,
+    dlPermohonan,
+    dlNamaPU,
+    dlNamaPG,
     dlPosisi,
   } = useMemo(() => {
     const setKec = new Set<string>();
+    const setDesa = new Set<string>();
     const setPerm = new Set<string>();
     const setPet = new Set<string>();
+    const mapPU = new Map<string, number>();
+    const mapPG = new Map<string, number>();
+    let tanpaPU = 0;
+    let tanpaPG = 0;
     const setThn = new Set<number>();
-    const dlKec = new Set<string>(MASTER_KECAMATAN);
-    const dlPos = new Set<string>(MASTER_POSISI);
+    const dlPos = new Set<string>();
 
     daftarBerkas.forEach((b) => {
       if (b.kecamatan && b.kecamatan !== '-') {
         setKec.add(b.kecamatan);
-        dlKec.add(b.kecamatan);
       }
-      if (b.permohonan) setPerm.add(b.permohonan);
-      if (b.petugas && b.petugas !== '-') setPet.add(b.petugas);
+      const desaNorm = normalisasiNamaTeks(b.desa || '');
+      if (desaNorm && desaNorm !== '-' && (kecamatan === 'ALL' || b.kecamatan === kecamatan)) {
+        setDesa.add(desaNorm);
+      }
+      if (b.permohonan && b.permohonan !== '-') setPerm.add(b.permohonan);
+      if (b.petugas && b.petugas !== '-' && !/^ALIH\s*MEDIA\b/i.test(b.petugas)) {
+        setPet.add(b.petugas);
+        dlPos.add(b.petugas);
+      }
+      const posNorm = normalisasiNamaTeks(b.posisiAsli || '');
+      if (posNorm && !/^ALIH\s*MEDIA\b/i.test(posNorm)) {
+        dlPos.add(posNorm);
+      }
+
+      const adalahBerkasUkur = Boolean(b.noBerkasUkur || !b.nonUkur);
+      const puNorm = normalisasiNamaTeks(b.namaPU || '');
+      if (!puNorm) {
+        tanpaPU += 1;
+      } else if (adalahBerkasUkur) {
+        mapPU.set(puNorm, (mapPU.get(puNorm) || 0) + 1);
+      }
+
+      const pgNorm = normalisasiNamaTeks(b.namaPG || '');
+      if (!pgNorm) {
+        tanpaPG += 1;
+      } else {
+        mapPG.set(pgNorm, (mapPG.get(pgNorm) || 0) + 1);
+      }
+
       if (adalahTanggalISOValid(b.tanggalPosisiISO)) {
         setThn.add(Number(b.tanggalPosisiISO.slice(0, 4)));
       }
     });
-    tabelPemetaanStatus.forEach((m) => dlPos.add(m.kodeExcel));
+    tabelPemetaanStatus.forEach((m) => {
+      const k = normalisasiNamaTeks(m.kodeExcel);
+      if (k && !/^ALIH\s*MEDIA\b/i.test(k)) dlPos.add(k);
+    });
 
     const sortId = (s: Set<string>) =>
       Array.from(s)
         .filter((v) => v && v !== '-')
         .sort((a, b) => a.localeCompare(b, 'id'));
 
+    const kecSorted = sortId(setKec);
+    const permSorted = sortId(setPerm);
+    const puEntries = Array.from(mapPU.entries()).sort((a, b) => a[0].localeCompare(b[0], 'id'));
+    const pgEntries = Array.from(mapPG.entries()).sort((a, b) => a[0].localeCompare(b[0], 'id'));
+    const adaData = daftarBerkas.length > 0;
+
     return {
-      opsiKecamatan: sortId(setKec),
-      opsiPermohonan: sortId(setPerm),
+      opsiKecamatan: kecSorted,
+      opsiDesa: sortId(setDesa),
+      opsiPermohonan: permSorted,
       opsiPetugas: sortId(setPet),
+      opsiNamaPU: puEntries,
+      jumlahTanpaPU: tanpaPU,
+      opsiNamaPG: pgEntries,
+      jumlahTanpaPG: tanpaPG,
       opsiTahunPosisi: Array.from(setThn).sort((a, b) => a - b),
-      dlKecamatan: Array.from(dlKec).sort(),
-      dlPosisi: Array.from(dlPos).sort(),
+      dlKecamatan: adaData ? kecSorted : [...MASTER_KECAMATAN].sort(),
+      dlPermohonan: adaData ? permSorted : [...MASTER_PERMOHONAN].sort(),
+      dlNamaPU: adaData ? puEntries.map(([n]) => n) : [...MASTER_NAMA_PU].sort(),
+      dlNamaPG: adaData ? pgEntries.map(([n]) => n) : [...MASTER_NAMA_PG].sort(),
+      dlPosisi:
+        dlPos.size > 0
+          ? Array.from(dlPos).sort((a, b) => a.localeCompare(b, 'id'))
+          : [...MASTER_POSISI].sort(),
     };
-  }, [daftarBerkas, tabelPemetaanStatus]);
+  }, [daftarBerkas, tabelPemetaanStatus, kecamatan]);
 
   // Statistik
   const stats = useMemo(() => hitungStatistikData(daftarBerkas), [daftarBerkas]);
@@ -440,6 +526,8 @@ export default function SimonSppApp() {
           String(b.noBerkasUkur || '').toLowerCase().includes(q) ||
           String(b.nonUkur || '').toLowerCase().includes(q) ||
           String(b.nama).toLowerCase().includes(q) ||
+          String(b.namaPU || '').toLowerCase().includes(q) ||
+          String(b.namaPG || '').toLowerCase().includes(q) ||
           String(b.desa || '').toLowerCase().includes(q) ||
           String(b.statusStandar || '').toLowerCase().includes(q);
 
@@ -459,14 +547,36 @@ export default function SimonSppApp() {
         else if (irisanDonatAktif === 'LOKET') cocokDonat = b.statusStandar === 'LOKET';
         else if (irisanDonatAktif === 'DISURATI_TUTUP') {
           cocokDonat = b.statusStandar === 'Disurati' || b.statusStandar === 'Ditutup';
+        } else if (irisanDonatAktif === 'SP_BA_307') {
+          cocokDonat = b.statusStandar === 'SP BA' || b.statusStandar === '307';
         } else if (irisanDonatAktif === 'MASALAH_LAIN') {
           cocokDonat = b.statusStandar === 'Bermasalah' || b.statusStandar === 'Lainnya';
         }
 
         const cocokStatus = statusFilter === 'ALL' || b.statusStandar === statusFilter;
         const cocokKec = kecamatan === 'ALL' || b.kecamatan === kecamatan;
+        const desaNorm = normalisasiNamaTeks(b.desa || '');
+        const cocokDesa = desaFilter === 'ALL' || desaNorm === desaFilter;
         const cocokPerm = permohonan === 'ALL' || b.permohonan === permohonan;
         const cocokPet = petugas === 'ALL' || b.petugas === petugas;
+
+        const puNorm = normalisasiNamaTeks(b.namaPU || '');
+        const adalahBerkasUkur = Boolean(b.noBerkasUkur || !b.nonUkur);
+        const cocokPU =
+          namaPUFilter === 'ALL'
+            ? true
+            : namaPUFilter === 'TANPA_PU'
+            ? !puNorm
+            : adalahBerkasUkur && puNorm === namaPUFilter;
+
+        const pgNorm = normalisasiNamaTeks(b.namaPG || '');
+        const cocokPG =
+          namaPGFilter === 'ALL'
+            ? true
+            : namaPGFilter === 'TANPA_PG'
+            ? !pgNorm
+            : pgNorm === namaPGFilter;
+
         const cocokPeriode = cocokRentangBulan(
           b.tanggalPosisiISO,
           periodeBulanDari,
@@ -480,8 +590,20 @@ export default function SimonSppApp() {
 
         let cocokKhusus = true;
         const hari = hitungLamaHari(b.tanggalPosisiISO);
-        if (kondisiKhusus === 'LEBIH_14_HARI') {
+        if (kondisiKhusus === 'SELESAI_LOKET_PHP') {
+          cocokKhusus = b.statusStandar === 'LOKET' || b.statusStandar === 'PHP';
+        } else if (kondisiKhusus === 'BELUM_SELESAI_NON_LOKET_PHP') {
+          cocokKhusus = b.statusStandar !== 'LOKET' && b.statusStandar !== 'PHP';
+        } else if (kondisiKhusus === 'LEBIH_14_HARI') {
           cocokKhusus = hari !== null && hari > 14 && !adalahStatusTuntas(b.statusStandar);
+        } else if (kondisiKhusus === 'BELUM_SETOR_PU') {
+          cocokKhusus = adalahBelumSetorPU(b);
+        } else if (kondisiKhusus === 'ANTRE_KORSUB') {
+          cocokKhusus = adalahAntreKorsub(b);
+        } else if (kondisiKhusus === 'ANTRE_KASI') {
+          cocokKhusus = adalahAntreKasi(b);
+        } else if (kondisiKhusus === 'KASI_BELUM_SELESAI') {
+          cocokKhusus = adalahKasiBelumSelesai(b);
         } else if (kondisiKhusus === 'DATA_JANGGAL') {
           cocokKhusus = b.tahunJanggal === true || b.tanggalJanggal === true;
         } else if (kondisiKhusus === 'TIDAK_DI_UNGGAHAN') {
@@ -496,8 +618,11 @@ export default function SimonSppApp() {
           cocokDonat &&
           cocokStatus &&
           cocokKec &&
+          cocokDesa &&
           cocokPerm &&
           cocokPet &&
+          cocokPU &&
+          cocokPG &&
           cocokPeriode &&
           cocokBulan &&
           cocokKhusus
@@ -511,8 +636,11 @@ export default function SimonSppApp() {
       irisanDonatAktif,
       statusFilter,
       kecamatan,
+      desaFilter,
       permohonan,
       petugas,
+      namaPUFilter,
+      namaPGFilter,
       periodeBulanDari,
       periodeBulanSampai,
       bulanPosisiFilter,
@@ -522,6 +650,10 @@ export default function SimonSppApp() {
 
   const dataTersaringTanpaBulan = useMemo(() => filterDataPantau(true), [filterDataPantau]);
   const dataTersaringPenuh = useMemo(() => filterDataPantau(false), [filterDataPantau]);
+  const dataTersaringTerurut = useMemo(
+    () => urutkanDaftarBerkas(dataTersaringPenuh, modeUrutPantau),
+    [dataTersaringPenuh, modeUrutPantau]
+  );
 
   const bolehLihatKet = peran ? izinKeterangan[peran] === true : true;
   const versiAktifObj = riwayatUnggahan.find((r) => r.id === versiUnggahanAktif);
@@ -599,7 +731,12 @@ export default function SimonSppApp() {
     setKataKunci(cari);
     setHalamanTabel(1);
 
-    if (sub === 'MASALAH_LAIN') {
+    if (sub === 'SP_BA_307') {
+      setKartuKpiAktif(null);
+      setStatusFilter('ALL');
+      setIrisanDonatAktif('SP_BA_307');
+      setKondisiKhusus('ALL');
+    } else if (sub === 'MASALAH_LAIN') {
       setKartuKpiAktif(null);
       setStatusFilter('ALL');
       setIrisanDonatAktif('MASALAH_LAIN');
@@ -638,7 +775,7 @@ export default function SimonSppApp() {
 
   // Quick update Kelola Berkas
   const handleQuickUpdatePosisi = async (idBerkas: string, posisiBaru: string) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const idx = daftarBerkas.findIndex((b) => b.id === idBerkas);
     if (idx === -1) return;
 
@@ -662,7 +799,7 @@ export default function SimonSppApp() {
   };
 
   const handleQuickUpdateTanggalPosisi = async (idBerkas: string, tglBaru: string) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const idx = daftarBerkas.findIndex((b) => b.id === idBerkas);
     if (idx === -1) return;
     const nilaiBaru = String(tglBaru || '').trim();
@@ -683,7 +820,7 @@ export default function SimonSppApp() {
   };
 
   const handleQuickUpdateKeterangan = async (idBerkas: string, ketBaru: string) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const idx = daftarBerkas.findIndex((b) => b.id === idBerkas);
     if (idx === -1) return;
     const updatedList = [...daftarBerkas];
@@ -697,9 +834,9 @@ export default function SimonSppApp() {
   };
 
   const handleSimpanSnapshotManual = async () => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const { idBaru, nextRiwayat } = buatSnapshotBaru(
-      'Simpan Cadangan Manual (Lembar Kerja SPP)',
+      'Simpan Cadangan Manual (Dashboard Admin)',
       daftarBerkas
     );
     setRiwayatUnggahan(nextRiwayat);
@@ -732,7 +869,7 @@ export default function SimonSppApp() {
     },
     tambahLagi: boolean
   ): Promise<boolean> => {
-    if (peran !== 'SPP') return false;
+    if (peran !== 'ADMIN') return false;
 
     const recordBaru = evaluasiBerkasDenganAturan(
       {
@@ -799,7 +936,7 @@ export default function SimonSppApp() {
   };
 
   const handleHapusBerkasAktif = async (id: string) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const target = daftarBerkas.find((b) => b.id === id);
     if (!target) return;
 
@@ -825,7 +962,7 @@ export default function SimonSppApp() {
 
   // Impor Excel & Reset Bawaan
   const handleResetOpnameBawaan = async () => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const nextPemetaan = structuredClone(DEFAULT_PEMETAAN_STATUS);
     const nextAlias = structuredClone(DEFAULT_NAMA_PETUGAS);
     const nextDikenal = [...DEFAULT_PETUGAS_DIKENAL];
@@ -865,11 +1002,14 @@ export default function SimonSppApp() {
     );
   };
 
-  const handleTerapkanUnggahan = async (info: PratinjauImport) => {
-    if (peran !== 'SPP') return;
-    const cloned = structuredClone(info.hasilBerkas);
+  const handleTerapkanUnggahan = async (info: PratinjauImport, modeImpor: ModeImpor) => {
+    if (peran !== 'ADMIN') return;
+    const sumberData =
+      modeImpor === 'GANTI_PENUH' ? info.hasilBerkasBaruOnly : info.hasilBerkas;
+    const cloned = structuredClone(sumberData);
     const evaluated = evaluasiSemuaBerkas(cloned, aturanCtx);
-    const setDikenal = new Set(petugasDikenal);
+    const setDikenal =
+      modeImpor === 'GANTI_PENUH' ? new Set<string>() : new Set<string>(petugasDikenal);
     evaluated.forEach((b) => {
       if (b.statusStandar === 'Diproses SPP') {
         if (b.petugas && b.petugas !== '-') setDikenal.add(normalisasiNamaTeks(b.petugas));
@@ -877,12 +1017,19 @@ export default function SimonSppApp() {
       }
     });
     const nextDikenal = Array.from(setDikenal);
-    const { idBaru, nextRiwayat } = buatSnapshotBaru(info.namaFile, evaluated);
+    const labelSnapshot =
+      modeImpor === 'GANTI_PENUH' ? `${info.namaFile} (Ganti Penuh)` : `${info.namaFile} (Gabung)`;
+    const { idBaru, nextRiwayat } = buatSnapshotBaru(labelSnapshot, evaluated);
 
     setPetugasDikenal(nextDikenal);
     setDaftarBerkas(evaluated);
     setRiwayatUnggahan(nextRiwayat);
     setVersiUnggahanAktif(idBaru);
+    setKelolaNamaPU('ALL');
+    setKelolaNamaPG('ALL');
+    setKelolaStatus('ALL');
+    setKelolaKataKunci('');
+    setKelolaHalaman(1);
 
     await persistAll({
       petugasDikenal: nextDikenal,
@@ -894,12 +1041,14 @@ export default function SimonSppApp() {
     handleHapusSemuaPilihan(true);
     setHalamanAktif('pantau');
     tampilkanPesan(
-      `Data dari "${info.namaFile}" (${evaluated.length.toLocaleString('id-ID')} berkas) berhasil diterapkan.`
+      `Data dari "${info.namaFile}" (${evaluated.length.toLocaleString('id-ID')} berkas • ${
+        modeImpor === 'GANTI_PENUH' ? 'Ganti Penuh' : 'Gabung'
+      }) berhasil diterapkan.`
     );
   };
 
   const handlePulihkanVersi = async (id: string) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const target = riwayatUnggahan.find((r) => r.id === id);
     if (!target || !Array.isArray(target.daftarBerkasSnapshot)) {
       tampilkanPesan('Snapshot versi tersebut tidak ditemukan.');
@@ -937,9 +1086,13 @@ export default function SimonSppApp() {
   };
 
   const handleUbahPemetaanStatus = async (idx: number, statusBaru: string) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const target = tabelPemetaanStatus[idx];
     if (!target) return;
+    if (normalisasiNamaTeks(target.kodeExcel) === 'LOKET' && statusBaru === 'PHP') {
+      tampilkanPesan('Status standar PHP tidak tersedia untuk tulisan LOKET.');
+      return;
+    }
     const nextPemetaan = tabelPemetaanStatus.map((row, i) =>
       i === idx ? { ...row, statusStandar: statusBaru } : row
     );
@@ -952,15 +1105,17 @@ export default function SimonSppApp() {
 
   const handleTambahPemetaanStatus = async (
     kodeRaw: string,
-    statusStandar: string,
+    statusStandarRaw: string,
     ketRaw: string
   ) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const kodeExcel = normalisasiNamaTeks(kodeRaw);
     if (!kodeExcel) {
       tampilkanPesan('Isi nilai kolom Posisi terlebih dahulu.');
       return;
     }
+    const statusStandar =
+      kodeExcel === 'LOKET' && statusStandarRaw === 'PHP' ? 'LOKET' : statusStandarRaw;
     const keterangan = ketRaw.trim() || `Dipetakan ke ${statusStandar}`;
     const existingIdx = tabelPemetaanStatus.findIndex(
       (m) => normalisasiNamaTeks(m.kodeExcel) === kodeExcel
@@ -980,7 +1135,7 @@ export default function SimonSppApp() {
   };
 
   const handleHapusPemetaanStatus = async (idx: number) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const removed = tabelPemetaanStatus[idx];
     const nextPemetaan = tabelPemetaanStatus.filter((_, i) => i !== idx);
     await reEvaluasiDenganAturanBaru(
@@ -991,7 +1146,7 @@ export default function SimonSppApp() {
   };
 
   const handleTambahAliasNama = async (mentahRaw: string, standarRaw: string) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const mentah = normalisasiNamaTeks(mentahRaw);
     const standar = normalisasiNamaTeks(standarRaw);
     if (!mentah || !standar) {
@@ -1014,7 +1169,7 @@ export default function SimonSppApp() {
   };
 
   const handleHapusAliasNama = async (idx: number) => {
-    if (peran !== 'SPP') return;
+    if (peran !== 'ADMIN') return;
     const nextAlias = tabelNamaPetugas.filter((_, i) => i !== idx);
     await reEvaluasiDenganAturanBaru(
       tabelPemetaanStatus,
@@ -1023,235 +1178,393 @@ export default function SimonSppApp() {
     );
   };
 
-  const handleToggleIzinKolom = async (role: 'LOKET' | 'PHP') => {
-    if (peran !== 'SPP') {
-      tampilkanPesan('Hanya Petugas SPP yang berwenang mengubah visibilitas kolom.');
+  const handleToggleIzinKolom = async (role: 'USER') => {
+    if (peran !== 'ADMIN') {
+      tampilkanPesan('Hanya Admin yang berwenang mengubah visibilitas kolom.');
       return;
     }
     const nextIzin = { ...izinKeterangan, [role]: !izinKeterangan[role] };
     setIzinKeterangan(nextIzin);
     await persistAll({ izinKeterangan: nextIzin });
-    const namaRole = role === 'LOKET' ? 'Petugas Loket' : 'Petugas PHP';
     tampilkanPesan(
       nextIzin[role]
-        ? `Kolom KETERANGAN ditampilkan untuk ${namaRole}`
-        : `Kolom KETERANGAN disembunyikan untuk ${namaRole}`
+        ? 'Kolom KETERANGAN ditampilkan untuk Dashboard User'
+        : 'Kolom KETERANGAN disembunyikan untuk Dashboard User'
     );
   };
 
   return (
     <>
-      {!peran ? (
-        <LoginOverlay
-          loginRoleTerpilih={loginRoleTerpilih}
-          onPilihPeran={setLoginRoleTerpilih}
-          onLoginBerhasil={handleLoginBerhasil}
+      {/* Watermark Logo Resmi ATR/BPN — stay di tengah layar dengan efek gradasi halus */}
+      <div
+        id="atrbpn-center-watermark"
+        aria-hidden="true"
+        className={`pointer-events-none select-none fixed inset-y-0 right-0 z-[25] flex items-center justify-center overflow-hidden ${
+          peran === 'ADMIN' ? 'left-0 lg:left-[248px]' : 'left-0'
+        }`}
+      >
+        <div className="relative flex items-center justify-center">
+          <div
+            className="absolute w-[440px] h-[440px] sm:w-[540px] sm:h-[540px] rounded-full opacity-35 blur-3xl"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(37, 124, 255, 0.18) 0%, rgba(229, 160, 0, 0.14) 48%, rgba(255, 255, 255, 0) 74%)',
+            }}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/logo-atrbpn.png"
+            alt=""
+            className="atrbpn-watermark-img relative w-[290px] sm:w-[370px] lg:w-[430px] h-auto object-contain opacity-[0.095] drop-shadow-[0_12px_28px_rgba(10,37,71,0.12)]"
+          />
+        </div>
+      </div>
+
+      <div id="app-shell" className="relative z-10 flex min-h-screen w-full">
+        <Sidebar
+          peran={peran}
+          desktopFixed={peran === 'ADMIN'}
+          halamanAktif={halamanAktif}
+          mobileOpen={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+          onPindahHalaman={handlePindahHalaman}
+          onKembaliKeUtama={handleKembaliKeUtama}
+          onBukaLoginAdmin={() => {
+            setMobileSidebarOpen(false);
+            setLoginModalOpen(true);
+          }}
+          onKeluarSesi={handleKeluarSesi}
         />
-      ) : (
-        <div id="app-shell" className="flex min-h-screen w-full">
-          <Sidebar
+
+        <div className="flex-1 flex flex-col min-w-0">
+          <TopHeader
             peran={peran}
             halamanAktif={halamanAktif}
-            mobileOpen={mobileSidebarOpen}
-            onCloseMobile={() => setMobileSidebarOpen(false)}
+            jumlahBerkas={daftarBerkas.length}
+            versiAktifObj={versiAktifObj}
+            kataKunci={kataKunci}
+            stats={stats}
+            anomaliOpen={anomaliOpen}
+            quickSearchRef={quickSearchRef}
+            onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
             onPindahHalaman={handlePindahHalaman}
             onKembaliKeUtama={handleKembaliKeUtama}
-            onKeluarSesi={handleKeluarSesi}
+            onQuickSearchChange={(val) => {
+              setKataKunci(val);
+              setHalamanTabel(1);
+              if (halamanAktif !== 'pantau') handlePindahHalaman('pantau');
+            }}
+            onToggleAnomali={() => setAnomaliOpen((o) => !o)}
+            onSelectKondisiAnomali={(kode) => {
+              setAnomaliOpen(false);
+              handlePindahHalaman('pantau');
+              setKondisiKhusus(kode);
+              setHalamanTabel(1);
+            }}
+            onTambahBerkas={() => {
+              tutupDatePicker();
+              setEditingBerkasId(null);
+              setFormModalOpen(true);
+            }}
+            onBukaLoginAdmin={() => setLoginModalOpen(true)}
           />
 
-          <div className="flex-1 flex flex-col min-w-0">
-            <TopHeader
-              peran={peran}
-              halamanAktif={halamanAktif}
-              jumlahBerkas={daftarBerkas.length}
-              versiAktifObj={versiAktifObj}
-              kataKunci={kataKunci}
-              stats={stats}
-              anomaliOpen={anomaliOpen}
-              quickSearchRef={quickSearchRef}
-              onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-              onQuickSearchChange={(val) => {
-                setKataKunci(val);
-                setHalamanTabel(1);
-                if (halamanAktif !== 'pantau') handlePindahHalaman('pantau');
-              }}
-              onToggleAnomali={() => setAnomaliOpen((o) => !o)}
-              onSelectKondisiAnomali={(kode) => {
-                setAnomaliOpen(false);
-                handlePindahHalaman('pantau');
-                setKondisiKhusus(kode);
-                setHalamanTabel(1);
-              }}
-              onTambahBerkas={() => {
-                tutupDatePicker();
-                setEditingBerkasId(null);
-                setFormModalOpen(true);
-              }}
-            />
+          <main
+            className={`${
+              peran === 'ADMIN'
+                ? 'px-5 sm:px-7 max-w-[1480px]'
+                : 'px-4 sm:px-6 lg:px-8 max-w-[1380px]'
+            } py-5 sm:py-6 w-full mx-auto flex-1`}
+          >
+            {halamanAktif === 'beranda' && (
+              <LandingPageView
+                peran={peran}
+                daftarBerkas={daftarBerkas}
+                stats={stats}
+                versiAktifObj={versiAktifObj}
+                kataKunci={kataKunci}
+                heroSearchRef={heroSearchRef}
+                onKataKunciChange={(val) => {
+                  setKataKunci(val);
+                  setHalamanTabel(1);
+                }}
+                onCariKePantau={() => {
+                  setHalamanAktif('pantau');
+                  setHalamanTabel(1);
+                }}
+                onBukaRincian={(id) => setDrawerBerkasId(id)}
+                onPindahHalaman={handlePindahHalaman}
+                onPilihStatusKePantau={(st) => {
+                  handleHapusSemuaPilihan(true);
+                  if (st === 'SP_BA_307') {
+                    setIrisanDonatAktif('SP_BA_307');
+                  } else {
+                    setStatusFilter(st);
+                  }
+                  setHalamanAktif('pantau');
+                }}
+                onPilihTahapanKePantau={(kodeTahapan) => {
+                  handleHapusSemuaPilihan(true);
+                  setKondisiKhusus(kodeTahapan);
+                  setModeUrutPantau('TERLAMA_POSISI');
+                  setHalamanAktif('pantau');
+                }}
+                onBukaGrafikPantau={() => {
+                  setGrafikTampil(true);
+                  setHalamanAktif('pantau');
+                  setTimeout(() => {
+                    const el = document.getElementById('bar-kontrol-grafik');
+                    if (el && el.scrollIntoView) {
+                      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }, 120);
+                }}
+                onBukaLoginAdmin={() => setLoginModalOpen(true)}
+              />
+            )}
 
-            <main className="px-5 sm:px-7 py-5 max-w-[1480px] w-full mx-auto flex-1">
-              {halamanAktif === 'pantau' && (
-                <div id="view-pantau" className="space-y-6">
-                  <KpiCardsSection
-                    stats={stats}
-                    kartuKpiAktif={kartuKpiAktif}
-                    onPilihKartu={handlePilihKartuKpi}
-                  />
+            {halamanAktif === 'pantau' && (
+              <div id="view-pantau" className="space-y-5">
+                <KpiCardsSection
+                  stats={stats}
+                  kartuKpiAktif={kartuKpiAktif}
+                  onPilihKartu={handlePilihKartuKpi}
+                />
 
-                  <ChartsSection
-                    stats={stats}
-                    dataUntukTren={dataTersaringTanpaBulan}
-                    grafikTampil={grafikTampil}
-                    statusFilter={statusFilter}
-                    kartuKpiAktif={kartuKpiAktif}
-                    irisanDonatAktif={irisanDonatAktif}
-                    donatSegmenDipilih={donatSegmenDipilih}
-                    bulanPosisiFilter={bulanPosisiFilter}
-                    periodeBulanDari={periodeBulanDari}
-                    periodeBulanSampai={periodeBulanSampai}
-                    rentangGrafikTren={rentangGrafikTren}
-                    garisTotalTampil={garisTotalTampil}
-                    garisSelesaiTampil={garisSelesaiTampil}
-                    garisAktifTampil={garisAktifTampil}
-                    onToggleGrafik={() => setGrafikTampil((g) => !g)}
-                    onPilihStatusStrip={(st) => {
+                <PantauTableSection
+                  hasil={dataTersaringTerurut}
+                  totalSemuaBerkas={daftarBerkas.length}
+                  bolehLihatKet={bolehLihatKet}
+                  modeKolomPantau={modeKolomPantau}
+                  halamanTabel={halamanTabel}
+                  kataKunci={kataKunci}
+                  statusFilter={statusFilter}
+                  kecamatan={kecamatan}
+                  desaFilter={desaFilter}
+                  permohonan={permohonan}
+                  petugas={petugas}
+                  namaPUFilter={namaPUFilter}
+                  namaPGFilter={namaPGFilter}
+                  kondisiKhusus={kondisiKhusus}
+                  modeUrut={modeUrutPantau}
+                  kartuKpiAktif={kartuKpiAktif}
+                  irisanDonatAktif={irisanDonatAktif}
+                  bulanPosisiFilter={bulanPosisiFilter}
+                  periodeBulanDari={periodeBulanDari}
+                  periodeBulanSampai={periodeBulanSampai}
+                  tahunTersedia={opsiTahunPosisi}
+                  opsiKecamatan={opsiKecamatan}
+                  opsiDesa={opsiDesa}
+                  opsiPermohonan={opsiPermohonan}
+                  opsiPetugas={opsiPetugas}
+                  opsiNamaPU={opsiNamaPU}
+                  jumlahTanpaPU={jumlahTanpaPU}
+                  opsiNamaPG={opsiNamaPG}
+                  jumlahTanpaPG={jumlahTanpaPG}
+                  onUbahModeKolom={setModeKolomPantau}
+                  onHapusSemuaPilihan={() => handleHapusSemuaPilihan(false)}
+                  onEksporExcel={() => handleEksporExcel(dataTersaringTerurut)}
+                  onKataKunciChange={(val) => {
+                    setKataKunci(val);
+                    setHalamanTabel(1);
+                  }}
+                  onStatusChange={(val) => {
+                    setStatusFilter(val);
+                    if (val !== 'ALL') {
                       setKartuKpiAktif(null);
                       setIrisanDonatAktif(null);
-                      setStatusFilter((prev) => (prev === st ? 'ALL' : st));
-                      setHalamanTabel(1);
-                    }}
-                    onUbahRentangTren={(r) => setRentangGrafikTren(r)}
-                    onToggleGarisTren={(jenis) => {
-                      if (jenis === 'total') {
-                        const next = !garisTotalTampil;
-                        if (!next && !garisSelesaiTampil && !garisAktifTampil) return;
-                        setGarisTotalTampil(next);
-                      } else if (jenis === 'selesai') {
-                        const next = !garisSelesaiTampil;
-                        if (!garisTotalTampil && !next && !garisAktifTampil) {
-                          setGarisTotalTampil(true);
-                        }
-                        setGarisSelesaiTampil(next);
-                      } else {
-                        const next = !garisAktifTampil;
-                        if (!garisTotalTampil && !garisSelesaiTampil && !next) {
-                          setGarisTotalTampil(true);
-                        }
-                        setGarisAktifTampil(next);
-                      }
-                    }}
-                    onKlikBulanTren={(ym) => {
-                      const next = bulanPosisiFilter === ym ? null : ym;
-                      setBulanPosisiFilter(next);
-                      setHalamanTabel(1);
-                      if (next) {
-                        const [th, bl] = ym.split('-');
-                        const nm = `${BULAN_PANJANG[Number(bl) - 1] || bl} ${th}`;
-                        tampilkanPesan(`Menampilkan berkas dengan TGL POSISI bulan ${nm}.`);
-                      } else {
-                        tampilkanPesan('Filter bulan grafik dihapus.');
-                      }
-                    }}
-                    onHapusFocusTren={() => {
-                      if (bulanPosisiFilter) {
-                        setBulanPosisiFilter(null);
-                      } else if (periodeBulanDari || periodeBulanSampai) {
-                        setPeriodeBulanDari('');
-                        setPeriodeBulanSampai('');
-                      } else {
-                        setKartuKpiAktif(null);
-                        setIrisanDonatAktif(null);
-                        setStatusFilter('ALL');
-                      }
-                      setHalamanTabel(1);
-                    }}
-                    onPilihIrisanDonat={(kode) => {
-                      setDonatSegmenDipilih(kode);
-                      setIrisanDonatAktif((prev) => (prev === kode ? null : kode));
-                      setKartuKpiAktif(null);
-                      setStatusFilter('ALL');
-                      setHalamanTabel(1);
-                    }}
-                  />
+                    }
+                    setHalamanTabel(1);
+                  }}
+                  onKecamatanChange={(val) => {
+                    setKecamatan(val);
+                    setDesaFilter('ALL');
+                    setHalamanTabel(1);
+                  }}
+                  onDesaChange={(val) => {
+                    setDesaFilter(val);
+                    setHalamanTabel(1);
+                  }}
+                  onPermohonanChange={(val) => {
+                    setPermohonan(val);
+                    setHalamanTabel(1);
+                  }}
+                  onPetugasChange={(val) => {
+                    setPetugas(val);
+                    setHalamanTabel(1);
+                  }}
+                  onNamaPUChange={(val) => {
+                    setNamaPUFilter(val);
+                    setHalamanTabel(1);
+                  }}
+                  onNamaPGChange={(val) => {
+                    setNamaPGFilter(val);
+                    setHalamanTabel(1);
+                  }}
+                  onKondisiKhususChange={(val) => {
+                    setKondisiKhusus(val);
+                    setHalamanTabel(1);
+                  }}
+                  onUbahUrutan={(val) => {
+                    setModeUrutPantau(val);
+                    setHalamanTabel(1);
+                  }}
+                  onPeriodeBulanChange={(dari, sampai) => {
+                    const [nDari, nSampai] = normalisasiRentangBulan(dari, sampai);
+                    const tertukar = Boolean(dari && sampai && dari > sampai);
+                    setPeriodeBulanDari(nDari);
+                    setPeriodeBulanSampai(nSampai);
+                    setBulanPosisiFilter(null);
+                    setHalamanTabel(1);
+                    if (tertukar) {
+                      tampilkanPesan(
+                        `Rentang periode disesuaikan: ${formatRentangBulanTeks(nDari, nSampai)}`
+                      );
+                    }
+                  }}
+                  onUbahHalaman={(delta) => setHalamanTabel((p) => p + delta)}
+                  onBukaRincian={(id) => setDrawerBerkasId(id)}
+                />
 
-                  <PantauTableSection
-                    hasil={dataTersaringPenuh}
-                    totalSemuaBerkas={daftarBerkas.length}
-                    bolehLihatKet={bolehLihatKet}
-                    modeKolomPantau={modeKolomPantau}
-                    halamanTabel={halamanTabel}
-                    kataKunci={kataKunci}
-                    statusFilter={statusFilter}
-                    kecamatan={kecamatan}
-                    permohonan={permohonan}
-                    petugas={petugas}
-                    kondisiKhusus={kondisiKhusus}
-                    kartuKpiAktif={kartuKpiAktif}
-                    irisanDonatAktif={irisanDonatAktif}
-                    bulanPosisiFilter={bulanPosisiFilter}
-                    periodeBulanDari={periodeBulanDari}
-                    periodeBulanSampai={periodeBulanSampai}
-                    tahunTersedia={opsiTahunPosisi}
-                    opsiKecamatan={opsiKecamatan}
-                    opsiPermohonan={opsiPermohonan}
-                    opsiPetugas={opsiPetugas}
-                    onUbahModeKolom={setModeKolomPantau}
-                    onHapusSemuaPilihan={() => handleHapusSemuaPilihan(false)}
-                    onEksporExcel={() => handleEksporExcel(dataTersaringPenuh)}
-                    onKataKunciChange={(val) => {
-                      setKataKunci(val);
-                      setHalamanTabel(1);
-                    }}
-                    onStatusChange={(val) => {
-                      setStatusFilter(val);
-                      if (val !== 'ALL') {
-                        setKartuKpiAktif(null);
-                        setIrisanDonatAktif(null);
+                <ChartsSection
+                  stats={stats}
+                  dataUntukTren={dataTersaringTanpaBulan}
+                  grafikTampil={grafikTampil}
+                  statusFilter={statusFilter}
+                  kartuKpiAktif={kartuKpiAktif}
+                  irisanDonatAktif={irisanDonatAktif}
+                  donatSegmenDipilih={donatSegmenDipilih}
+                  bulanPosisiFilter={bulanPosisiFilter}
+                  periodeBulanDari={periodeBulanDari}
+                  periodeBulanSampai={periodeBulanSampai}
+                  rentangGrafikTren={rentangGrafikTren}
+                  garisTotalTampil={garisTotalTampil}
+                  garisSelesaiTampil={garisSelesaiTampil}
+                  garisAktifTampil={garisAktifTampil}
+                  onToggleGrafik={() => setGrafikTampil((g) => !g)}
+                  onPilihStatusStrip={(st) => {
+                    setKartuKpiAktif(null);
+                    setIrisanDonatAktif(null);
+                    setStatusFilter((prev) => (prev === st ? 'ALL' : st));
+                    setHalamanTabel(1);
+                  }}
+                  onUbahRentangTren={(r) => setRentangGrafikTren(r)}
+                  onToggleGarisTren={(jenis) => {
+                    if (jenis === 'total') {
+                      const next = !garisTotalTampil;
+                      if (!next && !garisSelesaiTampil && !garisAktifTampil) return;
+                      setGarisTotalTampil(next);
+                    } else if (jenis === 'selesai') {
+                      const next = !garisSelesaiTampil;
+                      if (!garisTotalTampil && !next && !garisAktifTampil) {
+                        setGarisTotalTampil(true);
                       }
-                      setHalamanTabel(1);
-                    }}
-                    onKecamatanChange={(val) => {
-                      setKecamatan(val);
-                      setHalamanTabel(1);
-                    }}
-                    onPermohonanChange={(val) => {
-                      setPermohonan(val);
-                      setHalamanTabel(1);
-                    }}
-                    onPetugasChange={(val) => {
-                      setPetugas(val);
-                      setHalamanTabel(1);
-                    }}
-                    onKondisiKhususChange={(val) => {
-                      setKondisiKhusus(val);
-                      setHalamanTabel(1);
-                    }}
-                    onPeriodeBulanChange={(dari, sampai) => {
-                      const [nDari, nSampai] = normalisasiRentangBulan(dari, sampai);
-                      const tertukar = Boolean(dari && sampai && dari > sampai);
-                      setPeriodeBulanDari(nDari);
-                      setPeriodeBulanSampai(nSampai);
+                      setGarisSelesaiTampil(next);
+                    } else {
+                      const next = !garisAktifTampil;
+                      if (!garisTotalTampil && !garisSelesaiTampil && !next) {
+                        setGarisTotalTampil(true);
+                      }
+                      setGarisAktifTampil(next);
+                    }
+                  }}
+                  onKlikBulanTren={(ym) => {
+                    const next = bulanPosisiFilter === ym ? null : ym;
+                    setBulanPosisiFilter(next);
+                    setHalamanTabel(1);
+                    if (next) {
+                      const [th, bl] = ym.split('-');
+                      const nm = `${BULAN_PANJANG[Number(bl) - 1] || bl} ${th}`;
+                      tampilkanPesan(`Menampilkan berkas dengan TGL POSISI bulan ${nm}.`);
+                    } else {
+                      tampilkanPesan('Filter bulan grafik dihapus.');
+                    }
+                  }}
+                  onHapusFocusTren={() => {
+                    if (bulanPosisiFilter) {
                       setBulanPosisiFilter(null);
-                      setHalamanTabel(1);
-                      if (tertukar) {
-                        tampilkanPesan(
-                          `Rentang periode disesuaikan: ${formatRentangBulanTeks(nDari, nSampai)}`
-                        );
-                      }
-                    }}
-                    onUbahHalaman={(delta) => setHalamanTabel((p) => p + delta)}
-                    onBukaRincian={(id) => setDrawerBerkasId(id)}
-                  />
-                </div>
+                    } else if (periodeBulanDari || periodeBulanSampai) {
+                      setPeriodeBulanDari('');
+                      setPeriodeBulanSampai('');
+                    } else {
+                      setKartuKpiAktif(null);
+                      setIrisanDonatAktif(null);
+                      setStatusFilter('ALL');
+                    }
+                    setHalamanTabel(1);
+                  }}
+                  onPilihIrisanDonat={(kode) => {
+                    setDonatSegmenDipilih(kode);
+                    setIrisanDonatAktif((prev) => (prev === kode ? null : kode));
+                    setKartuKpiAktif(null);
+                    setStatusFilter('ALL');
+                    setHalamanTabel(1);
+                  }}
+                />
+              </div>
+            )}
+
+              {halamanAktif === 'rekap' && (
+                <RekapView
+                  daftarBerkas={daftarBerkas}
+                  onKembaliPantau={() => handlePindahHalaman('pantau')}
+                  onLihatBerkasPU={(namaPU) => {
+                    handleHapusSemuaPilihan(true);
+                    setNamaPUFilter(namaPU);
+                    setModeUrutPantau('TERLAMA_POSISI');
+                    setHalamanAktif('pantau');
+                    tampilkanPesan(`Menampilkan berkas ukur milik PU ${namaPU} (diurutkan terlama tertahan).`);
+                  }}
+                  onLihatBerkasPG={(namaPG) => {
+                    handleHapusSemuaPilihan(true);
+                    setNamaPGFilter(namaPG);
+                    setModeUrutPantau('TERLAMA_POSISI');
+                    setHalamanAktif('pantau');
+                    tampilkanPesan(`Menampilkan berkas milik PG ${namaPG} (diurutkan terlama tertahan).`);
+                  }}
+                  onLihatBerkasPermohonan={(perm) => {
+                    handleHapusSemuaPilihan(true);
+                    setPermohonan(perm);
+                    setModeUrutPantau('TERLAMA_POSISI');
+                    setHalamanAktif('pantau');
+                    tampilkanPesan(`Menampilkan berkas jenis ${perm}.`);
+                  }}
+                  onLihatBerkasWilayah={(kec, desa) => {
+                    handleHapusSemuaPilihan(true);
+                    if (kec && kec !== 'TANPA KECAMATAN') {
+                      setKecamatan(kec);
+                    }
+                    if (desa && desa !== 'TANPA DESA') {
+                      setDesaFilter(desa);
+                    }
+                    setModeUrutPantau('TERLAMA_POSISI');
+                    setHalamanAktif('pantau');
+                    tampilkanPesan(
+                      desa && desa !== 'TANPA DESA'
+                        ? `Menampilkan berkas Desa ${desa}, Kec. ${kec} (terlama tertahan).`
+                        : `Menampilkan berkas Kecamatan ${kec} (terlama tertahan).`
+                    );
+                  }}
+                  onLihatTahapan={(kodeTahapan) => {
+                    handleHapusSemuaPilihan(true);
+                    setKondisiKhusus(kodeTahapan);
+                    setModeUrutPantau('TERLAMA_POSISI');
+                    setHalamanAktif('pantau');
+                    tampilkanPesan('Menampilkan berkas pada tahapan antrean yang dipilih.');
+                  }}
+                  onToast={tampilkanPesan}
+                />
               )}
 
-              {halamanAktif === 'kelola' && peran === 'SPP' && (
+              {halamanAktif === 'kelola' && peran === 'ADMIN' && (
                 <KelolaView
                   daftarBerkas={daftarBerkas}
                   tabelPemetaanStatus={tabelPemetaanStatus}
                   kelolaTab={kelolaTab}
                   kelolaKataKunci={kelolaKataKunci}
                   kelolaStatus={kelolaStatus}
+                  kelolaNamaPU={kelolaNamaPU}
+                  kelolaNamaPG={kelolaNamaPG}
                   kelolaHalaman={kelolaHalaman}
                   modeKolomKelola={modeKolomKelola}
                   onKembaliPantau={() => handlePindahHalaman('pantau')}
@@ -1273,6 +1586,14 @@ export default function SimonSppApp() {
                   }}
                   onUbahStatusFilter={(val) => {
                     setKelolaStatus(val);
+                    setKelolaHalaman(1);
+                  }}
+                  onUbahNamaPUFilter={(val) => {
+                    setKelolaNamaPU(val);
+                    setKelolaHalaman(1);
+                  }}
+                  onUbahNamaPGFilter={(val) => {
+                    setKelolaNamaPG(val);
                     setKelolaHalaman(1);
                   }}
                   onUbahHalaman={(delta) => setKelolaHalaman((p) => p + delta)}
@@ -1333,10 +1654,33 @@ export default function SimonSppApp() {
                   onToggleIzin={handleToggleIzinKolom}
                 />
               )}
-            </main>
-          </div>
+          </main>
+
+          <footer className="border-t border-slate-200/70 bg-white/70 mt-6">
+            <div
+              className={`${
+                peran === 'ADMIN'
+                  ? 'px-5 sm:px-7 max-w-[1480px]'
+                  : 'px-4 sm:px-6 lg:px-8 max-w-[1380px]'
+              } mx-auto py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11.5px] text-slate-500`}
+            >
+              <span className="font-semibold text-slate-600">
+                SIMON SPP — Sistem Monitoring Berkas OPNAME ATR/BPN Kab. Jombang
+              </span>
+              <span className="tabular-nums">
+                {`${daftarBerkas.length.toLocaleString('id-ID')} berkas terpantau`}
+              </span>
+            </div>
+          </footer>
         </div>
-      )}
+      </div>
+
+      {/* Modal Login Admin */}
+      <LoginOverlay
+        open={loginModalOpen}
+        onTutup={() => setLoginModalOpen(false)}
+        onLoginBerhasil={handleLoginBerhasil}
+      />
 
       {/* Modal Daftar Cepat Kartu KPI */}
       <KpiListModal
@@ -1387,24 +1731,24 @@ export default function SimonSppApp() {
         onToast={tampilkanPesan}
       />
 
-      {/* Datalist Referensi Resmi dari Data Validation OPNAME */}
+      {/* Datalist Dinamis Mengikuti Berkas OPNAME Aktif */}
       <datalist id="dl-kecamatan">
         {dlKecamatan.map((v) => (
           <option key={v} value={v} />
         ))}
       </datalist>
       <datalist id="dl-permohonan">
-        {MASTER_PERMOHONAN.map((v) => (
+        {dlPermohonan.map((v) => (
           <option key={v} value={v} />
         ))}
       </datalist>
       <datalist id="dl-nama-pu">
-        {MASTER_NAMA_PU.map((v) => (
+        {dlNamaPU.map((v) => (
           <option key={v} value={v} />
         ))}
       </datalist>
       <datalist id="dl-nama-pg">
-        {MASTER_NAMA_PG.map((v) => (
+        {dlNamaPG.map((v) => (
           <option key={v} value={v} />
         ))}
       </datalist>
@@ -1415,22 +1759,23 @@ export default function SimonSppApp() {
       </datalist>
 
       {/* Panel Samping Rincian Berkas */}
-      {peran && (
-        <BerkasDetailDrawer
-          berkas={drawerBerkas}
-          peran={peran}
-          bolehLihatKet={bolehLihatKet}
-          onTutup={() => setDrawerBerkasId(null)}
-          onEditDariDrawer={(id) => {
-            setDrawerBerkasId(null);
-            if (peran === 'SPP') {
-              tutupDatePicker();
-              setEditingBerkasId(id);
-              setFormModalOpen(true);
-            }
-          }}
-        />
-      )}
+      <BerkasDetailDrawer
+        berkas={drawerBerkas}
+        daftarBerkas={daftarBerkas}
+        peran={peran}
+        bolehLihatKet={bolehLihatKet}
+        tabelPemetaanStatus={tabelPemetaanStatus}
+        onTutup={() => setDrawerBerkasId(null)}
+        onPilihBerkasLain={(id) => setDrawerBerkasId(id)}
+        onEditDariDrawer={(id) => {
+          setDrawerBerkasId(null);
+          if (peran === 'ADMIN') {
+            tutupDatePicker();
+            setEditingBerkasId(id);
+            setFormModalOpen(true);
+          }
+        }}
+      />
 
       {/* Kotak Pesan Pemberitahuan Halus */}
       <div

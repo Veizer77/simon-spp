@@ -46,16 +46,62 @@ export function buatDefaultConfig(): SimonConfig {
   };
 }
 
+export function migrasiIzinKeterangan(raw: unknown): IzinKeterangan {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_IZIN_KETERANGAN };
+  const r = raw as Record<string, unknown>;
+  const userVal =
+    typeof r.USER === 'boolean'
+      ? r.USER
+      : typeof r.LOKET === 'boolean' || typeof r.PHP === 'boolean'
+      ? Boolean(r.LOKET ?? true) && Boolean(r.PHP ?? true)
+      : true;
+  return {
+    ADMIN: true,
+    USER: userVal,
+  };
+}
+
 export function migrasiConfigPemetaan(rawList: PemetaanStatus[]): PemetaanStatus[] {
-  return rawList.map((m) => {
-    if (m.statusStandar === 'Selesai' || m.statusStandar === 'Selesai PHP') {
-      return { ...m, statusStandar: 'PHP' };
-    }
-    if (m.statusStandar === 'Di Loket') {
-      return { ...m, statusStandar: 'LOKET' };
-    }
-    return m;
-  });
+  return rawList
+    .filter((m) => {
+      const kodeNorm = String(m.kodeExcel || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      return !/^ALIH\s*MEDIA\b/.test(kodeNorm);
+    })
+    .map((m) => {
+      const kodeNorm = String(m.kodeExcel || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      if (
+        kodeNorm === 'SP BA' &&
+        m.statusStandar === 'Lainnya' &&
+        (!m.keterangan || /menunggu konfirmasi/i.test(m.keterangan))
+      ) {
+        return {
+          ...m,
+          statusStandar: 'SP BA',
+          keterangan: 'Surat Pernyataan dan Berita Acara',
+        };
+      }
+      if (
+        kodeNorm === '307' &&
+        m.statusStandar === 'Lainnya' &&
+        (!m.keterangan || /menunggu konfirmasi/i.test(m.keterangan))
+      ) {
+        return {
+          ...m,
+          statusStandar: '307',
+          keterangan: 'Proses selesai dari SPP sebelum ke LOKET dan PHP',
+        };
+      }
+      if (kodeNorm === 'LOKET' && m.statusStandar === 'PHP') {
+        return { ...m, statusStandar: 'LOKET' };
+      }
+      if (m.statusStandar === 'Selesai' || m.statusStandar === 'Selesai PHP') {
+        return { ...m, statusStandar: 'PHP' };
+      }
+      if (m.statusStandar === 'Di Loket') {
+        return { ...m, statusStandar: 'LOKET' };
+      }
+      return m;
+    });
 }
 
 export function buatDefaultState(): PersistedAppState {
@@ -152,11 +198,7 @@ export async function muatStateDariBrowserAtauServer(): Promise<PersistedAppStat
       ) {
         if (serverData.config) {
           if (serverData.config.izinKeterangan) {
-            config.izinKeterangan = {
-              ...config.izinKeterangan,
-              ...serverData.config.izinKeterangan,
-              SPP: true,
-            };
+            config.izinKeterangan = migrasiIzinKeterangan(serverData.config.izinKeterangan);
           }
           if (
             Array.isArray(serverData.config.tabelPemetaanStatus) &&
@@ -208,7 +250,7 @@ export async function muatStateDariBrowserAtauServer(): Promise<PersistedAppStat
     if (cfgStr) {
       const cfg = JSON.parse(cfgStr) as Partial<SimonConfig>;
       if (cfg.izinKeterangan) {
-        config.izinKeterangan = { ...config.izinKeterangan, ...cfg.izinKeterangan, SPP: true };
+        config.izinKeterangan = migrasiIzinKeterangan(cfg.izinKeterangan);
       }
       if (Array.isArray(cfg.tabelPemetaanStatus) && cfg.tabelPemetaanStatus.length > 0) {
         config.tabelPemetaanStatus = migrasiConfigPemetaan(cfg.tabelPemetaanStatus);
