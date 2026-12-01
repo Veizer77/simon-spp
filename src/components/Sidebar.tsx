@@ -9,6 +9,7 @@ interface SidebarProps {
   peran: Peran;
   desktopFixed: boolean;
   halamanAktif: HalamanAktif;
+  jumlahDrafVerifikasi?: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onPindahHalaman: (halaman: HalamanAktif) => void;
@@ -21,6 +22,7 @@ export default function Sidebar({
   peran,
   desktopFixed,
   halamanAktif,
+  jumlahDrafVerifikasi = 0,
   mobileOpen,
   onCloseMobile,
   onPindahHalaman,
@@ -32,8 +34,8 @@ export default function Sidebar({
 
   const getBtnClass = (halaman: HalamanAktif) =>
     halamanAktif === halaman
-      ? 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-[13.5px] font-semibold bg-brand-blue text-white shadow-blue-glow transition-smooth'
-      : 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-[13.5px] font-medium text-slate-300/85 hover:text-white hover:bg-white/5 transition-smooth';
+      ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-semibold bg-brand-blue text-white shadow-blue-glow transition-smooth'
+      : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-medium text-slate-300/85 hover:text-white hover:bg-white/5 transition-smooth';
 
   return (
     <>
@@ -51,12 +53,12 @@ export default function Sidebar({
           desktopFixed ? 'lg:sticky lg:translate-x-0' : 'lg:hidden'
         } ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <div className="overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto pb-3">
           <button
             type="button"
             onClick={onKembaliKeUtama}
             title="Kembali ke Halaman Utama Pantau Berkas"
-            className="w-full h-[88px] px-6 flex items-center gap-3.5 border-b border-white/[0.07] hover:bg-white/[0.03] transition-smooth text-left group"
+            className="w-full h-[76px] px-5 flex items-center gap-3 border-b border-white/[0.07] hover:bg-white/[0.03] transition-smooth text-left group"
           >
             <SimonLogoMark
               variant="dark-bg"
@@ -72,8 +74,8 @@ export default function Sidebar({
             </div>
           </button>
 
-          <div className="px-4 pt-6">
-            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400/80 mb-3">
+          <div className="px-3.5 pt-4">
+            <p className="px-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400/80 mb-2">
               MENU UTAMA
             </p>
             <nav className="space-y-1" id="sidebar-nav">
@@ -171,9 +173,15 @@ export default function Sidebar({
                     </svg>
                     <span>Kelola Berkas</span>
                   </span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
-                    ADMIN
-                  </span>
+                  {jumlahDrafVerifikasi > 0 ? (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 tabular-nums">
+                      {jumlahDrafVerifikasi} draf
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
+                      ADMIN
+                    </span>
+                  )}
                 </button>
               )}
 
@@ -261,9 +269,9 @@ export default function Sidebar({
 
             {peran === 'ADMIN' && (
               <>
-                <div className="my-6 border-t border-white/[0.08] mx-3" />
+                <div className="my-3.5 border-t border-white/[0.08] mx-3" />
 
-                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400/80 mb-3">
+                <p className="px-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400/80 mb-2">
                   PENGATURAN
                 </p>
                 <nav className="space-y-1">
@@ -293,7 +301,7 @@ export default function Sidebar({
           </div>
         </div>
 
-        <div className="p-4 border-t border-white/[0.07] space-y-2.5">
+        <div className="shrink-0 p-3.5 border-t border-white/[0.07] space-y-2 bg-navy-950">
           <div className="p-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-3">
             <div className="relative shrink-0">
               <div

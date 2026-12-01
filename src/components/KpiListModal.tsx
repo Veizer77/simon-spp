@@ -184,6 +184,9 @@ export default function KpiListModal({
   return (
     <div
       id="modal-kpi-list"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="kpi-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) onTutup();
       }}

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import SimonLogoMark from '@/components/SimonLogoMark';
-import { AKUN_PERAN } from '@/data/constants';
 import type { Peran } from '@/types/simon';
 
 interface LoginOverlayProps {
@@ -16,17 +15,17 @@ export default function LoginOverlay({
   onTutup,
   onLoginBerhasil,
 }: LoginOverlayProps) {
-  const [username, setUsername] = useState<string>(AKUN_PERAN.ADMIN.username);
+  const [username, setUsername] = useState<string>('');
   const [pin, setPin] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     if (open) {
-      setUsername(AKUN_PERAN.ADMIN.username);
+      setUsername('');
       setPin('');
       setErrorMsg('');
-      setLoading(false);
+      setSubmitting(false);
     }
   }, [open]);
 
@@ -36,12 +35,18 @@ export default function LoginOverlay({
     e.preventDefault();
     const u = username.trim().toLowerCase();
     const p = pin.trim();
-    setLoading(true);
+    if (!u || !p) {
+      setErrorMsg('Masukkan username dan password terlebih dahulu.');
+      return;
+    }
+
+    setSubmitting(true);
     setErrorMsg('');
 
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, pin: p }),
       });
@@ -51,21 +56,25 @@ export default function LoginOverlay({
         message?: string;
       };
       if (res.ok && data.ok && data.peran === 'ADMIN') {
+        setErrorMsg('');
         setPin('');
         onLoginBerhasil('ADMIN');
         return;
       }
-      setErrorMsg(data.message || 'ID Admin atau PIN salah.');
+      setErrorMsg(data.message || 'Username atau password salah.');
     } catch {
-      setErrorMsg('Gagal terhubung ke server autentikasi.');
+      setErrorMsg('Tidak dapat terhubung ke server autentikasi.');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
     <div
       id="login-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Login Admin SIMON SPP"
       onClick={(e) => {
         if (e.target === e.currentTarget) onTutup();
       }}
@@ -113,14 +122,16 @@ export default function LoginOverlay({
         <form id="login-form" onSubmit={prosesLogin} className="space-y-4">
           <div>
             <label htmlFor="login-username" className="block text-[12px] font-bold text-slate-700 mb-1.5">
-              ID Admin
+              Username
             </label>
             <input
               id="login-username"
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              placeholder="Masukkan username admin..."
               required
+              autoFocus
               autoComplete="username"
               className="w-full h-11 px-3.5 rounded-xl bg-[#F7F9FC] border border-slate-200 text-[13px] font-semibold text-slate-800 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth"
             />
@@ -128,16 +139,15 @@ export default function LoginOverlay({
 
           <div>
             <label htmlFor="login-pin" className="block text-[12px] font-bold text-slate-700 mb-1.5">
-              Kata Sandi / PIN
+              Password
             </label>
             <input
               id="login-pin"
               type="password"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
-              placeholder="Masukkan PIN akses admin..."
+              placeholder="Masukkan password admin..."
               required
-              autoFocus
               autoComplete="current-password"
               className="w-full h-11 px-3.5 rounded-xl bg-[#F7F9FC] border border-slate-200 text-[13px] font-semibold text-slate-800 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth"
             />
@@ -162,10 +172,10 @@ export default function LoginOverlay({
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={submitting}
               className="flex-1 h-11 rounded-xl bg-brand-blue hover:bg-brand-blueDark disabled:opacity-60 text-white text-[13.5px] font-bold shadow-blue-glow transition-smooth"
             >
-              {loading ? 'Memverifikasi...' : 'Masuk Admin'}
+              {submitting ? 'Memverifikasi...' : 'Masuk Admin'}
             </button>
           </div>
         </form>

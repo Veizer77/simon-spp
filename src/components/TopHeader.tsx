@@ -103,14 +103,14 @@ export default function TopHeader({
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/70">
       <div
         className={`${
-          adalahAdmin ? 'px-5 sm:px-7' : 'max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8'
-        } min-h-[76px] py-2.5 flex items-center justify-between gap-3`}
+          adalahAdmin ? 'px-3 sm:px-7' : 'max-w-[1380px] mx-auto px-3 sm:px-6 lg:px-8'
+        } min-h-[68px] sm:min-h-[76px] py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-initial">
           <button
             type="button"
             onClick={onOpenMobileSidebar}
-            className="lg:hidden w-10 h-10 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 flex items-center justify-center text-slate-700 shrink-0"
+            className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 flex items-center justify-center text-slate-700 shrink-0"
             aria-label="Buka Menu Navigasi"
           >
             <svg
@@ -129,26 +129,26 @@ export default function TopHeader({
               type="button"
               onClick={onKembaliKeUtama}
               title="Kembali ke Halaman Utama SIMON SPP"
-              className="flex items-center gap-3 text-left group shrink-0"
+              className="flex items-center gap-2 sm:gap-3 text-left group min-w-0"
             >
-              <div className="w-9 h-9 rounded-xl bg-navy-950 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-                <SimonLogoMark variant="dark-bg" className="w-5 h-5" />
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-navy-950 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
+                <SimonLogoMark variant="dark-bg" className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <span className="block font-display font-extrabold text-[15px] tracking-[0.12em] text-slate-900 leading-tight">
+                <span className="block font-display font-extrabold text-[13.5px] sm:text-[15px] tracking-[0.08em] sm:tracking-[0.12em] text-slate-900 leading-tight truncate">
                   SIMON SPP
                 </span>
-                <span className="block text-[9.5px] font-bold uppercase tracking-[0.11em] text-[#D99100] mt-0.5">
+                <span className="hidden sm:block text-[9.5px] font-bold uppercase tracking-[0.11em] text-[#D99100] mt-0.5 truncate">
                   ATR/BPN Kab. Jombang
                 </span>
               </div>
             </button>
           ) : (
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <SimonLogoMark variant="light-bg" className="w-7 h-7 lg:hidden shrink-0" />
               <h1
                 id="top-page-title"
-                className="text-[19px] sm:text-[21px] font-bold tracking-tight text-slate-900 whitespace-nowrap truncate"
+                className="text-[16px] sm:text-[21px] font-bold tracking-tight text-slate-900 whitespace-nowrap truncate"
               >
                 {judulHalaman}
               </h1>
@@ -192,7 +192,7 @@ export default function TopHeader({
           </nav>
         )}
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {adalahAdmin && (
             <div className="relative hidden md:flex items-center w-[185px] xl:w-[220px] h-10 bg-[#F4F7FB] rounded-xl px-3 border border-slate-200/70 focus-within:border-brand-blue/50 focus-within:bg-white focus-within:shadow-xs transition-smooth">
               <svg
@@ -226,7 +226,7 @@ export default function TopHeader({
               onClick={onToggleAnomali}
               title="Ringkasan Kondisi Data Aktif"
               aria-label="Pemeriksaan Kondisi Data"
-              className="relative h-10 px-3 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 flex items-center gap-2 text-slate-700 text-xs font-semibold transition-smooth border border-slate-200/70 whitespace-nowrap"
+              className="relative h-9 sm:h-10 px-2 sm:px-3 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 flex items-center gap-1.5 sm:gap-2 text-slate-700 text-xs font-semibold transition-smooth border border-slate-200/70 whitespace-nowrap"
             >
               <svg
                 className="w-4 h-4 text-amber-500 shrink-0"
@@ -283,16 +283,17 @@ export default function TopHeader({
               <button
                 type="button"
                 onClick={onTambahBerkas}
-                className="h-10 px-4 sm:px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[13px] font-semibold shadow-blue-glow flex items-center gap-2 whitespace-nowrap transition-smooth"
+                className="h-9 sm:h-10 px-3 sm:px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[12px] sm:text-[13px] font-semibold shadow-blue-glow flex items-center gap-1.5 sm:gap-2 whitespace-nowrap transition-smooth"
               >
-                <span>+ Tambah Berkas</span>
+                <span className="sm:hidden">+ Tambah</span>
+                <span className="hidden sm:inline">+ Tambah Berkas</span>
               </button>
             ) : (
               <button
                 id="btn-top-login-admin"
                 type="button"
                 onClick={onBukaLoginAdmin}
-                className="h-10 px-4 rounded-xl bg-navy-950 hover:bg-slate-800 text-white text-[12.5px] font-semibold flex items-center gap-2 whitespace-nowrap transition-smooth shadow-xs"
+                className="h-9 sm:h-10 px-2.5 sm:px-4 rounded-xl bg-navy-950 hover:bg-slate-800 text-white text-[11.5px] sm:text-[12.5px] font-semibold flex items-center gap-1.5 sm:gap-2 whitespace-nowrap transition-smooth shadow-xs"
               >
                 <svg
                   className="w-3.5 h-3.5 shrink-0"
@@ -307,7 +308,8 @@ export default function TopHeader({
                     d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                   />
                 </svg>
-                <span>Login Admin</span>
+                <span className="sm:hidden">Admin</span>
+                <span className="hidden sm:inline">Login Admin</span>
               </button>
             )}
           </div>

@@ -137,8 +137,8 @@ export default function AturView({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div className="xl:col-span-7 bg-white rounded-[20px] p-7 shadow-card space-y-5">
+      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6">
+        <div className="2xl:col-span-7 bg-white rounded-[20px] p-5 sm:p-6 shadow-card space-y-5 min-w-0">
           <div>
             <h2 className="text-[17px] font-bold text-slate-900">
               Pemetaan Nilai Kolom Posisi
@@ -297,7 +297,7 @@ export default function AturView({
           </div>
         </div>
 
-        <div className="xl:col-span-5 bg-white rounded-[20px] p-7 shadow-card space-y-5">
+        <div className="2xl:col-span-5 bg-white rounded-[20px] p-5 sm:p-6 shadow-card space-y-5 min-w-0">
           <div>
             <h2 className="text-[17px] font-bold text-slate-900">Tabel Alias Nama Petugas</h2>
             <p className="text-[12.5px] text-slate-500 mt-1">

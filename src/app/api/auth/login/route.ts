@@ -34,22 +34,26 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as { username?: string; pin?: string };
+    const body = (await request.json()) as {
+      username?: string;
+      pin?: string;
+      password?: string;
+    };
     const username = String(body.username || '').trim().toLowerCase();
-    const pin = String(body.pin || '').trim();
+    const secret = String(body.pin ?? body.password ?? '').trim();
 
-    if (!verifyAdminCredentials(username, pin)) {
+    if (!(await verifyAdminCredentials(username, secret))) {
       return NextResponse.json(
         {
           ok: false,
-          message: 'ID Admin atau PIN salah.',
+          message: 'Username atau password salah.',
         },
         { status: 401 }
       );
     }
 
     resetLoginRateLimit(ip);
-    const token = createSessionToken(username);
+    const token = await createSessionToken(username);
     const adminInfo = AKUN_PERAN.ADMIN;
 
     const response = NextResponse.json({

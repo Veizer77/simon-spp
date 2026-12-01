@@ -194,6 +194,7 @@ export default function BerkasFormModal({
   onToast,
 }: BerkasFormModalProps) {
   const noBerkasInputRef = useRef<HTMLInputElement>(null);
+  const initKeyRef = useRef<string | null>(null);
 
   const [noBerkas, setNoBerkas] = useState('');
   const [tahun, setTahun] = useState(String(new Date().getFullYear()));
@@ -219,7 +220,14 @@ export default function BerkasFormModal({
   const adalahEdit = Boolean(editingBerkasId);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      initKeyRef.current = null;
+      return;
+    }
+    const initKey = `${editingBerkasId ?? 'NEW'}`;
+    if (initKeyRef.current === initKey) return;
+    initKeyRef.current = initKey;
+
     setKonfirmasiHapus(false);
     const b = editingBerkasId ? daftarBerkas.find((item) => item.id === editingBerkasId) : null;
     if (b) {
@@ -367,6 +375,9 @@ export default function BerkasFormModal({
   return (
     <div
       id="modal-form-berkas"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-form-title"
       className="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
     >
       <div className="w-full max-w-3xl bg-white rounded-[24px] shadow-2xl border border-slate-100 flex flex-col max-h-[92vh]">
@@ -407,6 +418,7 @@ export default function BerkasFormModal({
 
         <form
           id="form-berkas-opname"
+          noValidate
           onScroll={onScrollCloseDatePicker}
           onSubmit={(e) => submitForm(e, false)}
           className="flex-1 overflow-y-auto p-6 space-y-6 text-xs"

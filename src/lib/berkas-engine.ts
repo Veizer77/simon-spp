@@ -639,7 +639,11 @@ export function analisisBerkasGanda(
   daftarBerkas: BerkasRecord[] = []
 ): AnalisisBerkasGanda | null {
   const berkasTerkaitDiDaftar = daftarBerkas.filter(
-    (b) => b.id !== berkas.id && b.noBerkas === berkas.noBerkas && b.noBerkas !== ''
+    (b) =>
+      b.id !== berkas.id &&
+      b.noBerkas === berkas.noBerkas &&
+      b.tahun === berkas.tahun &&
+      b.noBerkas !== ''
   );
 
   if (!berkas.berkasGanda && berkasTerkaitDiDaftar.length === 0) {
@@ -1562,9 +1566,22 @@ export function analisisMatrixSheet(
     alihmediaSU: cariKolom(['ALIHMEDIA SU']),
   };
 
+  const dataStartIdx = adalahSubHeader ? headerIdx + 2 : headerIdx + 1;
+  const noBerkasBerisiSlash =
+    colIdx.noBerkas !== -1 &&
+    matrix
+      .slice(dataStartIdx, Math.min(matrix.length, dataStartIdx + 25))
+      .some((row) => {
+        const v = bersihkanNilaiExcel((row || [])[colIdx.noBerkas]);
+        return v.includes('/');
+      });
+
   const hilang: string[] = [];
   const adaBerkasGabung =
-    colIdx.berkas !== -1 || colIdx.noBerkasUkur !== -1 || colIdx.nonUkur !== -1;
+    colIdx.berkas !== -1 ||
+    colIdx.noBerkasUkur !== -1 ||
+    colIdx.nonUkur !== -1 ||
+    noBerkasBerisiSlash;
   if (!adaBerkasGabung && colIdx.noBerkas === -1) hilang.push('BERKAS / NO BERKAS');
   if (!adaBerkasGabung && colIdx.tahun === -1) hilang.push('TAHUN');
   if (colIdx.nama === -1) hilang.push('NAMA PEMOHON');
@@ -1589,7 +1606,6 @@ export function analisisMatrixSheet(
   const namaBaruMap = new Map<string, number>();
   const daftarAnomaliJanggal: AnomaliJanggalTemuan[] = [];
 
-  const dataStartIdx = adalahSubHeader ? headerIdx + 2 : headerIdx + 1;
   for (let r = dataStartIdx; r < matrix.length; r++) {
     const row = matrix[r] || [];
     if (!row.some((cell) => String(cell ?? '').trim() !== '')) {
@@ -1601,6 +1617,17 @@ export function analisisMatrixSheet(
     const nonUkurRaw = colIdx.nonUkur !== -1 ? bersihkanNilaiExcel(row[colIdx.nonUkur]) : '';
     let noBerkasRaw = colIdx.noBerkas !== -1 ? bersihkanNilaiExcel(row[colIdx.noBerkas]) : '';
     let tahunRaw = colIdx.tahun !== -1 ? bersihkanNilaiExcel(row[colIdx.tahun]) : '';
+
+    if (noBerkasRaw.includes('/')) {
+      if (adalahNilaiErrorExcel(noBerkasRaw)) {
+        barisErrorDilewati++;
+        continue;
+      }
+      const parts = noBerkasRaw.split('/');
+      noBerkasRaw = parts[0].trim();
+      if (!tahunRaw) tahunRaw = parts.slice(1).join('/').trim();
+    }
+
     const sumberGabung = [
       colIdx.berkas !== -1 ? bersihkanNilaiExcel(row[colIdx.berkas]) : '',
       ukurRaw,

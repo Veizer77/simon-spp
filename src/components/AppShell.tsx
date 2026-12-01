@@ -13,6 +13,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import LoginOverlay from '@/components/LoginOverlay';
 import Sidebar from '@/components/Sidebar';
 import TopHeader from '@/components/TopHeader';
+import { STORAGE_DRAF_KEY } from '@/lib/verifikasi-engine';
 import type {
   HalamanAktif,
   Peran,
@@ -58,6 +59,7 @@ export interface ShellMeta {
   jumlahBerkas: number;
   stats: StatistikData;
   versiAktifObj?: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'>;
+  jumlahDrafVerifikasi?: number;
 }
 
 interface AppShellContextValue {
@@ -108,6 +110,19 @@ export default function AppShell({
   useEffect(() => {
     setPeran(initialPeran);
   }, [initialPeran]);
+
+  useEffect(() => {
+    if (peran !== 'ADMIN') return;
+    try {
+      const raw = localStorage.getItem(STORAGE_DRAF_KEY);
+      const count = raw ? Object.keys(JSON.parse(raw) as Record<string, unknown>).length : 0;
+      setMeta((prev) =>
+        prev.jumlahDrafVerifikasi === count ? prev : { ...prev, jumlahDrafVerifikasi: count }
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [peran, pathname]);
 
   const halamanAktif = useMemo(() => pathnameToHalaman(pathname), [pathname]);
 
@@ -259,6 +274,7 @@ export default function AppShell({
           peran={peran}
           desktopFixed={peran === 'ADMIN'}
           halamanAktif={halamanAktif}
+          jumlahDrafVerifikasi={meta.jumlahDrafVerifikasi ?? 0}
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
           onPindahHalaman={(h) => navigateTo(h)}

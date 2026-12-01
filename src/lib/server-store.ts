@@ -19,8 +19,29 @@ import type {
 const DATA_DIR = path.join(process.cwd(), 'data');
 const STATE_FILE = path.join(DATA_DIR, 'simon-spp-state.json');
 
+const KV_KEY_CONFIG = 'simon:config';
+const KV_KEY_BERKAS = 'simon:berkas';
+const KV_KEY_RIWAYAT = 'simon:riwayat';
+
+interface SimonKvNamespace {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
+}
+
+async function getCloudflareKv(): Promise<SimonKvNamespace | null> {
+  try {
+    const modName = 'cloudflare:workers';
+    const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
+      env?: { SIMON_STATE_KV?: SimonKvNamespace };
+    };
+    return cfMod.env?.SIMON_STATE_KV ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export interface LoadedServerState extends PersistedAppState {
-  source: 'postgresql' | 'local-file' | 'default';
+  source: 'postgresql' | 'cloudflare-kv' | 'local-file' | 'default';
 }
 
 // ponytail: cache in-memory per instance; di-invalidate setiap saveServerState()
@@ -142,6 +163,43 @@ export async function loadServerState(): Promise<LoadedServerState> {
     // fallback ke local file
   }
 
+  const kv = await getCloudflareKv();
+  if (kv) {
+    try {
+      const [cfgRaw, berkasRaw, riwayatRaw] = await Promise.all([
+        kv.get(KV_KEY_CONFIG),
+        kv.get(KV_KEY_BERKAS),
+        kv.get(KV_KEY_RIWAYAT),
+      ]);
+      if (berkasRaw) {
+        const parsedBerkas = JSON.parse(berkasRaw) as BerkasRecord[];
+        if (Array.isArray(parsedBerkas) && parsedBerkas.length > 0) {
+          const parsedCfg = cfgRaw ? (JSON.parse(cfgRaw) as Partial<SimonConfig>) : undefined;
+          const config = normalizeConfig(parsedCfg);
+          const ctx = {
+            tabelPemetaanStatus: config.tabelPemetaanStatus,
+            tabelNamaPetugas: config.tabelNamaPetugas,
+            petugasDikenal: new Set(config.petugasDikenal),
+          };
+          const daftarBerkas = evaluasiSemuaBerkas(parsedBerkas, ctx);
+          const riwayatUnggahan = riwayatRaw
+            ? (JSON.parse(riwayatRaw) as RiwayatUnggahanItem[])
+            : [];
+          const result: LoadedServerState = {
+            config,
+            daftarBerkas,
+            riwayatUnggahan,
+            source: 'cloudflare-kv',
+          };
+          globalForCache.__simonServerStateCache = result;
+          return result;
+        }
+      }
+    } catch {
+      // fallback ke local file / default opname
+    }
+  }
+
   try {
     const raw = await fs.readFile(STATE_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
@@ -177,7 +235,7 @@ export async function loadServerState(): Promise<LoadedServerState> {
 
 export async function saveServerState(
   state: PersistedAppState
-): Promise<'postgresql' | 'local-file'> {
+): Promise<'postgresql' | 'cloudflare-kv' | 'local-file'> {
   invalidateServerStateCache();
   const db = getDb();
   if (db) {
@@ -262,6 +320,19 @@ export async function saveServerState(
     }
 
     return 'postgresql';
+  }
+
+  const kv = await getCloudflareKv();
+  if (kv) {
+    const writes: Promise<void>[] = [kv.put(KV_KEY_BERKAS, JSON.stringify(state.daftarBerkas))];
+    if (state.config) {
+      writes.push(kv.put(KV_KEY_CONFIG, JSON.stringify(state.config)));
+    }
+    if (Array.isArray(state.riwayatUnggahan)) {
+      writes.push(kv.put(KV_KEY_RIWAYAT, JSON.stringify(state.riwayatUnggahan)));
+    }
+    await Promise.all(writes);
+    return 'cloudflare-kv';
   }
 
   await fs.mkdir(DATA_DIR, { recursive: true });
