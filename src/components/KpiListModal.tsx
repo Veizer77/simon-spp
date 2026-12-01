@@ -1,6 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
+import {
+  PinRowButton,
+  StickyPinnedDock,
+  type StickyPinnedItem,
+} from '@/components/PinControls';
 import { UKURAN_HALAMAN } from '@/data/constants';
 import {
   adalahStatusTuntas,
@@ -9,6 +14,7 @@ import {
   hitungLamaHari,
   teksLencanaPosisi,
 } from '@/lib/berkas-engine';
+import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
 import type { BerkasRecord } from '@/types/simon';
 
 interface KpiListModalProps {
@@ -40,6 +46,46 @@ export default function KpiListModal({
   onTerapkanKeTabel,
   onBukaRincian,
 }: KpiListModalProps) {
+  const { pinnedIds, isPinned, togglePin, clearPins } = usePinDaftar('berkas');
+
+  const basisSub = useMemo(
+    () => (kpiModalKunci ? ambilDataSesuaiKartu(daftarBerkas, kpiModalKunci, kpiModalSubFilter) : []),
+    [daftarBerkas, kpiModalKunci, kpiModalSubFilter]
+  );
+
+  const hasilTerpin = useMemo(() => {
+    const q = kpiModalCari.trim().toLowerCase();
+    const filtered = !q
+      ? basisSub
+      : basisSub.filter(
+          (b) =>
+            b.berkas.toLowerCase().includes(q) ||
+            String(b.nama).toLowerCase().includes(q) ||
+            String(b.desa || '').toLowerCase().includes(q) ||
+            String(b.kecamatan).toLowerCase().includes(q) ||
+            String(b.permohonan).toLowerCase().includes(q) ||
+            String(b.statusStandar || '').toLowerCase().includes(q) ||
+            String(b.posisiAsli || '').toLowerCase().includes(q) ||
+            (bolehLihatKet && String(b.keterangan || '').toLowerCase().includes(q))
+        );
+    return urutkanDenganPin(filtered, (b) => b.id, pinnedIds);
+  }, [basisSub, kpiModalCari, bolehLihatKet, pinnedIds]);
+
+  const pinnedDockItems = useMemo<StickyPinnedItem[]>(
+    () =>
+      hasilTerpin
+        .filter((b) => isPinned(b.id))
+        .map((b) => ({
+          id: b.id,
+          judul: `${b.noBerkasUkur || b.nonUkur || b.berkas} — ${b.nama}`,
+          subjudul: `${b.desa ? `${b.desa}, ` : ''}Kec. ${b.kecamatan}`,
+          badgeText: teksLencanaPosisi(b),
+          badgeClass: gayaLencanaStatus(b.statusStandar),
+          onClick: () => onBukaRincian(b.id),
+        })),
+    [hasilTerpin, isPinned, onBukaRincian]
+  );
+
   if (!kpiModalKunci) return null;
 
   const metaJudul: Record<string, string> = {
@@ -61,6 +107,10 @@ export default function KpiListModal({
       {
         id: 'AKTIF',
         label: `Belum Selesai (${ambilDataSesuaiKartu(daftarBerkas, 'ALL', 'AKTIF').length.toLocaleString('id-ID')})`,
+      },
+      {
+        id: 'SP_BA_307',
+        label: `SP BA & 307 (${ambilDataSesuaiKartu(daftarBerkas, 'ALL', 'SP_BA_307').length.toLocaleString('id-ID')})`,
       },
       {
         id: 'MASALAH_LAIN',
@@ -109,21 +159,7 @@ export default function KpiListModal({
     ],
   };
 
-  const basisSub = ambilDataSesuaiKartu(daftarBerkas, kpiModalKunci, kpiModalSubFilter);
-  const q = kpiModalCari.trim().toLowerCase();
-  const hasil = !q
-    ? basisSub
-    : basisSub.filter(
-        (b) =>
-          b.berkas.toLowerCase().includes(q) ||
-          String(b.nama).toLowerCase().includes(q) ||
-          String(b.desa || '').toLowerCase().includes(q) ||
-          String(b.kecamatan).toLowerCase().includes(q) ||
-          String(b.permohonan).toLowerCase().includes(q) ||
-          String(b.statusStandar || '').toLowerCase().includes(q) ||
-          String(b.posisiAsli || '').toLowerCase().includes(q) ||
-          (bolehLihatKet && String(b.keterangan || '').toLowerCase().includes(q))
-      );
+  const hasil = hasilTerpin;
 
   const gayaTabKpi = {
     loket: {
@@ -240,6 +276,15 @@ export default function KpiListModal({
           </div>
         </div>
 
+        <StickyPinnedDock
+          id="kpi-modal-sticky-pinned"
+          items={pinnedDockItems}
+          judul="Berkas Disematkan"
+          variant="fixed-header"
+          onUnpin={togglePin}
+          onClearAll={clearPins}
+        />
+
         <div className="flex-1 overflow-auto">
           <table className="w-full text-left border-collapse">
             <thead
@@ -281,14 +326,31 @@ export default function KpiListModal({
                       </span>
                     );
 
+                  const disematkan = isPinned(b.id);
+                  const noTampil = b.noBerkasUkur || b.nonUkur || b.berkas;
+
                   return (
                     <tr
                       key={b.id}
+                      data-pinned-row={disematkan ? 'true' : undefined}
                       onClick={() => onBukaRincian(b.id)}
-                      className="cursor-pointer hover:bg-blue-50/40 transition-smooth group"
+                      className={`cursor-pointer transition-smooth group ${
+                        disematkan
+                          ? 'bg-amber-50/75 hover:bg-amber-100/60'
+                          : 'hover:bg-blue-50/40'
+                      }`}
                     >
                       <td className="py-3 px-4 font-bold text-slate-900 tabular-nums whitespace-nowrap align-top group-hover:text-brand-blue">
-                        {b.berkas}
+                        <div className="flex items-center gap-1.5">
+                          <PinRowButton
+                            pinned={disematkan}
+                            itemKey={b.id}
+                            label={noTampil}
+                            size="xs"
+                            onToggle={() => togglePin(b.id)}
+                          />
+                          <span>{noTampil}</span>
+                        </div>
                       </td>
                       <td className="py-3 px-4 align-top">
                         <div className="font-bold text-slate-900">{b.nama}</div>
@@ -300,7 +362,7 @@ export default function KpiListModal({
                       <td className="py-3 px-4 align-top whitespace-nowrap">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}`}
-                          title={`Tulisan asli Excel: ${b.posisiAsli || '-'}`}
+                          title={b.posisiAsli || '-'}
                         >
                           {teksLencanaPosisi(b)}
                         </span>

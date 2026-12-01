@@ -1,18 +1,36 @@
-export type Peran = 'SPP' | 'LOKET' | 'PHP';
+export type Peran = 'ADMIN' | 'USER';
 
 export type StatusStandar =
   | 'Diproses SPP'
+  | '307'
   | 'LOKET'
   | 'PHP'
+  | 'SP BA'
   | 'Disurati'
   | 'Ditutup'
   | 'Bermasalah'
   | 'Lainnya';
 
-export type HalamanAktif = 'pantau' | 'kelola' | 'unggah' | 'riwayat' | 'atur' | 'kolom';
+export type HalamanAktif =
+  | 'beranda'
+  | 'pantau'
+  | 'rekap'
+  | 'kelola'
+  | 'unggah'
+  | 'riwayat'
+  | 'atur'
+  | 'kolom';
 export type ModeKolom = 'ringkas' | 'opname';
+export type ModeImpor = 'GANTI_PENUH' | 'GABUNG';
 export type KelolaTab = 'ALL' | 'AKTIF' | 'LEBIH_14' | 'JANGGAL';
 export type RentangGrafik = '6B' | 'ALL';
+export type UrutanBerkas =
+  | 'DEFAULT'
+  | 'TERLAMA_POSISI'
+  | 'TGL_POSISI_TERBARU'
+  | 'TGL_POSISI_TERLAMA'
+  | 'TGL_SPK_TERLAMA'
+  | 'NO_BERKAS_ASC';
 
 export interface TahapanBerkas {
   judul: string;
@@ -20,6 +38,94 @@ export interface TahapanBerkas {
   iso?: string;
   janggal: boolean;
   info: string;
+}
+
+export type KondisiTone =
+  | 'emerald'
+  | 'blue'
+  | 'amber'
+  | 'sky'
+  | 'indigo'
+  | 'rose'
+  | 'orange'
+  | 'slate';
+
+export interface KondisiFaktaItem {
+  label: string;
+  nilai: string;
+  sorot?: 'rose' | 'amber' | 'emerald' | 'blue';
+}
+
+export interface KondisiBerkasDetail {
+  kode:
+    | 'SELESAI_LOKET_PHP'
+    | 'BELUM_SELESAI_NON_LOKET_PHP'
+    | 'LEBIH_14_HARI'
+    | 'BELUM_SETOR_PU'
+    | 'ANTRE_KORSUB'
+    | 'ANTRE_KASI'
+    | 'KASI_BELUM_SELESAI'
+    | 'DATA_JANGGAL'
+    | 'TIDAK_DI_UNGGAHAN';
+  judul: string;
+  lencana: string;
+  tone: KondisiTone;
+  penjelasan: string;
+  fakta: KondisiFaktaItem[];
+  saran?: string;
+}
+
+export interface LangkahTahapOpname {
+  nomor: number;
+  label: string;
+  tanggal: string;
+  status: 'selesai' | 'menunggu' | 'belum';
+}
+
+export interface AnalisisKondisiBerkas {
+  adalahSelesai: boolean;
+  tujuanAkhirDisarankan: 'LOKET' | 'PHP';
+  daftarTagKondisi: { kode: string; label: string; tone: KondisiTone }[];
+  langkahTahapan: LangkahTahapOpname[];
+  rincianKondisi: KondisiBerkasDetail[];
+}
+
+export interface KemunculanGandaItem {
+  rowExcel: number;
+  berkas: string;
+  nama: string;
+  desa: string;
+  kecamatan: string;
+  kecamatanAsli?: string;
+  permohonan: string;
+  namaPU: string;
+  namaPG: string;
+  posisiAsli: string;
+  tanggalPosisiISO: string | null;
+  tanggalPosisiTeks: string;
+  keterangan: string;
+  terpilih: boolean;
+}
+
+export interface AnalisisBerkasGanda {
+  jumlahMuncul: number;
+  tingkatPerhatian: 'tinggi' | 'sedang';
+  penyebabUtama: string;
+  alasanDetail: string[];
+  perbedaanBidang: string[];
+  alasanDipilih: string;
+  kemunculan: KemunculanGandaItem[];
+  fieldBerbeda: {
+    nama: boolean;
+    desa: boolean;
+    kecamatan: boolean;
+    permohonan: boolean;
+    posisi: boolean;
+    tanggal: boolean;
+    pu: boolean;
+    pg: boolean;
+  };
+  berkasTerkaitDiDaftar: BerkasRecord[];
 }
 
 export interface BerkasRecord {
@@ -55,6 +161,7 @@ export interface BerkasRecord {
   catatanTanggalJanggal: string;
   berkasGanda: boolean;
   catatanGanda: string;
+  kemunculanGanda?: KemunculanGandaItem[];
   tidakDiUnggahanTerakhir: boolean;
   tahapan: TahapanBerkas[];
 }
@@ -71,9 +178,8 @@ export interface AliasPetugas {
 }
 
 export interface IzinKeterangan {
-  SPP: boolean;
-  LOKET: boolean;
-  PHP: boolean;
+  ADMIN: boolean;
+  USER: boolean;
 }
 
 export interface RiwayatUnggahanItem {
@@ -119,6 +225,7 @@ export interface PratinjauImport {
   namaBaruList: [string, number][];
   daftarAnomaliJanggal: AnomaliJanggalTemuan[];
   berkasHilangCount: number;
+  hasilBerkasBaruOnly: BerkasRecord[];
   hasilBerkas: BerkasRecord[];
 }
 

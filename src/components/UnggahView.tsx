@@ -8,7 +8,7 @@ import {
   normalisasiNamaTeks,
   parseCsvTeks,
 } from '@/lib/berkas-engine';
-import type { BerkasRecord, Peran, PratinjauImport } from '@/types/simon';
+import type { BerkasRecord, ModeImpor, Peran, PratinjauImport } from '@/types/simon';
 
 interface UnggahViewProps {
   peran: Peran;
@@ -16,7 +16,7 @@ interface UnggahViewProps {
   aturanCtx: AturanPemetaanContext;
   onKembaliPantau: () => void;
   onResetOpnameBawaan: () => void;
-  onTerapkanUnggahan: (pratinjau: PratinjauImport) => void;
+  onTerapkanUnggahan: (pratinjau: PratinjauImport, modeImpor: ModeImpor) => void;
   onToast: (msg: string) => void;
 }
 
@@ -40,6 +40,7 @@ export default function UnggahView({
     headerDitemukan: string[];
   } | null>(null);
   const [pratinjauImport, setPratinjauImport] = useState<PratinjauImport | null>(null);
+  const [modeImpor, setModeImpor] = useState<ModeImpor>('GANTI_PENUH');
 
   const jalankanAnalisisMatrix = (matrix: unknown[][], namaFile: string) => {
     const res = analisisMatrixSheet(matrix, namaFile, daftarBerkasLama, aturanCtx);
@@ -154,7 +155,7 @@ export default function UnggahView({
     setPenolakan(null);
   };
 
-  const adalahSpp = peran === 'SPP';
+  const adalahAdmin = peran === 'ADMIN';
 
   return (
     <div id="view-unggah" className="space-y-4">
@@ -171,14 +172,14 @@ export default function UnggahView({
         </span>
       </div>
 
-      {!adalahSpp ? (
+      {!adalahAdmin ? (
         <div
-          id="unggah-non-spp-banner"
+          id="unggah-non-admin-banner"
           className="bg-amber-50 border border-amber-200 rounded-[20px] p-6"
         >
-          <h3 className="text-[16px] font-bold text-amber-950">Akses Terbatas — Mode Baca Saja</h3>
+          <h3 className="text-[16px] font-bold text-amber-950">Akses Khusus Admin</h3>
           <p className="text-[13px] text-amber-800 mt-1">
-            Hanya <strong>Petugas SPP</strong> yang berwenang mengimpor file rekap Excel.
+            Hanya <strong>Admin</strong> yang berwenang mengimpor file rekap Excel.
           </p>
         </div>
       ) : (
@@ -191,8 +192,9 @@ export default function UnggahView({
                 </h2>
                 <p className="text-[13px] text-slate-500 mt-1">
                   Data awal dari <code>Opname Berkas SP 2026.xlsx</code> (2.453 berkas) sudah
-                  dimuat otomatis. Gunakan fitur ini bila ingin mengimpor ulang file Excel baru.
-                  Berkas lama yang tidak ada di file baru tetap dipertahankan dengan tanda khusus.
+                  dimuat otomatis. Anda dapat mengimpor file OPNAME lain dengan mode{' '}
+                  <strong>Ganti Penuh</strong> (seluruh daftar PU, PG, petugas &amp; permohonan
+                  100% mengikuti file baru) atau <strong>Gabung</strong> (mempertahankan berkas lama).
                 </p>
               </div>
               <button
@@ -517,6 +519,68 @@ export default function UnggahView({
                   )}
                 </div>
 
+                {/* Pilihan Mode Impor: Ganti Penuh vs Gabung */}
+                <div
+                  id="pilihan-mode-impor"
+                  className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/80 space-y-2.5"
+                >
+                  <p className="text-xs font-bold text-slate-800">
+                    Pilih Mode Penerapan Data &amp; Daftar Nama
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <label
+                      className={`p-3.5 rounded-xl border-2 cursor-pointer transition-smooth flex items-start gap-3 ${
+                        modeImpor === 'GANTI_PENUH'
+                          ? 'bg-blue-50/70 border-brand-blue'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <input
+                        id="radio-mode-ganti-penuh"
+                        type="radio"
+                        name="mode-impor"
+                        checked={modeImpor === 'GANTI_PENUH'}
+                        onChange={() => setModeImpor('GANTI_PENUH')}
+                        className="mt-0.5 text-brand-blue focus:ring-brand-blue"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900">
+                          {`Ganti Penuh (${pratinjauImport.jumlahValidBaru.toLocaleString('id-ID')} berkas)`}
+                        </p>
+                        <p className="text-[11.5px] text-slate-500 mt-0.5 leading-snug">
+                          100% memakai data &amp; daftar nama (PU, PG, Petugas, Kecamatan,
+                          Permohonan) dari file baru ini. Data lama tetap aman di Riwayat Versi.
+                        </p>
+                      </div>
+                    </label>
+
+                    <label
+                      className={`p-3.5 rounded-xl border-2 cursor-pointer transition-smooth flex items-start gap-3 ${
+                        modeImpor === 'GABUNG'
+                          ? 'bg-blue-50/70 border-brand-blue'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <input
+                        id="radio-mode-gabung"
+                        type="radio"
+                        name="mode-impor"
+                        checked={modeImpor === 'GABUNG'}
+                        onChange={() => setModeImpor('GABUNG')}
+                        className="mt-0.5 text-brand-blue focus:ring-brand-blue"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900">
+                          {`Gabung dengan Data Lama (${pratinjauImport.totalSetelahGabungHilang.toLocaleString('id-ID')} berkas)`}
+                        </p>
+                        <p className="text-[11.5px] text-slate-500 mt-0.5 leading-snug">
+                          {`Mempertahankan ${pratinjauImport.berkasHilangCount.toLocaleString('id-ID')} berkas lama yang tidak tercantum di file baru (dengan penanda khusus).`}
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
                 <div className="pt-3 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
                   <button
                     type="button"
@@ -526,15 +590,19 @@ export default function UnggahView({
                     Batal
                   </button>
                   <button
+                    id="btn-terapkan-impor"
                     type="button"
                     onClick={() => {
                       const info = pratinjauImport;
+                      const modeDipilih = modeImpor;
                       batalPratinjauUnggah();
-                      onTerapkanUnggahan(info);
+                      onTerapkanUnggahan(info, modeDipilih);
                     }}
                     className="px-5 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-xs font-semibold shadow-blue-glow transition-smooth"
                   >
-                    Simpan &amp; Terapkan Rekap Penuh
+                    {modeImpor === 'GANTI_PENUH'
+                      ? `Terapkan Ganti Penuh (${pratinjauImport.jumlahValidBaru.toLocaleString('id-ID')} Berkas)`
+                      : `Terapkan Gabung (${pratinjauImport.totalSetelahGabungHilang.toLocaleString('id-ID')} Berkas)`}
                   </button>
                 </div>
               </div>

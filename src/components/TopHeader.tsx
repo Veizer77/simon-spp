@@ -14,15 +14,20 @@ interface TopHeaderProps {
   anomaliOpen: boolean;
   quickSearchRef: React.RefObject<HTMLInputElement | null>;
   onOpenMobileSidebar: () => void;
+  onPindahHalaman: (halaman: HalamanAktif) => void;
+  onKembaliKeUtama: () => void;
   onQuickSearchChange: (val: string) => void;
   onToggleAnomali: () => void;
   onSelectKondisiAnomali: (kode: string) => void;
   onTambahBerkas: () => void;
+  onBukaLoginAdmin: () => void;
 }
 
 const JUDUL_MAP: Record<HalamanAktif, string> = {
-  pantau: 'Pantau Berkas SPP',
-  kelola: 'Kelola Berkas SPP',
+  beranda: 'Beranda SIMON SPP',
+  pantau: 'Pantau Berkas',
+  rekap: 'Rekap & Tunggakan',
+  kelola: 'Kelola Berkas',
   unggah: 'Impor Rekap Excel',
   riwayat: 'Riwayat Versi',
   atur: 'Atur Status & Nama',
@@ -39,10 +44,13 @@ export default function TopHeader({
   anomaliOpen,
   quickSearchRef,
   onOpenMobileSidebar,
+  onPindahHalaman,
+  onKembaliKeUtama,
   onQuickSearchChange,
   onToggleAnomali,
   onSelectKondisiAnomali,
   onTambahBerkas,
+  onBukaLoginAdmin,
 }: TopHeaderProps) {
   const jmlStr = jumlahBerkas.toLocaleString('id-ID');
   const isBawaan = !versiAktifObj || versiAktifObj.id === 'opname-bawaan';
@@ -77,146 +85,235 @@ export default function TopHeader({
     },
   ];
 
-  const teksPeran = peran === 'LOKET' ? 'Petugas Loket' : 'Petugas PHP';
+  const adalahAdmin = peran === 'ADMIN';
+  const judulHalaman =
+    halamanAktif === 'pantau'
+      ? adalahAdmin
+        ? 'Dashboard Admin'
+        : 'Dashboard User'
+      : JUDUL_MAP[halamanAktif] || 'Pantau Berkas';
+
+  const navUserItems: { id: HalamanAktif; label: string }[] = [
+    { id: 'beranda', label: 'Beranda' },
+    { id: 'pantau', label: 'Pantau Berkas' },
+    { id: 'rekap', label: 'Rekap & Tunggakan' },
+    { id: 'riwayat', label: 'Riwayat' },
+    { id: 'atur', label: 'Status & Nama' },
+    { id: 'kolom', label: 'Kolom' },
+  ];
 
   return (
-    <header className="min-h-[88px] py-3 bg-white px-5 sm:px-7 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 border-b border-slate-100 sticky top-0 z-30">
-      <div className="flex items-center gap-3 min-w-0">
-        <button
-          type="button"
-          onClick={onOpenMobileSidebar}
-          className="lg:hidden w-10 h-10 rounded-xl bg-[#F7F9FC] hover:bg-slate-100 flex items-center justify-center text-slate-700 shrink-0"
-          aria-label="Buka Menu Navigasi"
-        >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <SimonLogoMark variant="light-bg" className="w-7 h-7 lg:hidden shrink-0" />
-          <h1
-            id="top-page-title"
-            className="text-[19px] sm:text-[21px] font-bold tracking-tight text-slate-900 whitespace-nowrap truncate"
-          >
-            {JUDUL_MAP[halamanAktif] || 'Pantau Berkas SPP'}
-          </h1>
-          <span
-            id="data-freshness-badge"
-            title={badgeTitle}
-            className="hidden xl:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200/70 text-[12px] font-semibold text-slate-600 tabular-nums whitespace-nowrap shrink-0"
-          >
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>{badgeLabel}</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2.5 shrink-0">
-        <div className="relative hidden md:flex items-center w-[190px] xl:w-[220px] 2xl:w-[270px] h-11 bg-[#F7F9FC] rounded-xl px-3 border border-transparent focus-within:border-brand-blue/40 focus-within:bg-white focus-within:shadow-sm transition-smooth">
-          <svg
-            className="w-[17px] h-[17px] text-slate-400 mr-2 shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
-          </svg>
-          <input
-            ref={quickSearchRef}
-            id="top-quick-search"
-            type="text"
-            value={kataKunci}
-            onChange={(e) => onQuickSearchChange(e.target.value)}
-            placeholder="Cari no / nama..."
-            className="w-full min-w-0 bg-transparent text-[13px] text-slate-700 placeholder-slate-400 focus:outline-none"
-          />
-          <span className="ml-1.5 px-1.5 py-0.5 bg-white text-slate-600 font-sans font-bold text-[10.5px] rounded-md shadow-xs border border-slate-200/60 whitespace-nowrap shrink-0">
-            Ctrl K
-          </span>
-        </div>
-
-        <div className="relative">
+    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/70">
+      <div
+        className={`${
+          adalahAdmin ? 'px-5 sm:px-7' : 'max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8'
+        } min-h-[76px] py-2.5 flex items-center justify-between gap-3`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={onToggleAnomali}
-            title="Ringkasan Kondisi Data Aktif"
-            aria-label="Pemeriksaan Kondisi Data"
-            className="relative h-11 px-3 rounded-xl bg-[#F7F9FC] hover:bg-slate-100 flex items-center gap-2 text-slate-700 text-xs font-semibold transition-smooth border border-slate-200/60 whitespace-nowrap"
+            onClick={onOpenMobileSidebar}
+            className="lg:hidden w-10 h-10 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 flex items-center justify-center text-slate-700 shrink-0"
+            aria-label="Buka Menu Navigasi"
           >
             <svg
-              className="w-4 h-4 text-amber-500 shrink-0"
+              className="w-5 h-5"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
               strokeWidth="2"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-            <span className="hidden 2xl:inline">Catatan Data</span>
-            <span
-              id="anomali-badge-count"
-              className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10.5px] font-bold tabular-nums"
-            >
-              {totalAnomali.toLocaleString('id-ID')}
-            </span>
           </button>
 
-          {anomaliOpen && (
-            <div
-              id="anomali-popover"
-              className="absolute right-0 top-[54px] w-80 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-50"
+          {!adalahAdmin ? (
+            <button
+              type="button"
+              onClick={onKembaliKeUtama}
+              title="Kembali ke Halaman Utama SIMON SPP"
+              className="flex items-center gap-3 text-left group shrink-0"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <span className="text-xs font-bold text-slate-900">
-                  Ringkasan Kondisi Data Aktif
+              <div className="w-9 h-9 rounded-xl bg-navy-950 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <SimonLogoMark variant="dark-bg" className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <span className="block font-display font-extrabold text-[15px] tracking-[0.12em] text-slate-900 leading-tight">
+                  SIMON SPP
                 </span>
-                <span className="text-[10.5px] text-slate-400">Klik untuk saring</span>
+                <span className="block text-[9.5px] font-bold uppercase tracking-[0.11em] text-[#D99100] mt-0.5">
+                  ATR/BPN Kab. Jombang
+                </span>
               </div>
-              <div id="anomali-popover-list" className="divide-y divide-slate-100 text-xs mt-1">
-                {anomaliItems.map((it) => (
-                  <button
-                    key={it.kode}
-                    type="button"
-                    onClick={() => onSelectKondisiAnomali(it.kode)}
-                    className="w-full py-2.5 text-left hover:bg-slate-50 rounded-lg px-2 transition-smooth"
-                  >
-                    <p className="font-semibold text-slate-800">{it.judul}</p>
-                    <p className="text-slate-400 text-[11px] mt-0.5">{it.sub}</p>
-                  </button>
-                ))}
-              </div>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <SimonLogoMark variant="light-bg" className="w-7 h-7 lg:hidden shrink-0" />
+              <h1
+                id="top-page-title"
+                className="text-[19px] sm:text-[21px] font-bold tracking-tight text-slate-900 whitespace-nowrap truncate"
+              >
+                {judulHalaman}
+              </h1>
+              <span
+                id="data-freshness-badge"
+                title={badgeTitle}
+                className="hidden xl:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200/70 text-[12px] font-semibold text-slate-600 tabular-nums whitespace-nowrap shrink-0"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>{badgeLabel}</span>
+              </span>
             </div>
           )}
         </div>
 
-        <div id="top-role-action-area">
-          {peran === 'SPP' ? (
+        {/* Navigasi horizontal bergaya landing page khusus Dashboard User */}
+        {!adalahAdmin && (
+          <nav
+            id="landing-top-nav"
+            aria-label="Navigasi Portal SIMON SPP"
+            className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-[#F4F7FB] border border-slate-200/70"
+          >
+            {navUserItems.map((item) => {
+              const aktif = halamanAktif === item.id;
+              return (
+                <button
+                  key={item.id}
+                  id={`top-nav-${item.id}`}
+                  type="button"
+                  onClick={() => onPindahHalaman(item.id)}
+                    className={
+                      aktif
+                        ? 'px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap'
+                        : 'px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap'
+                    }
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          {adalahAdmin && (
+            <div className="relative hidden md:flex items-center w-[185px] xl:w-[220px] h-10 bg-[#F4F7FB] rounded-xl px-3 border border-slate-200/70 focus-within:border-brand-blue/50 focus-within:bg-white focus-within:shadow-xs transition-smooth">
+              <svg
+                className="w-[16px] h-[16px] text-slate-400 mr-2 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                ref={quickSearchRef}
+                id="top-quick-search"
+                type="text"
+                value={kataKunci}
+                onChange={(e) => onQuickSearchChange(e.target.value)}
+                placeholder="Cari no / nama..."
+                className="w-full min-w-0 bg-transparent text-[12.5px] text-slate-700 placeholder-slate-400 focus:outline-none"
+              />
+              <span className="ml-1.5 px-1.5 py-0.5 bg-white text-slate-500 font-sans font-bold text-[10px] rounded-md border border-slate-200/70 whitespace-nowrap shrink-0">
+                Ctrl K
+              </span>
+            </div>
+          )}
+
+          <div className="relative">
             <button
               type="button"
-              onClick={onTambahBerkas}
-              className="h-11 px-4 sm:px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[13px] font-semibold shadow-blue-glow flex items-center gap-2 whitespace-nowrap transition-smooth"
+              onClick={onToggleAnomali}
+              title="Ringkasan Kondisi Data Aktif"
+              aria-label="Pemeriksaan Kondisi Data"
+              className="relative h-10 px-3 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 flex items-center gap-2 text-slate-700 text-xs font-semibold transition-smooth border border-slate-200/70 whitespace-nowrap"
             >
-              <span>+ Tambah Berkas</span>
+              <svg
+                className="w-4 h-4 text-amber-500 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                />
+              </svg>
+              <span className="hidden 2xl:inline">Catatan Data</span>
+              <span
+                id="anomali-badge-count"
+                className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10.5px] font-bold tabular-nums"
+              >
+                {totalAnomali.toLocaleString('id-ID')}
+              </span>
             </button>
-          ) : (
-            <span className="h-11 px-4 rounded-xl bg-slate-100 border border-slate-200/80 text-slate-700 text-[12.5px] font-semibold inline-flex items-center gap-2 whitespace-nowrap">
-              <span className="w-2 h-2 rounded-full bg-slate-400" />
-              <span>Mode Baca Saja • {teksPeran}</span>
-            </span>
-          )}
+
+            {anomaliOpen && (
+              <div
+                id="anomali-popover"
+                className="absolute right-0 top-[50px] w-80 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-50"
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <span className="text-xs font-bold text-slate-900">
+                    Ringkasan Kondisi Data Aktif
+                  </span>
+                  <span className="text-[10.5px] text-slate-400">Klik untuk saring</span>
+                </div>
+                <div id="anomali-popover-list" className="divide-y divide-slate-100 text-xs mt-1">
+                  {anomaliItems.map((it) => (
+                    <button
+                      key={it.kode}
+                      type="button"
+                      onClick={() => onSelectKondisiAnomali(it.kode)}
+                      className="w-full py-2.5 text-left hover:bg-slate-50 rounded-lg px-2 transition-smooth"
+                    >
+                      <p className="font-semibold text-slate-800">{it.judul}</p>
+                      <p className="text-slate-400 text-[11px] mt-0.5">{it.sub}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div id="top-role-action-area">
+            {adalahAdmin ? (
+              <button
+                type="button"
+                onClick={onTambahBerkas}
+                className="h-10 px-4 sm:px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[13px] font-semibold shadow-blue-glow flex items-center gap-2 whitespace-nowrap transition-smooth"
+              >
+                <span>+ Tambah Berkas</span>
+              </button>
+            ) : (
+              <button
+                id="btn-top-login-admin"
+                type="button"
+                onClick={onBukaLoginAdmin}
+                className="h-10 px-4 rounded-xl bg-navy-950 hover:bg-slate-800 text-white text-[12.5px] font-semibold flex items-center gap-2 whitespace-nowrap transition-smooth shadow-xs"
+              >
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                  />
+                </svg>
+                <span>Login Admin</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </header>

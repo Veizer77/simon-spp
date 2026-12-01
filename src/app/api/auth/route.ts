@@ -8,31 +8,28 @@ export async function POST(request: Request) {
     const username = String(body.username || '').trim().toLowerCase();
     const pin = String(body.pin || '').trim();
 
-    const roleEntry = (Object.entries(AKUN_PERAN) as [Peran, (typeof AKUN_PERAN)[Peran]][]).find(
-      ([, info]) => info.username === username && info.pin === pin
-    );
-
-    if (!roleEntry) {
+    const adminInfo = AKUN_PERAN.ADMIN;
+    if (username !== adminInfo.username || pin !== adminInfo.pin) {
       return NextResponse.json(
         {
           ok: false,
-          message: 'ID Pengguna atau PIN salah. Periksa kredensial demo di bawah.',
+          message: 'ID Admin atau PIN salah. Periksa kredensial demo di bawah.',
         },
         { status: 401 }
       );
     }
 
-    const [peran, info] = roleEntry;
+    const peran: Peran = 'ADMIN';
     return NextResponse.json({
       ok: true,
       peran,
       user: {
-        username: info.username,
-        nama: info.nama,
-        inisial: info.inisial,
-        label: info.label,
-        warnaDot: info.warnaDot,
-        deskripsi: info.deskripsi,
+        username: adminInfo.username,
+        nama: adminInfo.nama,
+        inisial: adminInfo.inisial,
+        label: adminInfo.label,
+        warnaDot: adminInfo.warnaDot,
+        deskripsi: adminInfo.deskripsi,
       },
     });
   } catch {

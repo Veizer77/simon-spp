@@ -101,35 +101,35 @@ export default function KpiCardsSection({
   return (
     <section
       aria-label="Ringkasan Jumlah Berkas"
-      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6"
+      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
     >
       {cards.map((cfg) => {
         const aktif = kartuKpiAktif === cfg.id;
         const noneAktif = kartuKpiAktif === null;
 
         const cardCls = aktif
-          ? 'group cursor-pointer select-none rounded-[20px] bg-brand-blue p-6 shadow-blue-glow transition-smooth hover:-translate-y-1 relative overflow-hidden'
-          : 'group cursor-pointer select-none rounded-[20px] bg-white p-6 shadow-card transition-smooth hover:-translate-y-1 relative overflow-hidden';
+          ? 'group cursor-pointer select-none rounded-[20px] bg-brand-blue p-4 sm:p-5 shadow-blue-glow transition-smooth hover:-translate-y-0.5 relative overflow-hidden'
+          : 'group cursor-pointer select-none rounded-[20px] bg-white/95 p-4 sm:p-5 shadow-card border border-slate-200/60 hover:border-brand-blue/30 transition-smooth hover:-translate-y-0.5 relative overflow-hidden';
 
         const iconCls = aktif
-          ? 'w-11 h-11 rounded-xl bg-white text-brand-blue flex items-center justify-center mb-4 transition-smooth'
-          : `w-11 h-11 rounded-xl ${noneAktif ? cfg.solidIcon : cfg.pastelIcon} flex items-center justify-center mb-4 transition-smooth`;
+          ? 'w-10 h-10 rounded-xl bg-white text-brand-blue flex items-center justify-center shrink-0 transition-smooth'
+          : `w-10 h-10 rounded-xl ${noneAktif ? cfg.solidIcon : cfg.pastelIcon} flex items-center justify-center shrink-0 transition-smooth`;
 
         const labelCls = aktif
-          ? 'text-[13px] font-medium text-white/85 mb-1 transition-smooth'
-          : 'text-[13px] font-medium text-slate-400 mb-1 transition-smooth';
+          ? 'text-[12.5px] font-semibold text-white/85 transition-smooth truncate'
+          : 'text-[12.5px] font-semibold text-slate-500 transition-smooth truncate';
 
         const valCls = aktif
-          ? 'text-[34px] leading-tight font-extrabold text-white tracking-tight tabular-nums transition-smooth'
-          : 'text-[34px] leading-tight font-extrabold text-slate-900 tracking-tight tabular-nums transition-smooth';
+          ? 'text-[28px] leading-none font-extrabold text-white tracking-tight tabular-nums transition-smooth'
+          : 'text-[28px] leading-none font-extrabold text-slate-900 tracking-tight tabular-nums transition-smooth';
 
         const subCls = aktif
-          ? 'text-[12.5px] font-semibold text-white/95 tabular-nums transition-smooth'
-          : `text-[12.5px] font-semibold ${cfg.subNormal} tabular-nums transition-smooth`;
+          ? 'text-[12px] font-semibold text-white/90 tabular-nums transition-smooth'
+          : `text-[12px] font-semibold ${cfg.subNormal} tabular-nums transition-smooth`;
 
         const pillCls = aktif
-          ? 'opacity-100 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 text-white transition-smooth'
-          : 'opacity-0 group-hover:opacity-100 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 transition-smooth';
+          ? 'opacity-100 absolute top-3 right-3.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white transition-smooth'
+          : 'opacity-0 group-hover:opacity-100 absolute top-3 right-3.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 transition-smooth';
 
         return (
           <div
@@ -146,24 +146,26 @@ export default function KpiCardsSection({
             }}
             className={cardCls}
           >
-            <div className="flex items-start justify-between">
+            <span id={`kpi-pill-${cfg.id}`} className={pillCls}>
+              {aktif ? 'Aktif' : 'Detail →'}
+            </span>
+            <div className="flex items-center gap-3.5">
               <div id={`kpi-icon-${cfg.id}`} className={iconCls}>
                 {cfg.icon}
               </div>
-              <span id={`kpi-pill-${cfg.id}`} className={pillCls}>
-                {aktif ? 'Aktif • Lihat daftar' : 'Lihat daftar'}
-              </span>
-            </div>
-            <p id={`kpi-label-${cfg.id}`} className={labelCls}>
-              {cfg.label}
-            </p>
-            <div className="flex items-baseline gap-2.5">
-              <h2 id={`kpi-val-${cfg.id}`} className={valCls}>
-                {cfg.nilai}
-              </h2>
-              <span id={`kpi-sub-${cfg.id}`} className={subCls}>
-                {cfg.sub}
-              </span>
+              <div className="min-w-0 flex-1">
+                <p id={`kpi-label-${cfg.id}`} className={labelCls}>
+                  {cfg.label}
+                </p>
+                <div className="flex items-baseline gap-2 mt-1.5">
+                  <h2 id={`kpi-val-${cfg.id}`} className={valCls}>
+                    {cfg.nilai}
+                  </h2>
+                  <span id={`kpi-sub-${cfg.id}`} className={subCls}>
+                    {cfg.sub}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         );
