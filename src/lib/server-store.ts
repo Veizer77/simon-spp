@@ -14,6 +14,7 @@ import type {
   PersistedAppState,
   RiwayatUnggahanItem,
   SimonConfig,
+  StatistikData,
 } from '@/types/simon';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -28,26 +29,56 @@ interface SimonKvNamespace {
   put(key: string, value: string): Promise<void>;
 }
 
+let cfKvChecked = false;
+let cfKvCache: SimonKvNamespace | null = null;
+
 async function getCloudflareKv(): Promise<SimonKvNamespace | null> {
+  if (cfKvChecked) return cfKvCache;
+  cfKvChecked = true;
   try {
     const modName = 'cloudflare:workers';
     const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
       env?: { SIMON_STATE_KV?: SimonKvNamespace };
     };
-    return cfMod.env?.SIMON_STATE_KV ?? null;
+    cfKvCache = cfMod.env?.SIMON_STATE_KV ?? null;
   } catch {
-    return null;
+    cfKvCache = null;
   }
+  return cfKvCache;
 }
 
 export interface LoadedServerState extends PersistedAppState {
   source: 'postgresql' | 'cloudflare-kv' | 'local-file' | 'default';
+  snapshotsLoaded?: boolean;
 }
 
-// ponytail: cache in-memory per instance; di-invalidate setiap saveServerState()
+// ponytail: cache in-memory per instance; diperbarui setiap saveServerState()
 const globalForCache = globalThis as unknown as {
   __simonServerStateCache?: LoadedServerState;
 };
+
+const statsWeakCache = new WeakMap<BerkasRecord[], StatistikData>();
+const ringkasWeakCache = new WeakMap<BerkasRecord[], BerkasRecord[]>();
+
+export function ringkasDaftarBerkasUntukList(list: BerkasRecord[]): BerkasRecord[] {
+  const cached = ringkasWeakCache.get(list);
+  if (cached) return cached;
+  const ringkas = list.map((b) => (b.tahapan && b.tahapan.length > 0 ? { ...b, tahapan: [] } : b));
+  ringkasWeakCache.set(list, ringkas);
+  return ringkas;
+}
+
+export function getCachedStats(state: PersistedAppState): StatistikData {
+  const cached = statsWeakCache.get(state.daftarBerkas);
+  if (cached) return cached;
+  const computed = hitungStatistikData(state.daftarBerkas);
+  statsWeakCache.set(state.daftarBerkas, computed);
+  return computed;
+}
+
+export function getCachedRingkasBerkas(state: LoadedServerState): BerkasRecord[] {
+  return ringkasDaftarBerkasUntukList(state.daftarBerkas);
+}
 
 export function invalidateServerStateCache(): void {
   globalForCache.__simonServerStateCache = undefined;
@@ -74,18 +105,63 @@ function normalizeConfig(rawCfg?: Partial<SimonConfig>): SimonConfig {
   return config;
 }
 
-export async function loadServerState(): Promise<LoadedServerState> {
-  if (globalForCache.__simonServerStateCache) {
-    return globalForCache.__simonServerStateCache;
+function sortRiwayatUnggahan(items: RiwayatUnggahanItem[]): RiwayatUnggahanItem[] {
+  return items.sort((a, b) => {
+    const ta = a.id.startsWith('v-') ? Number(a.id.slice(2)) || 0 : 0;
+    const tb = b.id.startsWith('v-') ? Number(b.id.slice(2)) || 0 : 0;
+    return tb - ta;
+  });
+}
+
+export async function loadServerState(options?: {
+  includeSnapshots?: boolean;
+}): Promise<LoadedServerState> {
+  const includeSnapshots = options?.includeSnapshots !== false;
+  const existingCache = globalForCache.__simonServerStateCache;
+  if (existingCache && (!includeSnapshots || existingCache.snapshotsLoaded !== false)) {
+    return existingCache;
   }
 
   try {
     const db = getDb();
     if (db) {
+      if (existingCache && existingCache.source === 'postgresql' && includeSnapshots) {
+        const snapRows = await db.select().from(riwayatSnapshots);
+        const riwayatUnggahan = sortRiwayatUnggahan(
+          snapRows.map((s) => ({
+            id: s.id,
+            waktu: s.waktu,
+            namaFile: s.namaFile,
+            pengunggah: s.pengunggah,
+            jumlahValid: s.jumlahValid,
+            daftarBerkasSnapshot: Array.isArray(s.daftarBerkasSnapshot)
+              ? (s.daftarBerkasSnapshot as BerkasRecord[])
+              : [],
+          }))
+        );
+        const upgraded: LoadedServerState = {
+          ...existingCache,
+          riwayatUnggahan,
+          snapshotsLoaded: true,
+        };
+        globalForCache.__simonServerStateCache = upgraded;
+        return upgraded;
+      }
+
       const [cfgRows, berkasRows, snapRows] = await Promise.all([
         db.select().from(pengaturanAplikasi),
         db.select().from(berkas),
-        db.select().from(riwayatSnapshots),
+        includeSnapshots
+          ? db.select().from(riwayatSnapshots)
+          : db
+              .select({
+                id: riwayatSnapshots.id,
+                waktu: riwayatSnapshots.waktu,
+                namaFile: riwayatSnapshots.namaFile,
+                pengunggah: riwayatSnapshots.pengunggah,
+                jumlahValid: riwayatSnapshots.jumlahValid,
+              })
+              .from(riwayatSnapshots),
       ]);
 
       if (berkasRows.length > 0) {
@@ -133,27 +209,25 @@ export async function loadServerState(): Promise<LoadedServerState> {
           tahapan: Array.isArray(row.tahapan) ? (row.tahapan as BerkasRecord['tahapan']) : [],
         }));
         const daftarBerkas = evaluasiSemuaBerkas(rawBerkas, ctx);
-        const riwayatUnggahan: RiwayatUnggahanItem[] = snapRows
-          .map((s) => ({
+        const riwayatUnggahan: RiwayatUnggahanItem[] = sortRiwayatUnggahan(
+          snapRows.map((s) => ({
             id: s.id,
             waktu: s.waktu,
             namaFile: s.namaFile,
             pengunggah: s.pengunggah,
             jumlahValid: s.jumlahValid,
-            daftarBerkasSnapshot: Array.isArray(s.daftarBerkasSnapshot)
-              ? (s.daftarBerkasSnapshot as BerkasRecord[])
-              : [],
+            daftarBerkasSnapshot:
+              'daftarBerkasSnapshot' in s && Array.isArray(s.daftarBerkasSnapshot)
+                ? (s.daftarBerkasSnapshot as BerkasRecord[])
+                : [],
           }))
-          .sort((a, b) => {
-            const ta = a.id.startsWith('v-') ? Number(a.id.slice(2)) || 0 : 0;
-            const tb = b.id.startsWith('v-') ? Number(b.id.slice(2)) || 0 : 0;
-            return tb - ta;
-          });
+        );
         const result: LoadedServerState = {
           config,
           daftarBerkas,
           riwayatUnggahan,
           source: 'postgresql',
+          snapshotsLoaded: includeSnapshots,
         };
         globalForCache.__simonServerStateCache = result;
         return result;
@@ -190,6 +264,7 @@ export async function loadServerState(): Promise<LoadedServerState> {
             daftarBerkas,
             riwayatUnggahan,
             source: 'cloudflare-kv',
+            snapshotsLoaded: true,
           };
           globalForCache.__simonServerStateCache = result;
           return result;
@@ -219,6 +294,7 @@ export async function loadServerState(): Promise<LoadedServerState> {
         daftarBerkas,
         riwayatUnggahan,
         source: 'local-file',
+        snapshotsLoaded: true,
       };
       globalForCache.__simonServerStateCache = result;
       return result;
@@ -228,14 +304,16 @@ export async function loadServerState(): Promise<LoadedServerState> {
   }
 
   const def = buatDefaultState();
-  const result: LoadedServerState = { ...def, source: 'default' };
+  const result: LoadedServerState = { ...def, source: 'default', snapshotsLoaded: true };
   globalForCache.__simonServerStateCache = result;
   return result;
 }
 
 export async function saveServerState(
-  state: PersistedAppState
+  state: PersistedAppState,
+  options?: { skipSnapshots?: boolean }
 ): Promise<'postgresql' | 'cloudflare-kv' | 'local-file'> {
+  const prevCache = globalForCache.__simonServerStateCache;
   invalidateServerStateCache();
   const db = getDb();
   if (db) {
@@ -299,7 +377,7 @@ export async function saveServerState(
       if (chunk.length > 0) ops.push(db.insert(berkas).values(chunk));
     }
 
-    if (Array.isArray(state.riwayatUnggahan)) {
+    if (!options?.skipSnapshots && Array.isArray(state.riwayatUnggahan)) {
       ops.push(db.delete(riwayatSnapshots));
       for (const s of state.riwayatUnggahan) {
         ops.push(
@@ -319,6 +397,11 @@ export async function saveServerState(
       await db.batch(ops as [typeof ops[0], ...typeof ops]);
     }
 
+    globalForCache.__simonServerStateCache = {
+      ...state,
+      source: 'postgresql',
+      snapshotsLoaded: options?.skipSnapshots ? Boolean(prevCache?.snapshotsLoaded) : true,
+    };
     return 'postgresql';
   }
 
@@ -332,6 +415,11 @@ export async function saveServerState(
       writes.push(kv.put(KV_KEY_RIWAYAT, JSON.stringify(state.riwayatUnggahan)));
     }
     await Promise.all(writes);
+    globalForCache.__simonServerStateCache = {
+      ...state,
+      source: 'cloudflare-kv',
+      snapshotsLoaded: true,
+    };
     return 'cloudflare-kv';
   }
 
@@ -339,6 +427,11 @@ export async function saveServerState(
   const tmpFile = `${STATE_FILE}.tmp`;
   await fs.writeFile(tmpFile, JSON.stringify(state), 'utf8');
   await fs.rename(tmpFile, STATE_FILE);
+  globalForCache.__simonServerStateCache = {
+    ...state,
+    source: 'local-file',
+    snapshotsLoaded: true,
+  };
   return 'local-file';
 }
 
@@ -399,7 +492,7 @@ export function getVersiAktifMeta(
 export function buildShellMeta(state: PersistedAppState) {
   return {
     jumlahBerkas: state.daftarBerkas.length,
-    stats: hitungStatistikData(state.daftarBerkas),
+    stats: getCachedStats(state),
     versiAktifObj: getVersiAktifMeta(
       state.riwayatUnggahan,
       state.config.versiUnggahanAktif

@@ -21,7 +21,7 @@ interface LandingPageViewProps {
   peran: Peran;
   daftarBerkas: BerkasRecord[];
   stats: StatistikData;
-  versiAktifObj?: RiwayatUnggahanItem;
+  versiAktifObj?: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'>;
   kataKunci: string;
   heroSearchRef: React.RefObject<HTMLInputElement | null>;
   onKataKunciChange: (val: string) => void;

@@ -10,7 +10,7 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const state = await loadServerState();
+  const state = await loadServerState({ includeSnapshots: false });
   const found = state.daftarBerkas.find((b) => b.id === id);
   if (!found) {
     return NextResponse.json(

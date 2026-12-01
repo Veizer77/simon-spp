@@ -5,10 +5,18 @@ import { useSearchParams } from 'next/navigation';
 import { useAppShell } from '@/components/AppShell';
 import BerkasDetailDrawer from '@/components/BerkasDetailDrawer';
 import ChartsSection from '@/components/ChartsSection';
+import DataLoadErrorCard from '@/components/DataLoadErrorCard';
 import KpiCardsSection from '@/components/KpiCardsSection';
 import KpiListModal from '@/components/KpiListModal';
 import PantauTableSection from '@/components/PantauTableSection';
 import { BULAN_PANJANG, DEFAULT_PEMETAAN_STATUS, STATUS_STANDAR_LIST } from '@/data/constants';
+import {
+  ClientFetchError,
+  fetchBerkasPayload,
+  getCachedBerkasPayload,
+  isCacheStale,
+  type ClientCacheScope,
+} from '@/lib/client-data-cache';
 import {
   adalahAntreKasi,
   adalahAntreKorsub,
@@ -46,14 +54,24 @@ const EMPTY_STATS: StatistikData = {
 function PantauContent({ apiBase }: { apiBase: string }) {
   const searchParams = useSearchParams();
   const { peran, showToast, setShellMeta, navigateTo } = useAppShell();
+  const cacheScope: ClientCacheScope = apiBase.startsWith('/api/admin') ? 'admin' : 'public';
 
-  const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>([]);
-  const [stats, setStats] = useState<StatistikData>(EMPTY_STATS);
-  const [bolehLihatKet, setBolehLihatKet] = useState(true);
-  const [tabelPemetaanStatus, setTabelPemetaanStatus] = useState<PemetaanStatus[]>(
-    DEFAULT_PEMETAAN_STATUS
+  const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>(
+    () => getCachedBerkasPayload(cacheScope)?.daftarBerkas ?? []
   );
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<StatistikData>(
+    () => getCachedBerkasPayload(cacheScope)?.stats ?? EMPTY_STATS
+  );
+  const [bolehLihatKet, setBolehLihatKet] = useState(
+    () => getCachedBerkasPayload(cacheScope)?.bolehLihatKet ?? true
+  );
+  const [tabelPemetaanStatus, setTabelPemetaanStatus] = useState<PemetaanStatus[]>(
+    () => getCachedBerkasPayload(cacheScope)?.tabelPemetaanStatus ?? DEFAULT_PEMETAAN_STATUS
+  );
+  const [loading, setLoading] = useState(() => !getCachedBerkasPayload(cacheScope));
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const [modeKolomPantau, setModeKolomPantau] = useState<ModeKolom>('ringkas');
   const [kartuKpiAktif, setKartuKpiAktif] = useState<string | null>(null);
@@ -149,29 +167,57 @@ function PantauContent({ apiBase }: { apiBase: string }) {
 
   useEffect(() => {
     let active = true;
+    const cached = getCachedBerkasPayload(cacheScope);
+    if (cached) {
+      setDaftarBerkas(cached.daftarBerkas);
+      setStats(cached.stats);
+      setBolehLihatKet(cached.bolehLihatKet);
+      setTabelPemetaanStatus(cached.tabelPemetaanStatus);
+      setShellMeta({
+        jumlahBerkas: cached.daftarBerkas.length,
+        stats: cached.stats,
+        versiAktifObj: cached.versiAktifObj,
+      });
+      setLoading(false);
+      setErrorMsg(null);
+      setErrorStatus(undefined);
+      if (reloadTick === 0 && !isCacheStale(cached)) {
+        return () => {
+          active = false;
+        };
+      }
+    } else {
+      setLoading(true);
+    }
+
     (async () => {
       try {
-        const res = await fetch(apiBase, { cache: 'no-store' });
-        if (!res.ok || !active) return;
-        const data = (await res.json()) as {
-          daftarBerkas: BerkasRecord[];
-          stats: StatistikData;
-          bolehLihatKet?: boolean;
-          tabelPemetaanStatus?: PemetaanStatus[];
-          versiAktifObj?: RiwayatUnggahanItem;
-        };
-        if (!active) return;
-        setDaftarBerkas(data.daftarBerkas || []);
-        setStats(data.stats || EMPTY_STATS);
-        setBolehLihatKet(data.bolehLihatKet !== false);
-        if (Array.isArray(data.tabelPemetaanStatus)) {
-          setTabelPemetaanStatus(data.tabelPemetaanStatus);
-        }
-        setShellMeta({
-          jumlahBerkas: (data.daftarBerkas || []).length,
-          stats: data.stats || EMPTY_STATS,
-          versiAktifObj: data.versiAktifObj,
+        const payload = await fetchBerkasPayload(cacheScope, apiBase, {
+          force: reloadTick > 0,
         });
+        if (!active) return;
+        setDaftarBerkas(payload.daftarBerkas);
+        setStats(payload.stats);
+        setBolehLihatKet(payload.bolehLihatKet);
+        setTabelPemetaanStatus(payload.tabelPemetaanStatus);
+        setShellMeta({
+          jumlahBerkas: payload.daftarBerkas.length,
+          stats: payload.stats,
+          versiAktifObj: payload.versiAktifObj,
+        });
+        setErrorMsg(null);
+        setErrorStatus(undefined);
+      } catch (err) {
+        if (!active) return;
+        const message =
+          err instanceof Error ? err.message : 'Gagal memuat data Pantau Berkas.';
+        const status = err instanceof ClientFetchError ? err.status : undefined;
+        if (!getCachedBerkasPayload(cacheScope)) {
+          setErrorMsg(message);
+          setErrorStatus(status);
+        } else {
+          showToast(message);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -179,7 +225,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     return () => {
       active = false;
     };
-  }, [apiBase, setShellMeta]);
+  }, [apiBase, cacheScope, reloadTick, setShellMeta, showToast]);
 
   const tutupRincianBerkas = useCallback(() => {
     activeDrawerIdRef.current = null;
@@ -354,27 +400,24 @@ function PantauContent({ apiBase }: { apiBase: string }) {
 
         const cocokStatus = statusFilter === 'ALL' || b.statusStandar === statusFilter;
         const cocokKec = kecamatan === 'ALL' || b.kecamatan === kecamatan;
-        const desaNorm = normalisasiNamaTeks(b.desa || '');
-        const cocokDesa = desaFilter === 'ALL' || desaNorm === desaFilter;
+        const cocokDesa =
+          desaFilter === 'ALL' || normalisasiNamaTeks(b.desa || '') === desaFilter;
         const cocokPerm = permohonan === 'ALL' || b.permohonan === permohonan;
         const cocokPet = petugas === 'ALL' || b.petugas === petugas;
 
-        const puNorm = normalisasiNamaTeks(b.namaPU || '');
-        const adalahBerkasUkur = Boolean(b.noBerkasUkur || !b.nonUkur);
-        const cocokPU =
-          namaPUFilter === 'ALL'
-            ? true
-            : namaPUFilter === 'TANPA_PU'
-            ? !puNorm
-            : adalahBerkasUkur && puNorm === namaPUFilter;
+        let cocokPU = true;
+        if (namaPUFilter !== 'ALL') {
+          const puNorm = normalisasiNamaTeks(b.namaPU || '');
+          const adalahBerkasUkur = Boolean(b.noBerkasUkur || !b.nonUkur);
+          cocokPU =
+            namaPUFilter === 'TANPA_PU' ? !puNorm : adalahBerkasUkur && puNorm === namaPUFilter;
+        }
 
-        const pgNorm = normalisasiNamaTeks(b.namaPG || '');
-        const cocokPG =
-          namaPGFilter === 'ALL'
-            ? true
-            : namaPGFilter === 'TANPA_PG'
-            ? !pgNorm
-            : pgNorm === namaPGFilter;
+        let cocokPG = true;
+        if (namaPGFilter !== 'ALL') {
+          const pgNorm = normalisasiNamaTeks(b.namaPG || '');
+          cocokPG = namaPGFilter === 'TANPA_PG' ? !pgNorm : pgNorm === namaPGFilter;
+        }
 
         const cocokPeriode = cocokRentangBulan(
           b.tanggalPosisiISO,
@@ -388,12 +431,12 @@ function PantauContent({ apiBase }: { apiBase: string }) {
             b.tanggalPosisiISO.slice(0, 7) === bulanPosisiFilter);
 
         let cocokKhusus = true;
-        const hari = hitungLamaHari(b.tanggalPosisiISO);
         if (kondisiKhusus === 'SELESAI_LOKET_PHP') {
           cocokKhusus = b.statusStandar === 'LOKET' || b.statusStandar === 'PHP';
         } else if (kondisiKhusus === 'BELUM_SELESAI_NON_LOKET_PHP') {
           cocokKhusus = b.statusStandar !== 'LOKET' && b.statusStandar !== 'PHP';
         } else if (kondisiKhusus === 'LEBIH_14_HARI') {
+          const hari = hitungLamaHari(b.tanggalPosisiISO);
           cocokKhusus = hari !== null && hari > 14 && !adalahStatusTuntas(b.statusStandar);
         } else if (kondisiKhusus === 'BELUM_SETOR_PU') {
           cocokKhusus = adalahBelumSetorPU(b);
@@ -448,7 +491,10 @@ function PantauContent({ apiBase }: { apiBase: string }) {
   );
 
   const dataTersaringTanpaBulan = useMemo(() => filterDataPantau(true), [filterDataPantau]);
-  const dataTersaringPenuh = useMemo(() => filterDataPantau(false), [filterDataPantau]);
+  const dataTersaringPenuh = useMemo(
+    () => (bulanPosisiFilter ? filterDataPantau(false) : dataTersaringTanpaBulan),
+    [bulanPosisiFilter, dataTersaringTanpaBulan, filterDataPantau]
+  );
   const dataTersaringTerurut = useMemo(
     () => urutkanDaftarBerkas(dataTersaringPenuh, modeUrutPantau),
     [dataTersaringPenuh, modeUrutPantau]
@@ -504,6 +550,21 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     );
   }
 
+  if (errorMsg && daftarBerkas.length === 0) {
+    return (
+      <DataLoadErrorCard
+        title="Gagal memuat data Pantau Berkas"
+        message={errorMsg}
+        status={errorStatus}
+        onRetry={() => {
+          setErrorMsg(null);
+          setLoading(true);
+          setReloadTick((n) => n + 1);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <div id="view-pantau" className="space-y-5">
@@ -550,15 +611,19 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           jumlahTanpaPG={jumlahTanpaPG}
           onUbahModeKolom={setModeKolomPantau}
           onHapusSemuaPilihan={() => handleHapusSemuaPilihan(false)}
-          onEksporExcel={() => {
+          onEksporExcel={async () => {
             if (dataTersaringTerurut.length === 0) {
               showToast('Tidak ada data berkas untuk diekspor');
               return;
             }
-            const count = eksporKeExcelOpname(dataTersaringTerurut, bolehLihatKet);
-            showToast(
-              `Berhasil mengekspor ${count.toLocaleString('id-ID')} berkas ke format Excel OPNAME (.xlsx).`
-            );
+            try {
+              const count = await eksporKeExcelOpname(dataTersaringTerurut, bolehLihatKet);
+              showToast(
+                `Berhasil mengekspor ${count.toLocaleString('id-ID')} berkas ke format Excel OPNAME (.xlsx).`
+              );
+            } catch {
+              showToast('Gagal mengekspor data ke file Excel.');
+            }
           }}
           onKataKunciChange={(val) => {
             setKataKunci(val);

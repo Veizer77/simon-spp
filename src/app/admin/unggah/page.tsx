@@ -3,62 +3,101 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppShell, type ShellMeta } from '@/components/AppShell';
+import DataLoadErrorCard from '@/components/DataLoadErrorCard';
 import UnggahView from '@/components/UnggahView';
 import {
   DEFAULT_NAMA_PETUGAS,
   DEFAULT_PEMETAAN_STATUS,
-  DEFAULT_PETUGAS_DIKENAL,
 } from '@/data/constants';
+import {
+  ClientFetchError,
+  fetchBerkasPayload,
+  getCachedBerkasPayload,
+  invalidateClientDataCache,
+  isCacheStale,
+} from '@/lib/client-data-cache';
 import type {
   AliasPetugas,
   BerkasRecord,
   ModeImpor,
   PemetaanStatus,
   PratinjauImport,
-  RiwayatUnggahanItem,
-  StatistikData,
 } from '@/types/simon';
 
 export default function AdminUnggahPage() {
   const router = useRouter();
   const { peran, showToast, setShellMeta } = useAppShell();
-  const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>([]);
+  const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>(
+    () => getCachedBerkasPayload('admin')?.daftarBerkas ?? []
+  );
   const [tabelPemetaanStatus, setTabelPemetaanStatus] = useState<PemetaanStatus[]>(
-    DEFAULT_PEMETAAN_STATUS
+    () => getCachedBerkasPayload('admin')?.tabelPemetaanStatus ?? DEFAULT_PEMETAAN_STATUS
   );
   const [tabelNamaPetugas, setTabelNamaPetugas] = useState<AliasPetugas[]>(
-    DEFAULT_NAMA_PETUGAS
+    () => getCachedBerkasPayload('admin')?.tabelNamaPetugas ?? DEFAULT_NAMA_PETUGAS
   );
   const [petugasDikenal, setPetugasDikenal] = useState<string[]>(
-    DEFAULT_PETUGAS_DIKENAL
+    () => getCachedBerkasPayload('admin')?.petugasDikenal ?? []
   );
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !getCachedBerkasPayload('admin'));
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let active = true;
+    const cachedAny = getCachedBerkasPayload('admin');
+    const cachedFull = getCachedBerkasPayload('admin', true);
+    if (cachedAny) {
+      setDaftarBerkas(cachedAny.daftarBerkas);
+      setTabelPemetaanStatus(cachedAny.tabelPemetaanStatus);
+      if (cachedAny.tabelNamaPetugas) setTabelNamaPetugas(cachedAny.tabelNamaPetugas);
+      if (cachedAny.petugasDikenal) setPetugasDikenal(cachedAny.petugasDikenal);
+      setShellMeta({
+        jumlahBerkas: cachedAny.daftarBerkas.length,
+        stats: cachedAny.stats,
+        versiAktifObj: cachedAny.versiAktifObj,
+      });
+      setLoading(false);
+      setErrorMsg(null);
+      setErrorStatus(undefined);
+      if (reloadTick === 0 && cachedFull && !isCacheStale(cachedFull)) {
+        return () => {
+          active = false;
+        };
+      }
+    } else {
+      setLoading(true);
+    }
+
     (async () => {
       try {
-        const res = await fetch('/api/admin/berkas', { cache: 'no-store' });
-        if (!res.ok || !active) return;
-        const data = (await res.json()) as {
-          daftarBerkas: BerkasRecord[];
-          tabelPemetaanStatus: PemetaanStatus[];
-          tabelNamaPetugas: AliasPetugas[];
-          petugasDikenal: string[];
-          stats?: StatistikData;
-          versiAktifObj?: RiwayatUnggahanItem;
-        };
+        const payload = await fetchBerkasPayload('admin', '/api/admin/berkas', {
+          force: reloadTick > 0 || !cachedFull,
+          requireAdminConfig: true,
+        });
         if (!active) return;
-        setDaftarBerkas(data.daftarBerkas || []);
-        if (data.tabelPemetaanStatus) setTabelPemetaanStatus(data.tabelPemetaanStatus);
-        if (data.tabelNamaPetugas) setTabelNamaPetugas(data.tabelNamaPetugas);
-        if (data.petugasDikenal) setPetugasDikenal(data.petugasDikenal);
-        if (data.stats) {
-          setShellMeta({
-            jumlahBerkas: (data.daftarBerkas || []).length,
-            stats: data.stats,
-            versiAktifObj: data.versiAktifObj,
-          });
+        setDaftarBerkas(payload.daftarBerkas);
+        setTabelPemetaanStatus(payload.tabelPemetaanStatus);
+        if (payload.tabelNamaPetugas) setTabelNamaPetugas(payload.tabelNamaPetugas);
+        if (payload.petugasDikenal) setPetugasDikenal(payload.petugasDikenal);
+        setShellMeta({
+          jumlahBerkas: payload.daftarBerkas.length,
+          stats: payload.stats,
+          versiAktifObj: payload.versiAktifObj,
+        });
+        setErrorMsg(null);
+        setErrorStatus(undefined);
+      } catch (err) {
+        if (!active) return;
+        const message =
+          err instanceof Error ? err.message : 'Gagal memuat data Impor Excel.';
+        const status = err instanceof ClientFetchError ? err.status : undefined;
+        if (!getCachedBerkasPayload('admin')) {
+          setErrorMsg(message);
+          setErrorStatus(status);
+        } else {
+          showToast(message);
         }
       } finally {
         if (active) setLoading(false);
@@ -67,7 +106,7 @@ export default function AdminUnggahPage() {
     return () => {
       active = false;
     };
-  }, [setShellMeta]);
+  }, [reloadTick, setShellMeta, showToast]);
 
   const aturanCtx = useMemo(
     () => ({
@@ -90,6 +129,7 @@ export default function AdminUnggahPage() {
       showToast(data.message || 'Gagal mereset data bawaan.');
       return;
     }
+    invalidateClientDataCache();
     if (data.shellMeta) setShellMeta(data.shellMeta);
     showToast(
       `Data berhasil direset ke ${Number(data.jumlah || 0).toLocaleString(
@@ -124,6 +164,7 @@ export default function AdminUnggahPage() {
       showToast(data.message || 'Gagal menerapkan unggahan.');
       return;
     }
+    invalidateClientDataCache();
     if (data.shellMeta) setShellMeta(data.shellMeta);
     showToast(
       `Data dari "${info.namaFile}" (${Number(data.jumlah || 0).toLocaleString(
@@ -138,6 +179,21 @@ export default function AdminUnggahPage() {
       <div className="bg-white rounded-[20px] p-8 shadow-card text-sm text-slate-500">
         Memuat halaman Impor Excel...
       </div>
+    );
+  }
+
+  if (errorMsg && daftarBerkas.length === 0) {
+    return (
+      <DataLoadErrorCard
+        title="Gagal memuat halaman Impor Excel"
+        message={errorMsg}
+        status={errorStatus}
+        onRetry={() => {
+          setErrorMsg(null);
+          setLoading(true);
+          setReloadTick((n) => n + 1);
+        }}
+      />
     );
   }
 

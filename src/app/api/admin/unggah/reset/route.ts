@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server';
 import {
   DEFAULT_NAMA_PETUGAS,
   DEFAULT_PEMETAAN_STATUS,
-  DEFAULT_PETUGAS_DIKENAL,
 } from '@/data/constants';
+import { DEFAULT_PETUGAS_DIKENAL } from '@/data/opname-seed';
 import { requireAdmin } from '@/lib/auth';
-import { hidrasiDataOpname } from '@/lib/berkas-engine';
+import { hidrasiDataOpname } from '@/lib/opname-seed-loader';
 import { buildShellMeta, loadServerState, saveServerState } from '@/lib/server-store';
 import type { RiwayatUnggahanItem } from '@/types/simon';
 

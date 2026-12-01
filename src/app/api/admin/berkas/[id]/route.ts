@@ -22,7 +22,7 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const payload = (await request.json()) as Record<string, unknown>;
-    const state = await loadServerState();
+    const state = await loadServerState({ includeSnapshots: false });
     const idx = state.daftarBerkas.findIndex((b) => b.id === id);
     if (idx === -1) {
       return NextResponse.json(
@@ -100,11 +100,14 @@ export async function PATCH(
     }
 
     const nextList = state.daftarBerkas.map((b, i) => (i === idx ? updated : b));
-    await saveServerState({
-      config: { ...state.config, petugasDikenal: nextPetugasDikenal },
-      daftarBerkas: nextList,
-      riwayatUnggahan: state.riwayatUnggahan,
-    });
+    await saveServerState(
+      {
+        config: { ...state.config, petugasDikenal: nextPetugasDikenal },
+        daftarBerkas: nextList,
+        riwayatUnggahan: state.riwayatUnggahan,
+      },
+      { skipSnapshots: true }
+    );
 
     await logBerkasAudit({
       berkasId: updated.id,

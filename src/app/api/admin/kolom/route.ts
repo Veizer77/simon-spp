@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return auth.response;
 
-  const state = await loadServerState();
+  const state = await loadServerState({ includeSnapshots: false });
   return NextResponse.json(
     {
       izinKeterangan: state.config.izinKeterangan,
@@ -29,20 +29,23 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const state = await loadServerState();
+    const state = await loadServerState({ includeSnapshots: false });
     const nextIzin = {
       ADMIN: true,
       USER: body.userVisible,
     };
 
-    await saveServerState({
-      config: {
-        ...state.config,
-        izinKeterangan: nextIzin,
+    await saveServerState(
+      {
+        config: {
+          ...state.config,
+          izinKeterangan: nextIzin,
+        },
+        daftarBerkas: state.daftarBerkas,
+        riwayatUnggahan: state.riwayatUnggahan,
       },
-      daftarBerkas: state.daftarBerkas,
-      riwayatUnggahan: state.riwayatUnggahan,
-    });
+      { skipSnapshots: true }
+    );
 
     return NextResponse.json({
       ok: true,

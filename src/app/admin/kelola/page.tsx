@@ -4,18 +4,21 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAppShell, type ShellMeta } from '@/components/AppShell';
 import BerkasFormModal from '@/components/BerkasFormModal';
+import DataLoadErrorCard from '@/components/DataLoadErrorCard';
 import KelolaView from '@/components/KelolaView';
 import SimonDatePicker, { type DatePickerState } from '@/components/SimonDatePicker';
 import {
   DEFAULT_NAMA_PETUGAS,
   DEFAULT_PEMETAAN_STATUS,
-  DEFAULT_PETUGAS_DIKENAL,
-  MASTER_KECAMATAN,
-  MASTER_NAMA_PG,
-  MASTER_NAMA_PU,
-  MASTER_PERMOHONAN,
-  MASTER_POSISI,
 } from '@/data/constants';
+import {
+  ClientFetchError,
+  fetchBerkasPayload,
+  getCachedBerkasPayload,
+  invalidateClientDataCache,
+  isCacheStale,
+  updateCachedBerkasList,
+} from '@/lib/client-data-cache';
 import {
   adalahTanggalISOValid,
   eksporKeExcelOpname,
@@ -30,17 +33,7 @@ import type {
   ModeKolom,
   PemetaanStatus,
   RiwayatUnggahanItem,
-  StatistikData,
 } from '@/types/simon';
-
-const EMPTY_STATS: StatistikData = {
-  total: 0,
-  perStatus: {},
-  ganda: 0,
-  janggal: 0,
-  lebih14: 0,
-  tidakDiUnggahan: 0,
-};
 
 function KelolaContent() {
   const router = useRouter();
@@ -48,20 +41,25 @@ function KelolaContent() {
   const { showToast, setShellMeta, registerTambahBerkas } = useAppShell();
   const datePickerAnchorRef = useRef<HTMLElement | null>(null);
   const versiAktifRef = useRef<Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'> | undefined>(
-    undefined
+    getCachedBerkasPayload('admin')?.versiAktifObj
   );
 
-  const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>([]);
+  const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>(
+    () => getCachedBerkasPayload('admin')?.daftarBerkas ?? []
+  );
   const [tabelPemetaanStatus, setTabelPemetaanStatus] = useState<PemetaanStatus[]>(
-    DEFAULT_PEMETAAN_STATUS
+    () => getCachedBerkasPayload('admin')?.tabelPemetaanStatus ?? DEFAULT_PEMETAAN_STATUS
   );
   const [tabelNamaPetugas, setTabelNamaPetugas] = useState<AliasPetugas[]>(
-    DEFAULT_NAMA_PETUGAS
+    () => getCachedBerkasPayload('admin')?.tabelNamaPetugas ?? DEFAULT_NAMA_PETUGAS
   );
   const [petugasDikenal, setPetugasDikenal] = useState<string[]>(
-    DEFAULT_PETUGAS_DIKENAL
+    () => getCachedBerkasPayload('admin')?.petugasDikenal ?? []
   );
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !getCachedBerkasPayload('admin'));
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const [modeKolomKelola, setModeKolomKelola] = useState<ModeKolom>('opname');
   const [kelolaTab, setKelolaTab] = useState<KelolaTab>('ALL');
@@ -97,48 +95,93 @@ function KelolaContent() {
   const syncShellMeta = useCallback(
     (
       nextList: BerkasRecord[],
-      versiObj: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'> | undefined = versiAktifRef.current
+      versiObj: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'> | undefined = versiAktifRef.current,
+      nextPetugasDikenal: string[] = petugasDikenal
     ) => {
       versiAktifRef.current = versiObj;
+      const nextStats = hitungStatistikData(nextList);
       setShellMeta({
         jumlahBerkas: nextList.length,
-        stats: hitungStatistikData(nextList),
+        stats: nextStats,
         versiAktifObj: versiObj,
       });
+      updateCachedBerkasList('admin', nextList, {
+        stats: nextStats,
+        versiAktifObj: versiObj,
+        tabelPemetaanStatus,
+        tabelNamaPetugas,
+        petugasDikenal: nextPetugasDikenal,
+      });
+      invalidateClientDataCache('public');
     },
-    [setShellMeta]
+    [petugasDikenal, setShellMeta, tabelNamaPetugas, tabelPemetaanStatus]
   );
 
-  const muatData = useCallback(async () => {
-    try {
-      const res = await fetch('/api/admin/berkas', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        daftarBerkas: BerkasRecord[];
-        tabelPemetaanStatus: PemetaanStatus[];
-        tabelNamaPetugas: AliasPetugas[];
-        petugasDikenal: string[];
-        stats: StatistikData;
-        versiAktifObj?: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'>;
-      };
-      setDaftarBerkas(data.daftarBerkas || []);
-      if (data.tabelPemetaanStatus) setTabelPemetaanStatus(data.tabelPemetaanStatus);
-      if (data.tabelNamaPetugas) setTabelNamaPetugas(data.tabelNamaPetugas);
-      if (data.petugasDikenal) setPetugasDikenal(data.petugasDikenal);
-      versiAktifRef.current = data.versiAktifObj;
-      setShellMeta({
-        jumlahBerkas: (data.daftarBerkas || []).length,
-        stats: data.stats || EMPTY_STATS,
-        versiAktifObj: data.versiAktifObj,
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [setShellMeta]);
-
   useEffect(() => {
-    muatData();
-  }, [muatData]);
+    let active = true;
+    const cachedAny = getCachedBerkasPayload('admin');
+    const cachedFull = getCachedBerkasPayload('admin', true);
+    if (cachedAny) {
+      setDaftarBerkas(cachedAny.daftarBerkas);
+      setTabelPemetaanStatus(cachedAny.tabelPemetaanStatus);
+      if (cachedAny.tabelNamaPetugas) setTabelNamaPetugas(cachedAny.tabelNamaPetugas);
+      if (cachedAny.petugasDikenal) setPetugasDikenal(cachedAny.petugasDikenal);
+      versiAktifRef.current = cachedAny.versiAktifObj;
+      setShellMeta({
+        jumlahBerkas: cachedAny.daftarBerkas.length,
+        stats: cachedAny.stats,
+        versiAktifObj: cachedAny.versiAktifObj,
+      });
+      setLoading(false);
+      setErrorMsg(null);
+      setErrorStatus(undefined);
+      if (reloadTick === 0 && cachedFull && !isCacheStale(cachedFull)) {
+        return () => {
+          active = false;
+        };
+      }
+    } else {
+      setLoading(true);
+    }
+
+    (async () => {
+      try {
+        const payload = await fetchBerkasPayload('admin', '/api/admin/berkas', {
+          force: reloadTick > 0 || !cachedFull,
+          requireAdminConfig: true,
+        });
+        if (!active) return;
+        setDaftarBerkas(payload.daftarBerkas);
+        setTabelPemetaanStatus(payload.tabelPemetaanStatus);
+        if (payload.tabelNamaPetugas) setTabelNamaPetugas(payload.tabelNamaPetugas);
+        if (payload.petugasDikenal) setPetugasDikenal(payload.petugasDikenal);
+        versiAktifRef.current = payload.versiAktifObj;
+        setShellMeta({
+          jumlahBerkas: payload.daftarBerkas.length,
+          stats: payload.stats,
+          versiAktifObj: payload.versiAktifObj,
+        });
+        setErrorMsg(null);
+        setErrorStatus(undefined);
+      } catch (err) {
+        if (!active) return;
+        const message =
+          err instanceof Error ? err.message : 'Gagal memuat data Kelola Berkas.';
+        const status = err instanceof ClientFetchError ? err.status : undefined;
+        if (!getCachedBerkasPayload('admin')) {
+          setErrorMsg(message);
+          setErrorStatus(status);
+        } else {
+          showToast(message);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [reloadTick, setShellMeta, showToast]);
 
   useEffect(() => {
     registerTambahBerkas(() => {
@@ -245,11 +288,11 @@ function KelolaContent() {
     const adaData = daftarBerkas.length > 0;
 
     return {
-      dlKecamatan: adaData ? sortId(setKec) : [...MASTER_KECAMATAN].sort(),
-      dlPermohonan: adaData ? sortId(setPerm) : [...MASTER_PERMOHONAN].sort(),
-      dlNamaPU: adaData ? sortId(setPU) : [...MASTER_NAMA_PU].sort(),
-      dlNamaPG: adaData ? sortId(setPG) : [...MASTER_NAMA_PG].sort(),
-      dlPosisi: dlPos.size > 0 ? sortId(dlPos) : [...MASTER_POSISI].sort(),
+      dlKecamatan: adaData ? sortId(setKec) : [],
+      dlPermohonan: adaData ? sortId(setPerm) : [],
+      dlNamaPU: adaData ? sortId(setPU) : [],
+      dlNamaPG: adaData ? sortId(setPG) : [],
+      dlPosisi: sortId(dlPos),
     };
   }, [daftarBerkas, tabelPemetaanStatus]);
 
@@ -383,6 +426,10 @@ function KelolaContent() {
     if (data.shellMeta) {
       versiAktifRef.current = data.shellMeta.versiAktifObj;
       setShellMeta(data.shellMeta);
+      updateCachedBerkasList('admin', daftarBerkas, {
+        stats: data.shellMeta.stats,
+        versiAktifObj: data.shellMeta.versiAktifObj,
+      });
     }
     showToast('Cadangan versi terbaru berhasil disimpan ke Riwayat Versi.');
   };
@@ -431,12 +478,13 @@ function KelolaContent() {
       return false;
     }
 
+    const nextPetugas = data.petugasDikenal || petugasDikenal;
     if (data.petugasDikenal) setPetugasDikenal(data.petugasDikenal);
     const nextList = editingBerkasId
       ? daftarBerkas.map((b) => (b.id === editingBerkasId ? data.berkas! : b))
       : [data.berkas!, ...daftarBerkas];
     setDaftarBerkas(nextList);
-    syncShellMeta(nextList);
+    syncShellMeta(nextList, versiAktifRef.current, nextPetugas);
 
     if (tambahLagi && !editingBerkasId) {
       showToast(
@@ -479,6 +527,21 @@ function KelolaContent() {
     );
   }
 
+  if (errorMsg && daftarBerkas.length === 0) {
+    return (
+      <DataLoadErrorCard
+        title="Gagal memuat data Kelola Berkas"
+        message={errorMsg}
+        status={errorStatus}
+        onRetry={() => {
+          setErrorMsg(null);
+          setLoading(true);
+          setReloadTick((n) => n + 1);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <KelolaView
@@ -493,15 +556,19 @@ function KelolaContent() {
         modeKolomKelola={modeKolomKelola}
         onKembaliPantau={() => router.push('/admin/pantau')}
         onSimpanSnapshotManual={handleSimpanSnapshotManual}
-        onEksporExcelKelola={(filtered) => {
+        onEksporExcelKelola={async (filtered) => {
           if (filtered.length === 0) {
             showToast('Tidak ada data berkas untuk diekspor');
             return;
           }
-          const count = eksporKeExcelOpname(filtered, true);
-          showToast(
-            `Berhasil mengekspor ${count.toLocaleString('id-ID')} berkas ke format Excel OPNAME (.xlsx).`
-          );
+          try {
+            const count = await eksporKeExcelOpname(filtered, true);
+            showToast(
+              `Berhasil mengekspor ${count.toLocaleString('id-ID')} berkas ke format Excel OPNAME (.xlsx).`
+            );
+          } catch {
+            showToast('Gagal mengekspor data ke file Excel.');
+          }
         }}
         onBukaModalForm={(id) => {
           tutupDatePicker();

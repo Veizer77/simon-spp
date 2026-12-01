@@ -25,17 +25,24 @@ export interface ServerSession {
   } | null;
 }
 
+let cfWorkersChecked = false;
+let cfWorkersEnvCache: Record<string, unknown> | null = null;
+
 async function readEnvSecret(name: string): Promise<string> {
-  try {
-    const modName = 'cloudflare:workers';
-    const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
-      env?: Record<string, unknown>;
-    };
-    const cfVal = cfMod.env?.[name];
-    if (typeof cfVal === 'string' && cfVal.trim()) return cfVal.trim();
-  } catch {
-    // Non-Workers runtime (Node.js / Next.js)
+  if (!cfWorkersChecked) {
+    cfWorkersChecked = true;
+    try {
+      const modName = 'cloudflare:workers';
+      const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
+        env?: Record<string, unknown>;
+      };
+      cfWorkersEnvCache = cfMod.env ?? null;
+    } catch {
+      cfWorkersEnvCache = null;
+    }
   }
+  const cfVal = cfWorkersEnvCache?.[name];
+  if (typeof cfVal === 'string' && cfVal.trim()) return cfVal.trim();
   const nodeVal = process.env[name];
   return typeof nodeVal === 'string' ? nodeVal.trim() : '';
 }

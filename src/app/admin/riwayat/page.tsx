@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppShell, type ShellMeta } from '@/components/AppShell';
 import RiwayatView from '@/components/RiwayatView';
+import { invalidateClientDataCache } from '@/lib/client-data-cache';
 import type { RiwayatUnggahanItem } from '@/types/simon';
 
 export default function AdminRiwayatPage() {
@@ -49,6 +50,7 @@ export default function AdminRiwayatPage() {
       showToast(data.message || 'Gagal memulihkan versi.');
       return;
     }
+    invalidateClientDataCache();
     setVersiUnggahanAktif(id);
     if (data.shellMeta) setShellMeta(data.shellMeta);
     showToast(

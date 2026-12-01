@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAppShell, type ShellMeta } from '@/components/AppShell';
 import KolomView from '@/components/KolomView';
 import { DEFAULT_IZIN_KETERANGAN } from '@/data/constants';
+import { invalidateClientDataCache } from '@/lib/client-data-cache';
 import type { IzinKeterangan } from '@/types/simon';
 
 export default function AdminKolomPage() {
@@ -47,6 +48,7 @@ export default function AdminKolomPage() {
       showToast('Gagal memperbarui pengaturan kolom.');
       return;
     }
+    invalidateClientDataCache();
     const data = (await res.json()) as { izinKeterangan: IzinKeterangan };
     setIzinKeterangan(data.izinKeterangan);
     showToast(

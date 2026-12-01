@@ -13,6 +13,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import LoginOverlay from '@/components/LoginOverlay';
 import Sidebar from '@/components/Sidebar';
 import TopHeader from '@/components/TopHeader';
+import { invalidateClientDataCache } from '@/lib/client-data-cache';
 import type {
   HalamanAktif,
   Peran,
@@ -162,6 +163,7 @@ export default function AppShell({
     } catch {
       // ignore
     }
+    invalidateClientDataCache();
     setMobileSidebarOpen(false);
     showToast('Keluar dari Dashboard Admin');
     router.push('/');
@@ -169,6 +171,7 @@ export default function AppShell({
   };
 
   const handleLoginBerhasil = () => {
+    invalidateClientDataCache();
     setLoginModalOpen(false);
     showToast('Berhasil masuk ke Dashboard Admin');
     router.push('/admin/kelola');

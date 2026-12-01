@@ -1,11 +1,9 @@
 import opnameDuplikatJson from './opname-duplikat.json';
-import opnamePayloadJson from './opname-payload.json';
 import type {
   AkunPeranInfo,
   AliasPetugas,
   IzinKeterangan,
   KemunculanGandaItem,
-  OpnamePayload,
   PemetaanStatus,
   Peran,
   StatusStandar,
@@ -60,16 +58,6 @@ export const PERMOHONAN_LOKET_SET = new Set<string>([
   'PENGUKURAN DAN PEMETAAN KADASTRAL',
   'PENGEMBALIAN BATAS',
 ]);
-
-export const OPNAME_PAYLOAD: OpnamePayload = opnamePayloadJson as OpnamePayload;
-
-export const MASTER_PERMOHONAN: string[] = OPNAME_PAYLOAD.masters.PERMOHONAN;
-export const MASTER_NAMA_PU: string[] = OPNAME_PAYLOAD.masters.NAMA_PU;
-export const MASTER_NAMA_PG: string[] = OPNAME_PAYLOAD.masters.NAMA_PG;
-export const MASTER_POSISI: string[] = OPNAME_PAYLOAD.masters.POSISI.filter(
-  (p) => !/^ALIH\s*MEDIA\b/i.test(p.trim())
-);
-export const MASTER_KECAMATAN: string[] = OPNAME_PAYLOAD.masters.KECAMATAN;
 
 export const AKUN_PERAN: Record<Peran, AkunPeranInfo> = {
   ADMIN: {
@@ -140,7 +128,3 @@ export const DEFAULT_NAMA_PETUGAS: AliasPetugas[] = [
   { mentah: 'P. HARI', standar: 'P HARI' },
   { mentah: 'SULIKAH S.', standar: 'SULIKAH' },
 ];
-
-export const DEFAULT_PETUGAS_DIKENAL: string[] = MASTER_POSISI.filter(
-  (p) => !KODE_NON_PETUGAS.has(p.toUpperCase())
-);

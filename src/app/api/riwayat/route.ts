@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { buildShellMeta, loadServerState } from '@/lib/server-store';
 
 export async function GET() {
-  const state = await loadServerState();
+  const state = await loadServerState({ includeSnapshots: false });
   const riwayatMeta = state.riwayatUnggahan.map((r) => ({
     id: r.id,
     waktu: r.waktu,

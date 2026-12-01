@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import {
   evaluasiBerkasDenganAturan,
-  hitungStatistikData,
   normalisasiNamaTeks,
 } from '@/lib/berkas-engine';
 import {
+  getCachedRingkasBerkas,
+  getCachedStats,
   getVersiAktifMeta,
   loadServerState,
   logBerkasAudit,
@@ -16,8 +17,9 @@ export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return auth.response;
 
-  const state = await loadServerState();
-  const stats = hitungStatistikData(state.daftarBerkas);
+  const state = await loadServerState({ includeSnapshots: false });
+  const daftarBerkas = getCachedRingkasBerkas(state);
+  const stats = getCachedStats(state);
   const versiAktifObj = getVersiAktifMeta(
     state.riwayatUnggahan,
     state.config.versiUnggahanAktif
@@ -25,7 +27,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json(
     {
-      daftarBerkas: state.daftarBerkas,
+      daftarBerkas,
       tabelPemetaanStatus: state.config.tabelPemetaanStatus,
       tabelNamaPetugas: state.config.tabelNamaPetugas,
       petugasDikenal: state.config.petugasDikenal,
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const state = await loadServerState();
+    const state = await loadServerState({ includeSnapshots: false });
     const ctx = {
       tabelPemetaanStatus: state.config.tabelPemetaanStatus,
       tabelNamaPetugas: state.config.tabelNamaPetugas,
@@ -100,11 +102,14 @@ export async function POST(request: Request) {
     }
 
     const nextList = [recordBaru, ...state.daftarBerkas];
-    await saveServerState({
-      config: { ...state.config, petugasDikenal: nextPetugasDikenal },
-      daftarBerkas: nextList,
-      riwayatUnggahan: state.riwayatUnggahan,
-    });
+    await saveServerState(
+      {
+        config: { ...state.config, petugasDikenal: nextPetugasDikenal },
+        daftarBerkas: nextList,
+        riwayatUnggahan: state.riwayatUnggahan,
+      },
+      { skipSnapshots: true }
+    );
 
     await logBerkasAudit({
       berkasId: recordBaru.id,

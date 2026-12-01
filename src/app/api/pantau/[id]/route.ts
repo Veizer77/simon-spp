@@ -6,7 +6,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const state = await loadServerState();
+  const state = await loadServerState({ includeSnapshots: false });
   const found = state.daftarBerkas.find((b) => b.id === id);
   if (!found) {
     return NextResponse.json(

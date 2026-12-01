@@ -5,6 +5,7 @@ import { PinIcon } from '@/components/PinControls';
 import {
   analisisBerkasGanda,
   analisisKondisiBerkas,
+  bangunTahapanDariFieldTanggal,
   hitungLamaHari,
   normalisasiNamaTeks,
 } from '@/lib/berkas-engine';
@@ -41,6 +42,15 @@ export default function BerkasDetailDrawer({
   );
   const infoKondisi = useMemo(
     () => (berkas ? analisisKondisiBerkas(berkas) : null),
+    [berkas]
+  );
+  const daftarTahapan = useMemo(
+    () =>
+      berkas
+        ? berkas.tahapan && berkas.tahapan.length > 0
+          ? berkas.tahapan
+          : bangunTahapanDariFieldTanggal(berkas, berkas.statusStandar, berkas.petugas)
+        : [],
     [berkas]
   );
 
@@ -670,8 +680,8 @@ export default function BerkasDetailDrawer({
                   Timeline Tahapan (Dari Kolom Tanggal OPNAME)
                 </h4>
                 <ol className="space-y-3">
-                  {(berkas.tahapan || []).map((t, idx) => {
-                    const terakhir = idx === berkas.tahapan.length - 1;
+                  {daftarTahapan.map((t, idx) => {
+                    const terakhir = idx === daftarTahapan.length - 1;
                     return (
                       <li
                         key={`${t.judul}-${idx}`}

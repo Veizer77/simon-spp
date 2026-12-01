@@ -3,18 +3,25 @@ import type { NextRequest } from 'next/server';
 
 const SESSION_COOKIE_NAME = 'simon_spp_session';
 
+let cfWorkersChecked = false;
+let cfWorkersEnvCache: Record<string, unknown> | null = null;
+
 async function getSecret(): Promise<string> {
-  try {
-    const modName = 'cloudflare:workers';
-    const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
-      env?: Record<string, unknown>;
-    };
-    const cfSecret = cfMod.env?.SESSION_SECRET;
-    if (typeof cfSecret === 'string' && cfSecret.trim().length >= 16) {
-      return cfSecret.trim();
+  if (!cfWorkersChecked) {
+    cfWorkersChecked = true;
+    try {
+      const modName = 'cloudflare:workers';
+      const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
+        env?: Record<string, unknown>;
+      };
+      cfWorkersEnvCache = cfMod.env ?? null;
+    } catch {
+      cfWorkersEnvCache = null;
     }
-  } catch {
-    // Non-Workers runtime
+  }
+  const cfSecret = cfWorkersEnvCache?.SESSION_SECRET;
+  if (typeof cfSecret === 'string' && cfSecret.trim().length >= 16) {
+    return cfSecret.trim();
   }
   const envSecret = process.env.SESSION_SECRET;
   if (envSecret && envSecret.length >= 16) return envSecret;

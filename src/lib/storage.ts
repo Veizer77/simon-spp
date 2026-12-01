@@ -2,12 +2,13 @@ import {
   DEFAULT_IZIN_KETERANGAN,
   DEFAULT_NAMA_PETUGAS,
   DEFAULT_PEMETAAN_STATUS,
-  DEFAULT_PETUGAS_DIKENAL,
   IDB_NAME,
   IDB_STORE,
   STORAGE_CONFIG_KEY,
 } from '@/data/constants';
-import { evaluasiSemuaBerkas, hidrasiDataOpname } from '@/lib/berkas-engine';
+import { DEFAULT_PETUGAS_DIKENAL } from '@/data/opname-seed';
+import { evaluasiSemuaBerkas } from '@/lib/berkas-engine';
+import { hidrasiDataOpname } from '@/lib/opname-seed-loader';
 import type {
   AliasPetugas,
   BerkasRecord,

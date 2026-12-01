@@ -290,11 +290,15 @@ export default function RekapView({
           <button
             type="button"
             id="btn-ekspor-rekap-excel"
-            onClick={() => {
-              eksporRekapMultiSheet(daftarBerkas);
-              onToast(
-                'Berhasil mengekspor Rekap_Tunggakan_OPNAME_SIMON_SPP.xlsx (6 sheet: PU, PG, Permohonan, Tahapan, Kecamatan, Desa).'
-              );
+            onClick={async () => {
+              try {
+                await eksporRekapMultiSheet(daftarBerkas);
+                onToast(
+                  'Berhasil mengekspor Rekap_Tunggakan_OPNAME_SIMON_SPP.xlsx (6 sheet: PU, PG, Permohonan, Tahapan, Kecamatan, Desa).'
+                );
+              } catch {
+                onToast('Gagal mengekspor file Excel rekap.');
+              }
             }}
             className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-smooth"
           >

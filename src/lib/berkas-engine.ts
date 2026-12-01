@@ -1,10 +1,8 @@
-import * as XLSX from 'xlsx';
 import {
   BULAN_ID,
   BULAN_PANJANG,
   KODE_NON_PETUGAS,
   OPNAME_DUPLIKAT,
-  OPNAME_PAYLOAD,
   PERMOHONAN_LOKET_SET,
   STATUS_STANDAR_LIST,
   STATUS_TUNTAS_SET,
@@ -495,44 +493,6 @@ export function evaluasiSemuaBerkas(
   ctx: AturanPemetaanContext
 ): BerkasRecord[] {
   return list.map((b) => evaluasiBerkasDenganAturan(b, ctx));
-}
-
-export function hidrasiDataOpname(ctx: AturanPemetaanContext): BerkasRecord[] {
-  return OPNAME_PAYLOAD.records.map((r, idx) => {
-    const noBerkas = r[0] || '-';
-    const tahun = r[1] || '-';
-    return evaluasiBerkasDenganAturan(
-      {
-        id: `op-${idx + 1}`,
-        noBerkas,
-        tahun,
-        noBerkasUkur: `${noBerkas}/${tahun}`,
-        nonUkur: '',
-        nama: r[2] || '(Tanpa Nama)',
-        desa: r[3] || '',
-        kecamatanAsli: r[4] || '',
-        permohonan: r[5] || '-',
-        namaPU: r[6] || '',
-        tglSPKISO: r[7] || '',
-        tglSetorPUISO: r[8] || '',
-        namaPG: r[9] || '',
-        korsubTematikISO: r[10] || '',
-        korsubSurveiISO: r[11] || '',
-        kasiISO: r[12] || '',
-        posisiAsli: r[13] || '',
-        tanggalPosisiISO: r[14] || '',
-        keterangan: r[15] || '',
-        alihmediaSU: r[16] || '',
-        catatanTahunJanggal: r[17] || '',
-        catatanTanggalJanggal: r[18] || '',
-        berkasGanda: Boolean(r[19]),
-        catatanGanda: r[19] || '',
-        kemunculanGanda: OPNAME_DUPLIKAT[`${noBerkas}/${tahun}`],
-        tidakDiUnggahanTerakhir: false,
-      },
-      ctx
-    );
-  });
 }
 
 export function hitungStatistikData(daftarBerkas: BerkasRecord[]): StatistikData {
@@ -1866,7 +1826,10 @@ export function amanSelCsv(val: unknown): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-export function eksporKeExcelOpname(data: BerkasRecord[], bolehLihatKet: boolean): number {
+export async function eksporKeExcelOpname(
+  data: BerkasRecord[],
+  bolehLihatKet: boolean
+): Promise<number> {
   const headerRow = [
     'NO. BERKAS',
     'NAMA PEMOHON',
@@ -1907,6 +1870,7 @@ export function eksporKeExcelOpname(data: BerkasRecord[], bolehLihatKet: boolean
     return row;
   });
 
+  const XLSX = await import('xlsx');
   const ws = XLSX.utils.aoa_to_sheet([headerRow, ...aoaRows]);
 
   const wb = XLSX.utils.book_new();
@@ -2249,8 +2213,9 @@ export function hitungRekapOpname(daftarBerkas: BerkasRecord[]): RekapOpnameRing
   };
 }
 
-export function eksporRekapMultiSheet(daftarBerkas: BerkasRecord[]): void {
+export async function eksporRekapMultiSheet(daftarBerkas: BerkasRecord[]): Promise<void> {
   const rekap = hitungRekapOpname(daftarBerkas);
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
 
   // Sheet 1: Rekap PU (Pengganti Live View & Setoran Berkas PU)

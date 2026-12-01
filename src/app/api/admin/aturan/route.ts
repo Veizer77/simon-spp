@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return auth.response;
 
-  const state = await loadServerState();
+  const state = await loadServerState({ includeSnapshots: false });
   return NextResponse.json(
     {
       tabelPemetaanStatus: state.config.tabelPemetaanStatus,
@@ -40,7 +40,7 @@ export async function PUT(request: Request) {
       );
     }
 
-    const state = await loadServerState();
+    const state = await loadServerState({ includeSnapshots: false });
     const evaluated = evaluasiSemuaBerkas(state.daftarBerkas, {
       tabelPemetaanStatus: body.tabelPemetaanStatus,
       tabelNamaPetugas: body.tabelNamaPetugas,
@@ -56,7 +56,7 @@ export async function PUT(request: Request) {
       daftarBerkas: evaluated,
       riwayatUnggahan: state.riwayatUnggahan,
     };
-    await saveServerState(nextState);
+    await saveServerState(nextState, { skipSnapshots: true });
 
     return NextResponse.json({
       ok: true,

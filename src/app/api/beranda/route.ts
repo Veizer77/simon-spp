@@ -1,16 +1,18 @@
 import { NextResponse } from 'next/server';
-import { hitungStatistikData } from '@/lib/berkas-engine';
 import {
+  getCachedRingkasBerkas,
+  getCachedStats,
   getVersiAktifMeta,
   loadServerState,
   maskBerkasForPublic,
 } from '@/lib/server-store';
 
 export async function GET() {
-  const state = await loadServerState();
+  const state = await loadServerState({ includeSnapshots: false });
   const bolehLihatKet = state.config.izinKeterangan.USER === true;
-  const daftarBerkas = maskBerkasForPublic(state.daftarBerkas, bolehLihatKet);
-  const stats = hitungStatistikData(daftarBerkas);
+  const ringkas = getCachedRingkasBerkas(state);
+  const daftarBerkas = maskBerkasForPublic(ringkas, bolehLihatKet);
+  const stats = getCachedStats(state);
   const versiAktifObj = getVersiAktifMeta(
     state.riwayatUnggahan,
     state.config.versiUnggahanAktif

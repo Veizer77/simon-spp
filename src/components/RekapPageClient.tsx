@@ -3,17 +3,16 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppShell } from '@/components/AppShell';
+import DataLoadErrorCard from '@/components/DataLoadErrorCard';
 import RekapView from '@/components/RekapView';
-import type { BerkasRecord, RiwayatUnggahanItem, StatistikData } from '@/types/simon';
-
-const EMPTY_STATS: StatistikData = {
-  total: 0,
-  perStatus: {},
-  ganda: 0,
-  janggal: 0,
-  lebih14: 0,
-  tidakDiUnggahan: 0,
-};
+import {
+  ClientFetchError,
+  fetchBerkasPayload,
+  getCachedBerkasPayload,
+  isCacheStale,
+  type ClientCacheScope,
+} from '@/lib/client-data-cache';
+import type { BerkasRecord } from '@/types/simon';
 
 export default function RekapPageClient({
   apiUrl = '/api/rekap',
@@ -24,27 +23,63 @@ export default function RekapPageClient({
 }) {
   const router = useRouter();
   const { showToast, setShellMeta } = useAppShell();
-  const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheScope: ClientCacheScope = apiUrl.startsWith('/api/admin') ? 'admin' : 'public';
+
+  const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>(
+    () => getCachedBerkasPayload(cacheScope)?.daftarBerkas ?? []
+  );
+  const [loading, setLoading] = useState(() => !getCachedBerkasPayload(cacheScope));
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let active = true;
+    const cached = getCachedBerkasPayload(cacheScope);
+    if (cached) {
+      setDaftarBerkas(cached.daftarBerkas);
+      setShellMeta({
+        jumlahBerkas: cached.daftarBerkas.length,
+        stats: cached.stats,
+        versiAktifObj: cached.versiAktifObj,
+      });
+      setLoading(false);
+      setErrorMsg(null);
+      setErrorStatus(undefined);
+      if (reloadTick === 0 && !isCacheStale(cached)) {
+        return () => {
+          active = false;
+        };
+      }
+    } else {
+      setLoading(true);
+    }
+
     (async () => {
       try {
-        const res = await fetch(apiUrl, { cache: 'no-store' });
-        if (!res.ok || !active) return;
-        const data = (await res.json()) as {
-          daftarBerkas: BerkasRecord[];
-          stats: StatistikData;
-          versiAktifObj?: RiwayatUnggahanItem;
-        };
-        if (!active) return;
-        setDaftarBerkas(data.daftarBerkas || []);
-        setShellMeta({
-          jumlahBerkas: (data.daftarBerkas || []).length,
-          stats: data.stats || EMPTY_STATS,
-          versiAktifObj: data.versiAktifObj,
+        const payload = await fetchBerkasPayload(cacheScope, apiUrl, {
+          force: reloadTick > 0,
         });
+        if (!active) return;
+        setDaftarBerkas(payload.daftarBerkas);
+        setShellMeta({
+          jumlahBerkas: payload.daftarBerkas.length,
+          stats: payload.stats,
+          versiAktifObj: payload.versiAktifObj,
+        });
+        setErrorMsg(null);
+        setErrorStatus(undefined);
+      } catch (err) {
+        if (!active) return;
+        const message =
+          err instanceof Error ? err.message : 'Gagal memuat data Rekap & Tunggakan.';
+        const status = err instanceof ClientFetchError ? err.status : undefined;
+        if (!getCachedBerkasPayload(cacheScope)) {
+          setErrorMsg(message);
+          setErrorStatus(status);
+        } else {
+          showToast(message);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -52,13 +87,28 @@ export default function RekapPageClient({
     return () => {
       active = false;
     };
-  }, [apiUrl, setShellMeta]);
+  }, [apiUrl, cacheScope, reloadTick, setShellMeta, showToast]);
 
   if (loading && daftarBerkas.length === 0) {
     return (
       <div className="bg-white rounded-[20px] p-8 shadow-card text-sm text-slate-500">
         Memuat data Rekap &amp; Tunggakan...
       </div>
+    );
+  }
+
+  if (errorMsg && daftarBerkas.length === 0) {
+    return (
+      <DataLoadErrorCard
+        title="Gagal memuat data Rekap & Tunggakan"
+        message={errorMsg}
+        status={errorStatus}
+        onRetry={() => {
+          setErrorMsg(null);
+          setLoading(true);
+          setReloadTick((n) => n + 1);
+        }}
+      />
     );
   }
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAppShell, type ShellMeta } from '@/components/AppShell';
 import AturView from '@/components/AturView';
 import { normalisasiNamaTeks } from '@/lib/berkas-engine';
+import { invalidateClientDataCache } from '@/lib/client-data-cache';
 import type { AliasPetugas, PemetaanStatus } from '@/types/simon';
 
 export default function AdminAturPage() {
@@ -52,6 +53,7 @@ export default function AdminAturPage() {
       showToast('Gagal menyimpan aturan ke server.');
       return;
     }
+    invalidateClientDataCache();
     const data = (await res.json().catch(() => ({}))) as { shellMeta?: ShellMeta };
     if (data.shellMeta) setShellMeta(data.shellMeta);
     setTabelPemetaanStatus(nextPemetaan);
