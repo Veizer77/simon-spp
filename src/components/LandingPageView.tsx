@@ -485,7 +485,7 @@ export default function LandingPageView({
                   <p className="text-[28px] leading-none font-extrabold text-emerald-300 tabular-nums">
                     {`${persenTuntasNum}%`}
                   </p>
-                  <p className="text-[11.5px] font-semibold text-blue-100/80 mt-1">
+                  <p className="text-[11.5px] font-semibold text-blue-100/80 mt-1 whitespace-nowrap">
                     Tuntas LOKET &amp; PHP
                   </p>
                 </div>

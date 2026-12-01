@@ -73,8 +73,8 @@ export const MASTER_KECAMATAN: string[] = OPNAME_PAYLOAD.masters.KECAMATAN;
 
 export const AKUN_PERAN: Record<Peran, AkunPeranInfo> = {
   ADMIN: {
-    username: 'admin',
-    pin: 'admin123',
+    username: 'sppjombang',
+    pin: '',
     nama: 'Admin',
     inisial: 'AD',
     label: 'Dashboard Admin',
@@ -84,7 +84,7 @@ export const AKUN_PERAN: Record<Peran, AkunPeranInfo> = {
   },
   USER: {
     username: 'user',
-    pin: 'user123',
+    pin: '',
     nama: 'Pengguna',
     inisial: 'US',
     label: 'Dashboard User',

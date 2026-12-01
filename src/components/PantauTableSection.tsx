@@ -231,12 +231,18 @@ export default function PantauTableSection({
   const modeOpname = modeKolomPantau === 'opname';
 
   const handleModeChange = (mode: ModeKolom) => {
-    if (scrollRef.current) scrollRef.current.scrollLeft = 0;
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = 0;
+      scrollRef.current.scrollTop = 0;
+    }
     onUbahModeKolom(mode);
   };
 
   const handlePageDelta = (delta: number) => {
-    if (scrollRef.current) scrollRef.current.scrollLeft = 0;
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = 0;
+      scrollRef.current.scrollTop = 0;
+    }
     onUbahHalaman(delta);
   };
 
@@ -246,8 +252,8 @@ export default function PantauTableSection({
       aria-label="Daftar Monitoring Berkas"
       className="bg-white rounded-[20px] p-6 shadow-card space-y-5"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-[18px] font-bold text-slate-900">Daftar Monitoring Berkas</h2>
             <span
@@ -270,7 +276,7 @@ export default function PantauTableSection({
             value={modeUrut}
             onChange={(e) => onUbahUrutan(e.target.value as UrutanBerkas)}
             aria-label="Urutkan Daftar Berkas"
-            className="select-clean h-10 px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/80 text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white cursor-pointer"
+            className="select-clean py-[11px] px-3 leading-4 rounded-xl bg-[#F4F7FB] border border-slate-200/80 text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white cursor-pointer"
           >
             <option value="DEFAULT">Urutan Bawaan</option>
             <option value="TERLAMA_POSISI">Urut: Terlama Tertahan</option>
@@ -280,15 +286,15 @@ export default function PantauTableSection({
             <option value="NO_BERKAS_ASC">Urut: No. Berkas (A–Z)</option>
           </select>
 
-          <div className="inline-flex rounded-xl bg-[#F7F9FC] p-1 border border-slate-200/80">
+          <div className="inline-flex items-center h-10 rounded-xl bg-[#F7F9FC] p-1 border border-slate-200/80">
             <button
               type="button"
               id="btn-mode-ringkas"
               onClick={() => handleModeChange('ringkas')}
               className={
                 modeKolomPantau === 'ringkas'
-                  ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth'
-                  : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                  ? 'h-8 inline-flex items-center px-3 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth whitespace-nowrap'
+                  : 'h-8 inline-flex items-center px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth whitespace-nowrap'
               }
             >
               Ringkas
@@ -299,8 +305,8 @@ export default function PantauTableSection({
               onClick={() => handleModeChange('opname')}
               className={
                 modeKolomPantau === 'opname'
-                  ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth'
-                  : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                  ? 'h-8 inline-flex items-center px-3 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth whitespace-nowrap'
+                  : 'h-8 inline-flex items-center px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth whitespace-nowrap'
               }
             >
               15 Kolom OPNAME
@@ -310,14 +316,14 @@ export default function PantauTableSection({
           <button
             type="button"
             onClick={onHapusSemuaPilihan}
-            className="h-10 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[12.5px] font-semibold text-slate-600 transition-smooth"
+            className="h-10 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[12.5px] font-semibold text-slate-600 transition-smooth whitespace-nowrap"
           >
             Hapus Pilihan
           </button>
           <button
             type="button"
             onClick={onEksporExcel}
-            className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold flex items-center gap-2 shadow-xs transition-smooth"
+            className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold flex items-center gap-2 shadow-xs transition-smooth whitespace-nowrap"
           >
             <svg
               className="w-4 h-4 shrink-0"
@@ -608,9 +614,9 @@ export default function PantauTableSection({
       <div
         ref={scrollRef}
         id="pantau-table-scroll"
-        className="overflow-x-auto border border-slate-200/80 rounded-2xl"
+        className="overflow-auto max-h-[68vh] sm:max-h-[72vh] border border-slate-200/80 rounded-2xl bg-white"
       >
-        <table className="w-full text-left border-collapse">
+        <table className="w-full text-left border-collapse table-freeze-header">
           <thead id="thead-berkas">
             {modeOpname ? (
               <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
@@ -675,45 +681,45 @@ export default function PantauTableSection({
               <tr className="bg-[#F7F9FC] text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
                 <th
                   scope="col"
-                  className="py-3 px-4 min-w-[132px] align-middle whitespace-nowrap border-b border-r border-slate-200 text-slate-600"
+                  className="py-3 px-3 min-w-[126px] align-middle whitespace-nowrap border-b border-r border-slate-200 text-slate-600"
                 >
                   No. Berkas
                 </th>
-                <th scope="col" className="py-3 px-4 align-middle border-b border-slate-200">
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
                   Nama Pemohon
                 </th>
-                <th scope="col" className="py-3 px-4 align-middle border-b border-slate-200">
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
                   Jenis Permohonan &amp; Wilayah
                 </th>
                 <th
                   scope="col"
-                  className="py-3 px-4 align-middle whitespace-nowrap border-b border-slate-200"
+                  className="py-3 px-3 align-middle whitespace-nowrap border-b border-slate-200"
                 >
                   Tgl Setor PU
                 </th>
                 <th
                   scope="col"
-                  className="py-3 px-4 align-middle whitespace-nowrap border-b border-slate-200"
+                  className="py-3 px-3 align-middle whitespace-nowrap border-b border-slate-200"
                 >
                   Nama PG
                 </th>
-                <th scope="col" className="py-3 px-4 align-middle border-b border-slate-200">
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
                   Status &amp; Posisi
                 </th>
                 <th
                   scope="col"
-                  className="py-3 px-4 align-middle whitespace-nowrap border-b border-slate-200"
+                  className="py-3 px-3 align-middle whitespace-nowrap border-b border-slate-200"
                 >
                   Lama di Posisi
                 </th>
                 {bolehLihatKet && (
-                  <th scope="col" className="py-3 px-4 align-middle border-b border-slate-200">
+                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
                     Keterangan
                   </th>
                 )}
                 <th
                   scope="col"
-                  className="py-3 px-4 align-middle text-right whitespace-nowrap border-b border-slate-200"
+                  className="py-3 px-3 align-middle text-right whitespace-nowrap sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200"
                 >
                   Rincian
                 </th>
@@ -886,7 +892,7 @@ export default function PantauTableSection({
                         : 'hover:bg-blue-50/40'
                     }`}
                   >
-                    <td className="py-4 px-4 align-top whitespace-nowrap border-r border-slate-100">
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap border-r border-slate-100">
                       <div className="flex items-center gap-2">
                         <PinRowButton
                           pinned={disematkan}
@@ -907,19 +913,19 @@ export default function PantauTableSection({
                       </div>
                       {lencanaAnomali}
                     </td>
-                    <td className="py-4 px-4 align-top">
+                    <td className="py-3.5 px-3 align-top min-w-[145px]">
                       <div className="font-bold text-slate-900">{b.nama}</div>
                       <div className="text-[11.5px] text-slate-400 mt-0.5">
                         {`Sejak ${b.tanggalPosisiTeks}`}
                       </div>
                     </td>
-                    <td className="py-4 px-4 align-top max-w-xs">
+                    <td className="py-3.5 px-3 align-top max-w-[220px]">
                       <div className="font-medium text-slate-800 line-clamp-2">{b.permohonan}</div>
                       <div className="text-[11.5px] font-semibold text-slate-500 mt-0.5">
                         {wilayahTeks}
                       </div>
                     </td>
-                    <td className="py-4 px-4 align-top whitespace-nowrap">
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
                       <div className="font-semibold text-slate-800">
                         {renderSelTanggalTeks(b.tglSetorPUISO)}
                       </div>
@@ -929,14 +935,14 @@ export default function PantauTableSection({
                         </div>
                       )}
                     </td>
-                    <td className="py-4 px-4 align-top whitespace-nowrap">
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
                       {b.namaPG ? (
                         <span className="font-semibold text-slate-800">{b.namaPG}</span>
                       ) : (
                         <span className="text-slate-300">-</span>
                       )}
                     </td>
-                    <td className="py-4 px-4 align-top">
+                    <td className="py-3.5 px-3 align-top">
                       <span
                         className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-bold border ${badgeClass}`}
                       >
@@ -946,15 +952,21 @@ export default function PantauTableSection({
                         {infoPosisi}
                       </div>
                     </td>
-                    <td className="py-4 px-4 align-top whitespace-nowrap">{badgeHari}</td>
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">{badgeHari}</td>
                     {bolehLihatKet && (
-                      <td className="py-4 px-4 align-top max-w-xs">
+                      <td className="py-3.5 px-3 align-top max-w-[180px]">
                         <p className="text-[12.5px] text-slate-600 leading-relaxed line-clamp-2">
                           {b.keterangan || '-'}
                         </p>
                       </td>
                     )}
-                    <td className="py-4 px-4 align-top text-right whitespace-nowrap">
+                    <td
+                      className={`py-3.5 px-3 align-top text-right whitespace-nowrap sticky-col-right border-l border-slate-100 ${
+                        disematkan
+                          ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
+                          : 'bg-white group-hover:bg-[#F5F9FF]'
+                      }`}
+                    >
                       <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-blue group-hover:translate-x-0.5 transition-smooth">
                         <span>Lihat</span>
                         <svg

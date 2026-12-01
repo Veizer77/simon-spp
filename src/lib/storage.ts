@@ -133,7 +133,7 @@ export async function simpanStateKeBrowserDanServer(payload: {
   versiUnggahanAktif: string;
   daftarBerkas: BerkasRecord[];
   riwayatUnggahan: RiwayatUnggahanItem[];
-}): Promise<void> {
+}): Promise<{ serverSaved: boolean; status?: number }> {
   const config: SimonConfig = {
     izinKeterangan: payload.izinKeterangan,
     tabelPemetaanStatus: payload.tabelPemetaanStatus,
@@ -162,10 +162,11 @@ export async function simpanStateKeBrowserDanServer(payload: {
     // ignore IDB errors
   }
 
-  // Sinkronisasi ke backend API (/api/state -> PostgreSQL / file server persistence)
+  // Sinkronisasi ke backend API (/api/state -> Cloudflare KV / PostgreSQL) dengan sesi Admin
   try {
-    await fetch('/api/state', {
+    const res = await fetch('/api/state', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         config,
@@ -173,8 +174,9 @@ export async function simpanStateKeBrowserDanServer(payload: {
         riwayatUnggahan: payload.riwayatUnggahan,
       }),
     });
+    return { serverSaved: res.ok, status: res.status };
   } catch {
-    // Tetap berjalan lancar offline/client-first jika server tidak terjangkau
+    return { serverSaved: false };
   }
 }
 
