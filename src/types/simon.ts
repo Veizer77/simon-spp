@@ -189,6 +189,7 @@ export interface RiwayatUnggahanItem {
   pengunggah: string;
   jumlahValid: number;
   daftarBerkasSnapshot: BerkasRecord[];
+  punyaSnapshot?: boolean;
 }
 
 export interface OpnamePayload {
@@ -240,7 +241,6 @@ export interface StatistikData {
 
 export interface AkunPeranInfo {
   username: string;
-  pin: string;
   nama: string;
   inisial: string;
   label: string;

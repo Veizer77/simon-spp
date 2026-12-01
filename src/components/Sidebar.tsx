@@ -206,82 +206,90 @@ export default function Sidebar({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => onPindahHalaman('riwayat')}
-                id="nav-riwayat"
-                className={getBtnClass('riwayat')}
-              >
-                <span className="flex items-center gap-3.5">
-                  <svg
-                    className="w-[18px] h-[18px] opacity-80"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <span>Riwayat Versi</span>
-                </span>
-              </button>
+              {peran === 'ADMIN' && (
+                <button
+                  type="button"
+                  onClick={() => onPindahHalaman('riwayat')}
+                  id="nav-riwayat"
+                  className={getBtnClass('riwayat')}
+                >
+                  <span className="flex items-center gap-3.5">
+                    <svg
+                      className="w-[18px] h-[18px] opacity-80"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <span>Riwayat Versi</span>
+                  </span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => onPindahHalaman('atur')}
-                id="nav-atur"
-                className={getBtnClass('atur')}
-              >
-                <span className="flex items-center gap-3.5">
-                  <svg
-                    className="w-[18px] h-[18px] opacity-80"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
-                    />
-                  </svg>
-                  <span>Atur Status &amp; Nama</span>
-                </span>
-              </button>
+              {peran === 'ADMIN' && (
+                <button
+                  type="button"
+                  onClick={() => onPindahHalaman('atur')}
+                  id="nav-atur"
+                  className={getBtnClass('atur')}
+                >
+                  <span className="flex items-center gap-3.5">
+                    <svg
+                      className="w-[18px] h-[18px] opacity-80"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+                      />
+                    </svg>
+                    <span>Atur Status &amp; Nama</span>
+                  </span>
+                </button>
+              )}
             </nav>
 
-            <div className="my-6 border-t border-white/[0.08] mx-3" />
+            {peran === 'ADMIN' && (
+              <>
+                <div className="my-6 border-t border-white/[0.08] mx-3" />
 
-            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400/80 mb-3">
-              PENGATURAN
-            </p>
-            <nav className="space-y-1">
-              <button
-                type="button"
-                onClick={() => onPindahHalaman('kolom')}
-                id="nav-kolom"
-                className={getBtnClass('kolom')}
-              >
-                <span className="flex items-center gap-3.5">
-                  <svg
-                    className="w-[18px] h-[18px] opacity-80"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="2"
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400/80 mb-3">
+                  PENGATURAN
+                </p>
+                <nav className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => onPindahHalaman('kolom')}
+                    id="nav-kolom"
+                    className={getBtnClass('kolom')}
                   >
-                    <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                    <path strokeLinecap="round" d="M9 4v16M15 4v16" />
-                  </svg>
-                  <span>Tampilan Kolom</span>
-                </span>
-              </button>
-            </nav>
+                    <span className="flex items-center gap-3.5">
+                      <svg
+                        className="w-[18px] h-[18px] opacity-80"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                        <path strokeLinecap="round" d="M9 4v16M15 4v16" />
+                      </svg>
+                      <span>Tampilan Kolom</span>
+                    </span>
+                  </button>
+                </nav>
+              </>
+            )}
           </div>
         </div>
 

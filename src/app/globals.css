@@ -37,12 +37,20 @@ body {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.donut-segment {
+.activity-ring-track {
   cursor: pointer;
-  transition: stroke-width 0.2s ease, opacity 0.2s ease;
+  transition: opacity 0.22s ease;
 }
-.donut-segment:hover {
-  stroke-width: 28;
+.activity-ring-arc {
+  cursor: pointer;
+  transition:
+    stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    filter 0.22s ease;
+}
+.activity-ring-arc:focus-visible {
+  outline: 2px solid #60A5FA;
+  outline-offset: 3px;
 }
 
 select.select-clean {

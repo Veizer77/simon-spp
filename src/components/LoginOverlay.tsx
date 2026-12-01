@@ -19,12 +19,14 @@ export default function LoginOverlay({
   const [username, setUsername] = useState<string>(AKUN_PERAN.ADMIN.username);
   const [pin, setPin] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (open) {
       setUsername(AKUN_PERAN.ADMIN.username);
       setPin('');
       setErrorMsg('');
+      setLoading(false);
     }
   }, [open]);
 
@@ -34,40 +36,31 @@ export default function LoginOverlay({
     e.preventDefault();
     const u = username.trim().toLowerCase();
     const p = pin.trim();
+    setLoading(true);
+    setErrorMsg('');
 
-    // Verifikasi terhadap endpoint server + fallback klien yang identik
     try {
-      const res = await fetch('/api/auth', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, pin: p }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { ok: boolean; peran?: Peran };
-        if (data.ok && data.peran === 'ADMIN') {
-          setErrorMsg('');
-          setPin('');
-          onLoginBerhasil('ADMIN');
-          return;
-        }
-      }
-      if (res.status === 401) {
-        setErrorMsg('ID Admin atau PIN salah. Periksa kredensial di bawah.');
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        peran?: Peran;
+        message?: string;
+      };
+      if (res.ok && data.ok && data.peran === 'ADMIN') {
+        setPin('');
+        onLoginBerhasil('ADMIN');
         return;
       }
+      setErrorMsg(data.message || 'ID Admin atau PIN salah.');
     } catch {
-      // Fallback jika offline / tidak terjangkau
+      setErrorMsg('Gagal terhubung ke server autentikasi.');
+    } finally {
+      setLoading(false);
     }
-
-    const adminInfo = AKUN_PERAN.ADMIN;
-    if (u !== adminInfo.username || p !== adminInfo.pin) {
-      setErrorMsg('ID Admin atau PIN salah. Periksa kredensial di bawah.');
-      return;
-    }
-
-    setErrorMsg('');
-    setPin('');
-    onLoginBerhasil('ADMIN');
   };
 
   return (
@@ -169,21 +162,13 @@ export default function LoginOverlay({
             </button>
             <button
               type="submit"
-              className="flex-1 h-11 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[13.5px] font-bold shadow-blue-glow transition-smooth"
+              disabled={loading}
+              className="flex-1 h-11 rounded-xl bg-brand-blue hover:bg-brand-blueDark disabled:opacity-60 text-white text-[13.5px] font-bold shadow-blue-glow transition-smooth"
             >
-              Masuk Admin
+              {loading ? 'Memverifikasi...' : 'Masuk Admin'}
             </button>
           </div>
         </form>
-
-        <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-          <p className="font-bold text-slate-600">Kredensial Demo Prototipe:</p>
-          <p>
-            • Admin:{' '}
-            <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800">admin</code> / PIN{' '}
-            <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800">admin123</code>
-          </p>
-        </div>
       </div>
     </div>
   );

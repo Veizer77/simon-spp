@@ -711,13 +711,23 @@ export default function LandingPageView({
           >
             Buka Pantau Berkas
           </button>
-          <button
-            type="button"
-            onClick={() => onPindahHalaman('atur')}
-            className="h-11 px-4 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold transition-smooth"
-          >
-            Lihat Arti Status
-          </button>
+          {adalahAdmin ? (
+            <button
+              type="button"
+              onClick={() => onPindahHalaman('atur')}
+              className="h-11 px-4 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold transition-smooth"
+            >
+              Lihat Arti Status
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onPindahHalaman('rekap')}
+              className="h-11 px-4 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold transition-smooth"
+            >
+              Lihat Rekap &amp; Tunggakan
+            </button>
+          )}
         </div>
       </section>
     </div>

@@ -162,89 +162,13 @@ export async function simpanStateKeBrowserDanServer(payload: {
     // ignore IDB errors
   }
 
-  // Sinkronisasi ke backend API (/api/state -> PostgreSQL / file server persistence)
-  try {
-    await fetch('/api/state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        config,
-        daftarBerkas: payload.daftarBerkas,
-        riwayatUnggahan: payload.riwayatUnggahan,
-      }),
-    });
-  } catch {
-    // Tetap berjalan lancar offline/client-first jika server tidak terjangkau
-  }
+  // Sinkronisasi server kini ditangani oleh endpoint terpisah (/api/admin/*)
 }
 
 export async function muatStateDariBrowserAtauServer(): Promise<PersistedAppState> {
   const config = buatDefaultConfig();
 
-  // 1. Coba muat dari server terlebih dahulu jika sudah pernah disimpan secara terpusat
-  try {
-    const res = await fetch('/api/state', { cache: 'no-store' });
-    if (res.ok) {
-      const serverData = (await res.json()) as {
-        initialized?: boolean;
-        config?: Partial<SimonConfig>;
-        daftarBerkas?: BerkasRecord[];
-        riwayatUnggahan?: RiwayatUnggahanItem[];
-      };
-      if (
-        serverData.initialized &&
-        Array.isArray(serverData.daftarBerkas) &&
-        serverData.daftarBerkas.length > 0
-      ) {
-        if (serverData.config) {
-          if (serverData.config.izinKeterangan) {
-            config.izinKeterangan = migrasiIzinKeterangan(serverData.config.izinKeterangan);
-          }
-          if (
-            Array.isArray(serverData.config.tabelPemetaanStatus) &&
-            serverData.config.tabelPemetaanStatus.length > 0
-          ) {
-            config.tabelPemetaanStatus = migrasiConfigPemetaan(
-              serverData.config.tabelPemetaanStatus
-            );
-          }
-          if (Array.isArray(serverData.config.tabelNamaPetugas)) {
-            config.tabelNamaPetugas = serverData.config.tabelNamaPetugas;
-          }
-          if (Array.isArray(serverData.config.petugasDikenal)) {
-            config.petugasDikenal = serverData.config.petugasDikenal;
-          }
-          if (serverData.config.versiUnggahanAktif) {
-            config.versiUnggahanAktif = serverData.config.versiUnggahanAktif;
-          }
-        }
-        const ctx = {
-          tabelPemetaanStatus: config.tabelPemetaanStatus,
-          tabelNamaPetugas: config.tabelNamaPetugas,
-          petugasDikenal: new Set(config.petugasDikenal),
-        };
-        const daftarBerkas = evaluasiSemuaBerkas(serverData.daftarBerkas, ctx);
-        const riwayatUnggahan =
-          Array.isArray(serverData.riwayatUnggahan) && serverData.riwayatUnggahan.length > 0
-            ? serverData.riwayatUnggahan
-            : [
-                {
-                  id: 'opname-bawaan',
-                  waktu: 'Data Awal Sheet OPNAME',
-                  namaFile: 'Opname Berkas SP 2026.xlsx (Sheet OPNAME)',
-                  pengunggah: 'Data Bawaan Excel',
-                  jumlahValid: daftarBerkas.length,
-                  daftarBerkasSnapshot: structuredClone(daftarBerkas),
-                },
-              ];
-        return { config, daftarBerkas, riwayatUnggahan };
-      }
-    }
-  } catch {
-    // lanjut fallback ke localStorage + IndexedDB
-  }
-
-  // 2. Fallback ke localStorage + IndexedDB (1:1 dengan sistem_monitor.html)
+  // Fallback ke localStorage + IndexedDB (1:1 dengan sistem_monitor.html)
   try {
     const cfgStr = localStorage.getItem(STORAGE_CONFIG_KEY);
     if (cfgStr) {

@@ -104,7 +104,10 @@ export default function RiwayatView({
               {riwayatTerpin.map((item) => {
                 const aktif = item.id === versiUnggahanAktif;
                 const sedangKonfirmasi = item.id === konfirmasiPulihkanId;
-                const punyaSnapshot = Array.isArray(item.daftarBerkasSnapshot);
+                const punyaSnapshot =
+                  item.punyaSnapshot ??
+                  (Array.isArray(item.daftarBerkasSnapshot) &&
+                    item.daftarBerkasSnapshot.length > 0);
                 const disematkan = isPinned(item.id);
 
                 return (

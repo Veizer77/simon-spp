@@ -8,7 +8,7 @@ interface TopHeaderProps {
   peran: Peran;
   halamanAktif: HalamanAktif;
   jumlahBerkas: number;
-  versiAktifObj?: RiwayatUnggahanItem;
+  versiAktifObj?: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'>;
   kataKunci: string;
   stats: StatistikData;
   anomaliOpen: boolean;
@@ -55,7 +55,7 @@ export default function TopHeader({
   const jmlStr = jumlahBerkas.toLocaleString('id-ID');
   const isBawaan = !versiAktifObj || versiAktifObj.id === 'opname-bawaan';
   const badgeTitle = isBawaan
-    ? 'Data bawaan dari E:\\PROJECT MAGANG ATRBPN\\WEB APPLICATION\\Opname Berkas SP 2026.xlsx (Sheet OPNAME)'
+    ? 'Data bawaan dari Opname Berkas SP 2026.xlsx (Sheet OPNAME)'
     : `${versiAktifObj.namaFile} (${versiAktifObj.waktu})`;
   const badgeLabel = isBawaan
     ? `OPNAME 2026 • ${jmlStr} Berkas`
@@ -97,9 +97,6 @@ export default function TopHeader({
     { id: 'beranda', label: 'Beranda' },
     { id: 'pantau', label: 'Pantau Berkas' },
     { id: 'rekap', label: 'Rekap & Tunggakan' },
-    { id: 'riwayat', label: 'Riwayat' },
-    { id: 'atur', label: 'Status & Nama' },
-    { id: 'kolom', label: 'Kolom' },
   ];
 
   return (

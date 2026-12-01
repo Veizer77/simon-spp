@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BULAN_ID, BULAN_PANJANG, STATUS_STANDAR_LIST } from '@/data/constants';
 import {
   adalahStatusTuntas,
@@ -46,6 +46,72 @@ const WARNA_DOT_STRIP: Record<string, string> = {
   Lainnya: 'bg-purple-500',
 };
 
+interface RingSlotGeometry {
+  r: number;
+  strokeWidth: number;
+  badgeY: number;
+  icon: 'chevron-right' | 'chevrons-right' | 'chevron-up';
+}
+
+interface RingItemConfig extends RingSlotGeometry {
+  kode: string;
+  label: string;
+  jumlah: number;
+  textColor: string;
+  denomColor: string;
+  trackColor: string;
+  gradId: string;
+  gradStops: [string, string, string];
+  badgeColor: string;
+  iconColor: string;
+}
+
+const RING_SLOTS: readonly RingSlotGeometry[] = [
+  { r: 90, strokeWidth: 18, badgeY: 20, icon: 'chevron-right' },
+  { r: 66, strokeWidth: 18, badgeY: 44, icon: 'chevrons-right' },
+  { r: 42, strokeWidth: 18, badgeY: 68, icon: 'chevron-up' },
+];
+
+function renderRingBadgeIcon(
+  icon: RingSlotGeometry['icon'],
+  color: string
+): React.ReactNode {
+  if (icon === 'chevron-right') {
+    return (
+      <path
+        d="M -1.5 -3 L 2 0 L -1.5 3"
+        fill="none"
+        stroke={color}
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    );
+  }
+  if (icon === 'chevrons-right') {
+    return (
+      <path
+        d="M -3.2 -2.6 L -0.4 0 L -3.2 2.6 M 0.6 -2.6 L 3.4 0 L 0.6 2.6"
+        fill="none"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    );
+  }
+  return (
+    <path
+      d="M -3 1.6 L 0 -1.8 L 3 1.6"
+      fill="none"
+      stroke={color}
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  );
+}
+
 export default function ChartsSection({
   stats,
   dataUntukTren,
@@ -53,7 +119,6 @@ export default function ChartsSection({
   statusFilter,
   kartuKpiAktif,
   irisanDonatAktif,
-  donatSegmenDipilih,
   bulanPosisiFilter,
   periodeBulanDari,
   periodeBulanSampai,
@@ -69,11 +134,65 @@ export default function ChartsSection({
   onHapusFocusTren,
   onPilihIrisanDonat,
 }: ChartsSectionProps) {
+  const [modeRing, setModeRing] = useState<'UTAMA' | 'LAINNYA'>('UTAMA');
+  const [hoveredRing, setHoveredRing] = useState<string | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!dropdownOpen && !menuOpen) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (dropdownOpen && dropdownRef.current && !dropdownRef.current.contains(target)) {
+        setDropdownOpen(false);
+      }
+      if (menuOpen && menuRef.current && !menuRef.current.contains(target)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [dropdownOpen, menuOpen]);
+
+  useEffect(() => {
+    if (
+      irisanDonatAktif === 'DISURATI_TUTUP' ||
+      irisanDonatAktif === 'SP_BA_307' ||
+      irisanDonatAktif === 'MASALAH_LAIN'
+    ) {
+      setModeRing('LAINNYA');
+    } else if (
+      irisanDonatAktif === 'SPP' ||
+      irisanDonatAktif === 'PHP' ||
+      irisanDonatAktif === 'LOKET'
+    ) {
+      setModeRing('UTAMA');
+    }
+  }, [irisanDonatAktif]);
+
   const sppCount = stats.perStatus['Diproses SPP'] || 0;
+  const phpCount = stats.perStatus['PHP'] || 0;
+  const loketCount = stats.perStatus['LOKET'] || 0;
   const disuratiTutupCount =
     (stats.perStatus['Disurati'] || 0) + (stats.perStatus['Ditutup'] || 0);
-  const selesaiGroupCount =
-    (stats.perStatus['LOKET'] || 0) + (stats.perStatus['PHP'] || 0);
+  const spBa307Count = (stats.perStatus['SP BA'] || 0) + (stats.perStatus['307'] || 0);
+  const masalahLainCount =
+    (stats.perStatus['Bermasalah'] || 0) + (stats.perStatus['Lainnya'] || 0);
+  const selesaiGroupCount = loketCount + phpCount;
+  const totalUtama = sppCount + phpCount + loketCount;
+  const totalLainnya = disuratiTutupCount + spBa307Count + masalahLainCount;
 
   // Chip filter aktif grafik
   const partsChip: string[] = [];
@@ -235,71 +354,139 @@ export default function ChartsSection({
       ? `Tabel disaring ke ${titikFokus.namaPanjang} (klik lagi untuk lepas)`
       : 'Klik bulan pada grafik untuk menyaring tabel';
 
-  // Grafik Donat
-  const totalDonat = stats.total || 1;
-  const keliling = 2 * Math.PI * 72;
-  const kelompokDonat = [
+  // Cincin Komposisi Status (Activity Rings)
+  const ringsUtama: RingItemConfig[] = [
     {
+      ...RING_SLOTS[0],
       kode: 'SPP',
       label: 'Diproses SPP',
-      jumlah: stats.perStatus['Diproses SPP'] || 0,
-      warna: '#1E78FF',
-      dotClass: 'bg-brand-blue',
-      hoverClass: 'hover:text-brand-blue',
+      jumlah: sppCount,
+      textColor: '#FF7A45',
+      denomColor: '#F29B76',
+      trackColor: '#231A22',
+      gradId: 'ringGradOuterUtama',
+      gradStops: ['#B83416', '#EA5324', '#FF7A45'],
+      badgeColor: '#F56E3D',
+      iconColor: '#FFFFFF',
     },
     {
+      ...RING_SLOTS[1],
       kode: 'PHP',
       label: 'PHP',
-      jumlah: stats.perStatus['PHP'] || 0,
-      warna: '#10B981',
-      dotClass: 'bg-emerald-500',
-      hoverClass: 'hover:text-emerald-600',
+      jumlah: phpCount,
+      textColor: '#2AE097',
+      denomColor: '#6EE7B7',
+      trackColor: '#142628',
+      gradId: 'ringGradMiddleUtama',
+      gradStops: ['#0A7853', '#13B87A', '#2CE099'],
+      badgeColor: '#1BC483',
+      iconColor: '#FFFFFF',
     },
     {
+      ...RING_SLOTS[2],
       kode: 'LOKET',
       label: 'LOKET',
-      jumlah: stats.perStatus['LOKET'] || 0,
-      warna: '#4C3277',
-      dotClass: 'bg-[#4C3277]',
-      hoverClass: 'hover:text-[#4C3277]',
-    },
-    {
-      kode: 'DISURATI_TUTUP',
-      label: 'Disurati & Ditutup',
-      jumlah: (stats.perStatus['Disurati'] || 0) + (stats.perStatus['Ditutup'] || 0),
-      warna: '#FACC15',
-      dotClass: 'bg-brand-yellow',
-      hoverClass: 'hover:text-amber-500',
-    },
-    {
-      kode: 'SP_BA_307',
-      label: 'SP BA & 307',
-      jumlah: (stats.perStatus['SP BA'] || 0) + (stats.perStatus['307'] || 0),
-      warna: '#06B6D4',
-      dotClass: 'bg-cyan-500',
-      hoverClass: 'hover:text-cyan-600',
-    },
-    {
-      kode: 'MASALAH_LAIN',
-      label: 'Bermasalah & Lainnya',
-      jumlah: (stats.perStatus['Bermasalah'] || 0) + (stats.perStatus['Lainnya'] || 0),
-      warna: '#FB923C',
-      dotClass: 'bg-brand-orange',
-      hoverClass: 'hover:text-brand-orange',
+      jumlah: loketCount,
+      textColor: '#A594FF',
+      denomColor: '#C4B5FD',
+      trackColor: '#1D1B32',
+      gradId: 'ringGradInnerUtama',
+      gradStops: ['#5341B8', '#7B68E8', '#A594FF'],
+      badgeColor: '#8D7AF5',
+      iconColor: '#FFFFFF',
     },
   ];
 
-  let donatOffset = 0;
-  const segmenDonat = kelompokDonat.map((k) => {
-    const panjang = (k.jumlah / totalDonat) * keliling;
-    const currentOffset = donatOffset;
-    donatOffset += panjang;
-    return { ...k, panjang, offset: currentOffset };
-  });
+  const ringsLainnya: RingItemConfig[] = [
+    {
+      ...RING_SLOTS[0],
+      kode: 'DISURATI_TUTUP',
+      label: 'Disurati & Ditutup',
+      jumlah: disuratiTutupCount,
+      textColor: '#FBBF24',
+      denomColor: '#FCD34D',
+      trackColor: '#262118',
+      gradId: 'ringGradOuterLainnya',
+      gradStops: ['#B45309', '#F59E0B', '#FBBF24'],
+      badgeColor: '#FBBF24',
+      iconColor: '#0D1126',
+    },
+    {
+      ...RING_SLOTS[1],
+      kode: 'SP_BA_307',
+      label: 'SP BA & 307',
+      jumlah: spBa307Count,
+      textColor: '#38BDF8',
+      denomColor: '#7DD3FC',
+      trackColor: '#142431',
+      gradId: 'ringGradMiddleLainnya',
+      gradStops: ['#0369A1', '#0EA5E9', '#38BDF8'],
+      badgeColor: '#38BDF8',
+      iconColor: '#0D1126',
+    },
+    {
+      ...RING_SLOTS[2],
+      kode: 'MASALAH_LAIN',
+      label: 'Bermasalah & Lainnya',
+      jumlah: masalahLainCount,
+      textColor: '#FB7185',
+      denomColor: '#FDA4AF',
+      trackColor: '#291724',
+      gradId: 'ringGradInnerLainnya',
+      gradStops: ['#BE123C', '#F43F5E', '#FB7185'],
+      badgeColor: '#F43F5E',
+      iconColor: '#FFFFFF',
+    },
+  ];
 
-  const fokusDonat =
-    kelompokDonat.find((k) => k.kode === (irisanDonatAktif || donatSegmenDipilih)) ||
-    kelompokDonat[0];
+  const activeRings = modeRing === 'UTAMA' ? ringsUtama : ringsLainnya;
+  const ringDenominator = modeRing === 'UTAMA' ? stats.total : totalLainnya;
+  const ringDenomSuffix = modeRing === 'UTAMA' ? 'berkas' : 'lainnya';
+  const allRings = [...ringsUtama, ...ringsLainnya];
+  const activeFilterRing = irisanDonatAktif
+    ? allRings.find((r) => r.kode === irisanDonatAktif) || null
+    : null;
+  const hoveredInView =
+    hoveredRing && activeRings.some((r) => r.kode === hoveredRing) ? hoveredRing : null;
+  const activeInView =
+    irisanDonatAktif && activeRings.some((r) => r.kode === irisanDonatAktif)
+      ? irisanDonatAktif
+      : null;
+  const focusKode = hoveredInView || activeInView;
+  const focusedRingInView = focusKode
+    ? activeRings.find((r) => r.kode === focusKode) || null
+    : null;
+
+  const ringSubtitle =
+    stats.total === 0
+      ? 'Belum ada data berkas OPNAME yang tersedia untuk ditampilkan.'
+      : activeFilterRing
+      ? `Menyaring tabel ke ${activeFilterRing.label} (${activeFilterRing.jumlah.toLocaleString('id-ID')} berkas). Klik lagi untuk lepas.`
+      : modeRing === 'UTAMA'
+      ? 'Proporsi berkas Diproses SPP, selesai PHP, dan selesai LOKET dari total berkas. Klik ring untuk saring.'
+      : 'Kelompok status tambahan: Disurati & Ditutup, SP BA & 307, serta Bermasalah. Klik ring untuk saring.';
+
+  const miniSeri = seri.slice(-14);
+  const maxMiniTotal = Math.max(...miniSeri.map((m) => m.total), 1);
+  const maxMiniSelesai = Math.max(...miniSeri.map((m) => m.selesai), 1);
+  const sparkPoints =
+    miniSeri.length >= 2
+      ? miniSeri.map((m, idx) => ({
+          x: 4 + (idx / (miniSeri.length - 1)) * 100,
+          y: 34 - (m.selesai / maxMiniSelesai) * 26,
+        }))
+      : [];
+  const sparkLineD =
+    sparkPoints.length >= 2
+      ? sparkPoints
+          .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+          .join(' ')
+      : '';
+  const sparkAreaD =
+    sparkPoints.length >= 2
+      ? `${sparkLineD} L ${sparkPoints[sparkPoints.length - 1].x.toFixed(1)} 38 L ${sparkPoints[0].x.toFixed(1)} 38 Z`
+      : '';
+  const lastSparkPt = sparkPoints.length >= 2 ? sparkPoints[sparkPoints.length - 1] : null;
 
   return (
     <>
@@ -374,9 +561,9 @@ export default function ChartsSection({
           <section
             id="section-visual-grafik"
             aria-label="Grafik Tren dan Komposisi Berkas"
-            className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+            className="grid grid-cols-1 xl:grid-cols-12 gap-6"
           >
-            <div className="lg:col-span-8 bg-white rounded-[20px] p-6 shadow-card flex flex-col justify-between min-w-0">
+            <div className="xl:col-span-7 bg-white rounded-[20px] p-6 shadow-card flex flex-col justify-between min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                   <h3 className="text-[17px] font-bold text-slate-900">
@@ -718,91 +905,454 @@ export default function ChartsSection({
               </div>
             </div>
 
-            <div className="lg:col-span-4 bg-white rounded-[20px] p-6 shadow-card flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[17px] font-bold text-slate-900">Komposisi Status Berkas</h3>
-                <span className="text-[11px] font-semibold text-slate-400">Klik irisan</span>
+            <div className="xl:col-span-5 bg-[#0D1126] text-white rounded-[20px] p-5 sm:p-6 shadow-card border border-white/[0.08] flex flex-col justify-between min-w-0">
+              {/* Header: Judul + Pill Dropdown + Overflow Menu */}
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+                    <h3 className="text-[18px] font-bold text-white tracking-tight">
+                      Komposisi Status
+                    </h3>
+                    <div ref={dropdownRef} className="relative">
+                      <button
+                        type="button"
+                        id="btn-ring-mode-dropdown"
+                        onClick={() => {
+                          setDropdownOpen((prev) => !prev);
+                          setMenuOpen(false);
+                        }}
+                        aria-haspopup="menu"
+                        aria-expanded={dropdownOpen}
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.08] hover:bg-white/[0.13] border border-white/[0.1] text-[12px] font-semibold text-slate-200 flex items-center gap-1.5 transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                      >
+                        <span>{modeRing === 'UTAMA' ? 'Utama' : 'Lainnya'}</span>
+                        <svg
+                          className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                            dropdownOpen ? 'rotate-180' : ''
+                          }`}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+
+                      {dropdownOpen && (
+                        <div
+                          role="menu"
+                          aria-label="Pilih kelompok status"
+                          className="absolute left-0 top-full mt-1.5 w-52 rounded-xl bg-[#161B36] border border-white/10 shadow-tooltip py-1.5 z-20"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setModeRing('UTAMA');
+                              setDropdownOpen(false);
+                            }}
+                            className={`w-full px-3 py-2 text-left text-[12px] flex items-center justify-between gap-2 transition-smooth ${
+                              modeRing === 'UTAMA'
+                                ? 'bg-white/[0.1] text-white font-bold'
+                                : 'text-slate-300 hover:bg-white/[0.06] hover:text-white font-medium'
+                            }`}
+                          >
+                            <span>Status Utama</span>
+                            <span className="text-[11px] text-slate-400 tabular-nums">
+                              {`${totalUtama.toLocaleString('id-ID')} berkas`}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setModeRing('LAINNYA');
+                              setDropdownOpen(false);
+                            }}
+                            className={`w-full px-3 py-2 text-left text-[12px] flex items-center justify-between gap-2 transition-smooth ${
+                              modeRing === 'LAINNYA'
+                                ? 'bg-white/[0.1] text-white font-bold'
+                                : 'text-slate-300 hover:bg-white/[0.06] hover:text-white font-medium'
+                            }`}
+                          >
+                            <span>Status Lainnya</span>
+                            <span className="text-[11px] text-slate-400 tabular-nums">
+                              {`${totalLainnya.toLocaleString('id-ID')} berkas`}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div ref={menuRef} className="relative shrink-0">
+                    <button
+                      type="button"
+                      id="btn-ring-more-menu"
+                      aria-label="Opsi grafik komposisi"
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      onClick={() => {
+                        setMenuOpen((prev) => !prev);
+                        setDropdownOpen(false);
+                      }}
+                      className="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                    >
+                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <circle cx="5" cy="12" r="1.8" />
+                        <circle cx="12" cy="12" r="1.8" />
+                        <circle cx="19" cy="12" r="1.8" />
+                      </svg>
+                    </button>
+
+                    {menuOpen && (
+                      <div
+                        role="menu"
+                        aria-label="Menu opsi grafik komposisi"
+                        className="absolute right-0 top-full mt-1.5 w-52 rounded-xl bg-[#161B36] border border-white/10 shadow-tooltip py-1.5 z-20"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setModeRing((prev) => (prev === 'UTAMA' ? 'LAINNYA' : 'UTAMA'));
+                            setMenuOpen(false);
+                          }}
+                          className="w-full px-3 py-2 text-left text-[12px] font-medium text-slate-200 hover:bg-white/[0.07] hover:text-white transition-smooth"
+                        >
+                          {modeRing === 'UTAMA' ? 'Lihat Status Lainnya' : 'Lihat Status Utama'}
+                        </button>
+                        {irisanDonatAktif && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              onPilihIrisanDonat(irisanDonatAktif);
+                              setMenuOpen(false);
+                            }}
+                            className="w-full px-3 py-2 text-left text-[12px] font-medium text-amber-300 hover:bg-white/[0.07] transition-smooth"
+                          >
+                            Lepas filter aktif
+                          </button>
+                        )}
+                        <div className="my-1 border-t border-white/[0.08]" />
+                        <div className="px-3 py-1.5 text-[11px] font-medium text-slate-400 tabular-nums">
+                          {`Total ${stats.total.toLocaleString('id-ID')} berkas`}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <p className="text-[12.5px] leading-relaxed text-slate-400 mt-2">
+                  {ringSubtitle}
+                </p>
               </div>
-              <div className="relative flex items-center justify-center my-2 select-none">
-                <svg
-                  id="donut-chart-svg"
-                  viewBox="0 0 310 250"
-                  className="w-full max-w-[310px] h-auto overflow-visible"
+
+              {/* Body Tengah: Metrik Kiri + Concentric Activity Rings Kanan */}
+              <div className="flex flex-col min-[420px]:flex-row items-center justify-between gap-3 2xl:gap-4 my-4">
+                <div
+                  id="donut-legend-grid"
+                  className="flex flex-col gap-2 w-full min-[420px]:w-auto flex-1 min-w-0"
                 >
-                  <g transform="rotate(-90 155 128)">
-                    {segmenDonat.map((k) => {
-                      const aktif =
-                        irisanDonatAktif === k.kode ||
-                        (!irisanDonatAktif && donatSegmenDipilih === k.kode);
+                  {activeRings.map((ring) => {
+                    const aktif = irisanDonatAktif === ring.kode;
+                    const hovered = hoveredInView === ring.kode;
+                    const dimmed = Boolean(focusKode && focusKode !== ring.kode);
+                    return (
+                      <button
+                        key={ring.kode}
+                        type="button"
+                        onClick={() => onPilihIrisanDonat(ring.kode)}
+                        onMouseEnter={() => setHoveredRing(ring.kode)}
+                        onMouseLeave={() =>
+                          setHoveredRing((prev) => (prev === ring.kode ? null : prev))
+                        }
+                        aria-pressed={aktif}
+                        className={`group text-left rounded-xl px-2.5 py-2 -mx-2.5 transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
+                          aktif
+                            ? 'bg-white/[0.08] ring-1 ring-white/15'
+                            : hovered
+                            ? 'bg-white/[0.05]'
+                            : 'hover:bg-white/[0.04]'
+                        } ${dimmed ? 'opacity-55' : ''}`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[12px] font-medium text-slate-300 truncate">
+                            {ring.label}
+                          </span>
+                          <span className="text-[10.5px] font-semibold text-slate-400 tabular-nums shrink-0">
+                            {formatPersen(ring.jumlah, stats.total)}
+                          </span>
+                          {aktif && (
+                            <span className="px-1.5 py-0.5 rounded bg-white/15 text-[9.5px] font-bold text-white uppercase tracking-wide shrink-0">
+                              Aktif
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-baseline gap-1.5 mt-0.5 tabular-nums flex-wrap">
+                          <span
+                            className="text-[23px] 2xl:text-[26px] leading-none font-extrabold tracking-tight"
+                            style={{ color: ring.textColor }}
+                          >
+                            {ring.jumlah.toLocaleString('id-ID')}
+                          </span>
+                          <span
+                            className="text-[11.5px] 2xl:text-[12px] font-semibold"
+                            style={{ color: ring.denomColor }}
+                          >
+                            {`/ ${ringDenominator.toLocaleString('id-ID')} ${ringDenomSuffix}`}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="relative flex items-center justify-center shrink-0 select-none">
+                  <svg
+                    id="donut-chart-svg"
+                    viewBox="0 0 220 220"
+                    aria-label="Grafik cincin komposisi status berkas"
+                    className="w-[164px] h-[164px] 2xl:w-[188px] 2xl:h-[188px] overflow-visible"
+                  >
+                    <defs>
+                      {activeRings.map((ring) => (
+                        <linearGradient
+                          key={ring.gradId}
+                          id={ring.gradId}
+                          gradientUnits="userSpaceOnUse"
+                          x1="200"
+                          y1="160"
+                          x2="30"
+                          y2="50"
+                        >
+                          <stop offset="0%" stopColor={ring.gradStops[0]} />
+                          <stop offset="55%" stopColor={ring.gradStops[1]} />
+                          <stop offset="100%" stopColor={ring.gradStops[2]} />
+                        </linearGradient>
+                      ))}
+                      <filter id="ringBadgeShadow" x="-40%" y="-40%" width="180%" height="180%">
+                        <feDropShadow
+                          dx="0"
+                          dy="1"
+                          stdDeviation="1.5"
+                          floodColor="#050814"
+                          floodOpacity="0.65"
+                        />
+                      </filter>
+                      <filter id="ringActiveGlow" x="-25%" y="-25%" width="150%" height="150%">
+                        <feDropShadow
+                          dx="0"
+                          dy="0"
+                          stdDeviation="3.5"
+                          floodColor="#FFFFFF"
+                          floodOpacity="0.28"
+                        />
+                      </filter>
+                    </defs>
+
+                    {/* Layer 1: Background ring tracks */}
+                    {activeRings.map((ring) => {
+                      const isDimmed = Boolean(focusKode && focusKode !== ring.kode);
                       return (
                         <circle
-                          key={k.kode}
-                          id={`donut-seg-${k.kode}`}
-                          onClick={() => onPilihIrisanDonat(k.kode)}
-                          cx="155"
-                          cy="128"
-                          r="72"
+                          key={`track-${ring.kode}`}
+                          cx="110"
+                          cy="110"
+                          r={ring.r}
                           fill="none"
-                          stroke={k.warna}
-                          strokeWidth={aktif ? '28' : '23'}
-                          style={{
-                            opacity: irisanDonatAktif && irisanDonatAktif !== k.kode ? '0.55' : '1',
-                          }}
-                          className="donut-segment"
-                          strokeDasharray={`${k.panjang.toFixed(2)} ${keliling.toFixed(2)}`}
-                          strokeDashoffset={(-k.offset).toFixed(2)}
+                          stroke={ring.trackColor}
+                          strokeWidth={ring.strokeWidth}
+                          style={{ opacity: isDimmed ? 0.55 : 1 }}
+                          className="activity-ring-track"
+                          onClick={() => onPilihIrisanDonat(ring.kode)}
+                          onMouseEnter={() => setHoveredRing(ring.kode)}
+                          onMouseLeave={() =>
+                            setHoveredRing((prev) => (prev === ring.kode ? null : prev))
+                          }
                         />
                       );
                     })}
-                    <circle
-                      cx="155"
-                      cy="128"
-                      r="57"
-                      fill="none"
-                      stroke="#FFFFFF"
-                      strokeOpacity="0.34"
-                      strokeWidth="7"
-                      className="pointer-events-none"
-                    />
-                  </g>
-                  <text
-                    x="155"
-                    y="124"
-                    textAnchor="middle"
-                    className="text-[26px] font-extrabold fill-slate-900 tabular-nums"
-                  >
-                    {formatPersen(fokusDonat.jumlah, stats.total)}
-                  </text>
-                  <text
-                    x="155"
-                    y="143"
-                    textAnchor="middle"
-                    className="text-[10.5px] font-semibold fill-slate-500"
-                  >
-                    {fokusDonat.label}
-                  </text>
-                </svg>
+
+                    {/* Layer 2: Progress arcs clockwise from 12 o'clock */}
+                    <g transform="rotate(-90 110 110)">
+                      {activeRings.map((ring) => {
+                        const circumference = 2 * Math.PI * ring.r;
+                        const ratio =
+                          ringDenominator > 0 ? Math.min(1, ring.jumlah / ringDenominator) : 0;
+                        const arcLen =
+                          ring.jumlah > 0 && ringDenominator > 0
+                            ? ratio >= 0.999
+                              ? circumference
+                              : Math.max(ratio * circumference, 4)
+                            : 0;
+                        const aktif = irisanDonatAktif === ring.kode;
+                        const isFocused = focusKode === ring.kode;
+                        const isDimmed = Boolean(focusKode && focusKode !== ring.kode);
+
+                        return (
+                          <circle
+                            key={ring.kode}
+                            id={`donut-seg-${ring.kode}`}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`${ring.label}: ${ring.jumlah.toLocaleString('id-ID')} berkas (${formatPersen(ring.jumlah, stats.total)})`}
+                            aria-pressed={aktif}
+                            onClick={() => onPilihIrisanDonat(ring.kode)}
+                            onMouseEnter={() => setHoveredRing(ring.kode)}
+                            onMouseLeave={() =>
+                              setHoveredRing((prev) => (prev === ring.kode ? null : prev))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onPilihIrisanDonat(ring.kode);
+                              }
+                            }}
+                            cx="110"
+                            cy="110"
+                            r={ring.r}
+                            fill="none"
+                            stroke={`url(#${ring.gradId})`}
+                            strokeWidth={ring.strokeWidth}
+                            strokeLinecap={arcLen > 0 ? 'round' : 'butt'}
+                            strokeDasharray={`${arcLen.toFixed(2)} ${circumference.toFixed(2)}`}
+                            strokeOpacity={arcLen > 0 ? 1 : 0}
+                            filter={isFocused && arcLen > 0 ? 'url(#ringActiveGlow)' : undefined}
+                            style={{ opacity: isDimmed ? 0.35 : 1 }}
+                            className="activity-ring-arc"
+                          >
+                            <title>{`${ring.label}: ${ring.jumlah.toLocaleString('id-ID')} berkas (${formatPersen(ring.jumlah, stats.total)})`}</title>
+                          </circle>
+                        );
+                      })}
+                    </g>
+
+                    {/* Layer 3: Unrotated 12 o'clock icon badges */}
+                    <g className="pointer-events-none">
+                      {activeRings.map((ring) => {
+                        const isDimmed = Boolean(focusKode && focusKode !== ring.kode);
+                        const badgeOpacity = isDimmed ? 0.45 : ring.jumlah === 0 ? 0.55 : 1;
+                        return (
+                          <g
+                            key={`badge-${ring.kode}`}
+                            transform={`translate(110, ${ring.badgeY})`}
+                            style={{ opacity: badgeOpacity, transition: 'opacity 0.22s ease' }}
+                          >
+                            <circle
+                              r="8.2"
+                              fill={ring.badgeColor}
+                              filter="url(#ringBadgeShadow)"
+                            />
+                            {renderRingBadgeIcon(ring.icon, ring.iconColor)}
+                          </g>
+                        );
+                      })}
+                    </g>
+
+                    {/* Layer 4: Center percentage readout on hover/active */}
+                    {focusedRingInView && (
+                      <g className="pointer-events-none">
+                        <text
+                          x="110"
+                          y="115"
+                          textAnchor="middle"
+                          fill="#FFFFFF"
+                          fontSize="15"
+                          fontWeight="800"
+                          className="tabular-nums"
+                        >
+                          {formatPersen(focusedRingInView.jumlah, stats.total)}
+                        </text>
+                      </g>
+                    )}
+                  </svg>
+                </div>
               </div>
-              <div
-                id="donut-legend-grid"
-                className="grid grid-cols-1 2xl:grid-cols-2 gap-y-2 gap-x-3 text-[11.5px] font-semibold text-slate-700 pt-1"
-              >
-                {kelompokDonat.map((k) => {
-                  const aktif = irisanDonatAktif === k.kode;
-                  return (
-                    <button
-                      key={k.kode}
-                      type="button"
-                      onClick={() => onPilihIrisanDonat(k.kode)}
-                      className={`flex items-center gap-1.5 text-left ${k.hoverClass} ${
-                        aktif ? 'underline font-bold' : ''
-                      } transition-smooth`}
+
+              {/* Footer: Total Berkas & Tuntas dengan Mini Visual Tren */}
+              <div className="border-t border-white/[0.08] pt-4 mt-1 grid grid-cols-2 gap-4">
+                <div className="relative overflow-hidden rounded-lg py-0.5 pr-1">
+                  {miniSeri.length > 0 && (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 110 38"
+                      preserveAspectRatio="none"
+                      className="pointer-events-none absolute right-0 bottom-0 w-24 sm:w-28 h-9 opacity-30"
                     >
-                      <span className={`w-2.5 h-2.5 rounded-full ${k.dotClass} shrink-0`} />
-                      <span className="truncate">{`${k.label} (${formatPersen(k.jumlah, stats.total)})`}</span>
-                    </button>
-                  );
-                })}
+                      {miniSeri.map((m, idx) => {
+                        const barH = Math.max(3, (m.total / maxMiniTotal) * 34);
+                        const x = 110 - (miniSeri.length - idx) * 7.5;
+                        return (
+                          <rect
+                            key={m.ym}
+                            x={x.toFixed(1)}
+                            y={(38 - barH).toFixed(1)}
+                            width="4.5"
+                            height={barH.toFixed(1)}
+                            rx="1"
+                            fill="#64748B"
+                          />
+                        );
+                      })}
+                    </svg>
+                  )}
+                  <div className="relative z-10">
+                    <p className="text-[11.5px] font-medium text-slate-400">Total Berkas</p>
+                    <div className="flex items-baseline gap-1.5 mt-1 tabular-nums flex-wrap">
+                      <span className="text-[22px] sm:text-[24px] font-extrabold text-white tracking-tight leading-none">
+                        {stats.total.toLocaleString('id-ID')}
+                      </span>
+                      <span className="text-[12px] font-medium text-slate-400">berkas</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative overflow-hidden rounded-lg py-0.5 pr-1">
+                  {lastSparkPt && (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 110 38"
+                      preserveAspectRatio="none"
+                      className="pointer-events-none absolute right-0 bottom-0 w-24 sm:w-28 h-9 opacity-45"
+                    >
+                      <defs>
+                        <linearGradient id="footerSparkGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#94A3B8" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.0" />
+                        </linearGradient>
+                      </defs>
+                      <path d={sparkAreaD} fill="url(#footerSparkGrad)" />
+                      <path
+                        d={sparkLineD}
+                        fill="none"
+                        stroke="#64748B"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <circle
+                        cx={lastSparkPt.x.toFixed(1)}
+                        cy={lastSparkPt.y.toFixed(1)}
+                        r="2.3"
+                        fill="#0D1126"
+                        stroke="#94A3B8"
+                        strokeWidth="1.4"
+                      />
+                    </svg>
+                  )}
+                  <div className="relative z-10">
+                    <p className="text-[11.5px] font-medium text-slate-400">Tuntas</p>
+                    <div className="flex items-baseline gap-1.5 mt-1 tabular-nums flex-wrap">
+                      <span className="text-[22px] sm:text-[24px] font-extrabold text-white tracking-tight leading-none">
+                        {formatPersen(selesaiGroupCount, stats.total)}
+                      </span>
+                      <span className="text-[12px] font-medium text-slate-400">selesai</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
