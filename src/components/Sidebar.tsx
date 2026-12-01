@@ -9,7 +9,6 @@ interface SidebarProps {
   peran: Peran;
   desktopFixed: boolean;
   halamanAktif: HalamanAktif;
-  jumlahDrafVerifikasi?: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onPindahHalaman: (halaman: HalamanAktif) => void;
@@ -22,7 +21,6 @@ export default function Sidebar({
   peran,
   desktopFixed,
   halamanAktif,
-  jumlahDrafVerifikasi = 0,
   mobileOpen,
   onCloseMobile,
   onPindahHalaman,
@@ -173,15 +171,9 @@ export default function Sidebar({
                     </svg>
                     <span>Kelola Berkas</span>
                   </span>
-                  {jumlahDrafVerifikasi > 0 ? (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 tabular-nums">
-                      {jumlahDrafVerifikasi} draf
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
-                      ADMIN
-                    </span>
-                  )}
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
+                    ADMIN
+                  </span>
                 </button>
               )}
 

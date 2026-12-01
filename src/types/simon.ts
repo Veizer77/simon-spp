@@ -22,7 +22,7 @@ export type HalamanAktif =
   | 'kolom';
 export type ModeKolom = 'ringkas' | 'opname';
 export type ModeImpor = 'GANTI_PENUH' | 'GABUNG';
-export type KelolaTab = 'ALL' | 'DRAF' | 'AKTIF' | 'LEBIH_14' | 'JANGGAL';
+export type KelolaTab = 'ALL' | 'AKTIF' | 'LEBIH_14' | 'JANGGAL';
 export type RentangGrafik = '6B' | 'ALL';
 export type UrutanBerkas =
   | 'DEFAULT'
@@ -260,86 +260,4 @@ export interface PersistedAppState {
   config: SimonConfig;
   daftarBerkas: BerkasRecord[];
   riwayatUnggahan: RiwayatUnggahanItem[];
-}
-
-export type AksiDrafPerubahan = 'UBAH' | 'TAMBAH' | 'HAPUS';
-
-export interface DrafBidangDiff {
-  field: string;
-  label: string;
-  sebelum: string;
-  sesudah: string;
-}
-
-export interface DrafPerubahanItem {
-  id: string;
-  aksi: AksiDrafPerubahan;
-  waktuDiubah: string;
-  berkasLama?: BerkasRecord;
-  berkasBaru?: BerkasRecord;
-  bidangBerubah: DrafBidangDiff[];
-}
-
-export interface SheetsSyncConfigPublic {
-  configured: boolean;
-  webAppUrl: string;
-  sheetName: string;
-  hasToken: boolean;
-  tokenPreview: string;
-  managedByEnv: boolean;
-  lastSyncAt: string | null;
-  lastSyncSummary: string | null;
-}
-
-export interface SheetsSyncRowPayload {
-  id: string;
-  kunci: string;
-  noBerkas: string;
-  tahun: string;
-  noBerkasGabung: string;
-  noBerkasUkur: string;
-  nonUkur: string;
-  nama: string;
-  desa: string;
-  kecamatan: string;
-  permohonan: string;
-  namaPU: string;
-  tglSPK: string;
-  tglSetorPU: string;
-  namaPG: string;
-  korsubTematik: string;
-  korsubSurvei: string;
-  kasi: string;
-  posisi: string;
-  tanggalPosisi: string;
-  keterangan: string;
-  kunciLama?: string;
-}
-
-export interface SheetsSyncPushResult {
-  ok: boolean;
-  message?: string;
-  updated?: number;
-  inserted?: number;
-  deleted?: number;
-  spreadsheetName?: string;
-  sheetName?: string;
-  syncedAt?: string;
-}
-
-export interface SheetsSyncTestResult {
-  ok: boolean;
-  message?: string;
-  spreadsheetName?: string;
-  sheetName?: string;
-  totalRows?: number;
-}
-
-export interface SheetsSyncPullResult {
-  ok: boolean;
-  message?: string;
-  spreadsheetName?: string;
-  sheetName?: string;
-  totalRows?: number;
-  matrix?: unknown[][];
 }
