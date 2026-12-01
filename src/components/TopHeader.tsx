@@ -97,6 +97,8 @@ export default function TopHeader({
     { id: 'beranda', label: 'Beranda' },
     { id: 'pantau', label: 'Pantau Berkas' },
     { id: 'rekap', label: 'Rekap & Tunggakan' },
+    { id: 'riwayat', label: 'Riwayat' },
+    { id: 'atur', label: 'Status & Nama' },
   ];
 
   return (

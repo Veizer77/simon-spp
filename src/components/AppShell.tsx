@@ -26,8 +26,8 @@ const ROUTE_MAP: Record<HalamanAktif, string> = {
   rekap: '/rekap',
   kelola: '/admin/kelola',
   unggah: '/admin/unggah',
-  riwayat: '/admin/riwayat',
-  atur: '/admin/atur',
+  riwayat: '/riwayat',
+  atur: '/atur',
   kolom: '/admin/kolom',
 };
 
@@ -37,6 +37,8 @@ function pathnameToHalaman(pathname: string): HalamanAktif {
   if (pathname.startsWith('/admin/rekap')) return 'rekap';
   if (pathname.startsWith('/pantau')) return 'pantau';
   if (pathname.startsWith('/rekap')) return 'rekap';
+  if (pathname.startsWith('/riwayat')) return 'riwayat';
+  if (pathname.startsWith('/atur')) return 'atur';
   if (pathname.startsWith('/admin/kelola')) return 'kelola';
   if (pathname.startsWith('/admin/unggah')) return 'unggah';
   if (pathname.startsWith('/admin/riwayat')) return 'riwayat';
@@ -131,11 +133,7 @@ export default function AppShell({
   const navigateTo = useCallback(
     (halaman: HalamanAktif, query?: string) => {
       if (
-        (halaman === 'kelola' ||
-          halaman === 'unggah' ||
-          halaman === 'riwayat' ||
-          halaman === 'atur' ||
-          halaman === 'kolom') &&
+        (halaman === 'kelola' || halaman === 'unggah' || halaman === 'kolom') &&
         peran !== 'ADMIN'
       ) {
         showToast('Hanya Admin yang berwenang mengakses halaman ini.');
@@ -145,7 +143,11 @@ export default function AppShell({
       }
       const base =
         peran === 'ADMIN' &&
-        (halaman === 'beranda' || halaman === 'pantau' || halaman === 'rekap')
+        (halaman === 'beranda' ||
+          halaman === 'pantau' ||
+          halaman === 'rekap' ||
+          halaman === 'riwayat' ||
+          halaman === 'atur')
           ? `/admin/${halaman}`
           : ROUTE_MAP[halaman] || '/';
       router.push(query ? `${base}?${query}` : base);
