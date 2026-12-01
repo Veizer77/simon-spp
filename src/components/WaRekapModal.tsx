@@ -193,37 +193,44 @@ export default function WaRekapModal({
       lines.push('(Belum ada petugas yang dipilih — centang nama petugas di sebelah kiri)');
     } else {
       const batasDaftar = tunggal ? 30 : 10;
+      const judulDaftarBerkas =
+        mode === 'PU' ? 'Daftar Berkas Belum Setor PU' : 'Daftar Berkas Aktif PG';
+
       terpilih.forEach((r, idx) => {
         const bagian: string[] = [];
         if (opsi.totalBerkas) bagian.push(`Total ${r.total}`);
+        if (opsi.persenTuntas) bagian.push(`Tuntas ${r.selesai} (${r.persenTuntas}%)`);
         if (opsi.jumlahAktif) bagian.push(`Belum Tuntas ${r.aktif}`);
         if (opsi.belumSetor) bagian.push(`${belumSetorLabel} ${r.belumSetor}`);
-        if (opsi.tunggakanBatas) bagian.push(`${batasLabel}: ${r.tunggakanBatas}`);
+        if (opsi.tunggakanBatas) bagian.push(`Tunggakan ${batasLabel}: ${r.tunggakanBatas}`);
 
         const detailTeks = bagian.join(' | ');
-        const suffixTuntas = opsi.persenTuntas
-          ? ` (Tuntas ${r.persenTuntas}% / ${r.selesai} berkas)`
-          : '';
 
         if (tunggal) {
           lines.push(`*${r.nama}*`);
           if (opsi.totalBerkas) lines.push(`• Total Berkas: ${r.total}`);
-          if (opsi.jumlahAktif) lines.push(`• Belum Tuntas: ${r.aktif}`);
-          if (opsi.belumSetor) lines.push(`• ${belumSetorLabel}: ${r.belumSetor}`);
-          if (opsi.tunggakanBatas) lines.push(`• Tunggakan ${batasLabel}: ${r.tunggakanBatas}`);
           if (opsi.persenTuntas) {
             lines.push(`• Selesai / Tuntas: ${r.selesai} berkas (${r.persenTuntas}%)`);
           }
+          if (opsi.jumlahAktif) lines.push(`• Belum Tuntas: ${r.aktif}`);
+          if (opsi.belumSetor) lines.push(`• ${belumSetorLabel}: ${r.belumSetor}`);
+          if (opsi.tunggakanBatas) lines.push(`• Tunggakan ${batasLabel}: ${r.tunggakanBatas}`);
         } else {
           const barisUtama = detailTeks
-            ? `${idx + 1}. *${r.nama}*: ${detailTeks}${suffixTuntas}`
-            : `${idx + 1}. *${r.nama}*${suffixTuntas}`;
+            ? `${idx + 1}. *${r.nama}*: ${detailTeks}`
+            : `${idx + 1}. *${r.nama}*`;
           lines.push(barisUtama);
         }
 
         if (opsi.daftarNomorBerkas) {
           const listB = berkasPerPetugas.get(r.nama) || [];
           if (listB.length > 0) {
+            if (tunggal) {
+              lines.push('');
+              lines.push(`*${judulDaftarBerkas} (${listB.length}):*`);
+            } else {
+              lines.push(`   _${judulDaftarBerkas} (${listB.length}):_`);
+            }
             listB.slice(0, batasDaftar).forEach((b) => {
               const no = b.noBerkasUkur || b.nonUkur || b.berkas;
               const h = hitungLamaHari(b.tglSPKISO || b.tanggalPosisiISO);
@@ -284,6 +291,7 @@ export default function WaRekapModal({
   const daftarCheckboxIsi: { key: keyof OpsiIsiPesan; label: string }[] = [
     { key: 'judulRingkasan', label: 'Judul & Ringkasan Total' },
     { key: 'totalBerkas', label: 'Total Berkas' },
+    { key: 'persenTuntas', label: 'Selesai / Tuntas (%)' },
     { key: 'jumlahAktif', label: 'Belum Tuntas' },
     {
       key: 'belumSetor',
@@ -293,7 +301,6 @@ export default function WaRekapModal({
       key: 'tunggakanBatas',
       label: mode === 'PU' ? 'Tunggakan > 10 Hari' : 'Tunggakan > 4 Hari',
     },
-    { key: 'persenTuntas', label: 'Jumlah & % Tuntas' },
     {
       key: 'daftarNomorBerkas',
       label:
@@ -307,6 +314,9 @@ export default function WaRekapModal({
   return (
     <div
       id="modal-wa-rekap"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Susun Pesan WhatsApp Rekap"
       onClick={(e) => {
         if (e.target === e.currentTarget) onTutup();
       }}

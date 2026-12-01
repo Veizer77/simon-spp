@@ -120,12 +120,12 @@ export default function KpiCardsSection({
           : 'text-[12.5px] font-semibold text-slate-500 transition-smooth truncate';
 
         const valCls = aktif
-          ? 'text-[28px] leading-none font-extrabold text-white tracking-tight tabular-nums transition-smooth'
-          : 'text-[28px] leading-none font-extrabold text-slate-900 tracking-tight tabular-nums transition-smooth';
+          ? 'text-[24px] 2xl:text-[28px] leading-none font-extrabold text-white tracking-tight tabular-nums transition-smooth'
+          : 'text-[24px] 2xl:text-[28px] leading-none font-extrabold text-slate-900 tracking-tight tabular-nums transition-smooth';
 
         const subCls = aktif
-          ? 'text-[12px] font-semibold text-white/90 tabular-nums transition-smooth'
-          : `text-[12px] font-semibold ${cfg.subNormal} tabular-nums transition-smooth`;
+          ? 'text-[11.5px] font-semibold text-white/90 tabular-nums transition-smooth'
+          : `text-[11.5px] font-semibold ${cfg.subNormal} tabular-nums transition-smooth`;
 
         const pillCls = aktif
           ? 'opacity-100 absolute top-3 right-3.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white transition-smooth'
@@ -157,7 +157,7 @@ export default function KpiCardsSection({
                 <p id={`kpi-label-${cfg.id}`} className={labelCls}>
                   {cfg.label}
                 </p>
-                <div className="flex items-baseline gap-2 mt-1.5">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-1.5">
                   <h2 id={`kpi-val-${cfg.id}`} className={valCls}>
                     {cfg.nilai}
                   </h2>

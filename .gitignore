@@ -10,3 +10,9 @@ build/
 !.env.example
 npm-debug.log*
 .DS_Store
+/dist/
+.vinext/
+.cloudflare/
+
+.dev.vars
+.dev.vars.*

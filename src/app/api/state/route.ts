@@ -3,10 +3,32 @@ import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/db';
 import { berkas, pengaturanAplikasi, riwayatSnapshots } from '@/db/schema';
+import { isAdminRequest } from '@/lib/admin-auth';
 import type { PersistedAppState, RiwayatUnggahanItem, SimonConfig } from '@/types/simon';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const STATE_FILE = path.join(DATA_DIR, 'simon-spp-state.json');
+
+const KV_KEY_CONFIG = 'simon:config';
+const KV_KEY_BERKAS = 'simon:berkas';
+const KV_KEY_RIWAYAT = 'simon:riwayat';
+
+interface SimonKvNamespace {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
+}
+
+async function getCloudflareKv(): Promise<SimonKvNamespace | null> {
+  try {
+    const modName = 'cloudflare:workers';
+    const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
+      env?: { SIMON_STATE_KV?: SimonKvNamespace };
+    };
+    return cfMod.env?.SIMON_STATE_KV ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function GET() {
   try {
@@ -78,6 +100,36 @@ export async function GET() {
       }
     }
 
+    const kv = await getCloudflareKv();
+    if (kv) {
+      try {
+        const [cfgRaw, berkasRaw, riwayatRaw] = await Promise.all([
+          kv.get(KV_KEY_CONFIG),
+          kv.get(KV_KEY_BERKAS),
+          kv.get(KV_KEY_RIWAYAT),
+        ]);
+        if (berkasRaw) {
+          const daftarBerkas = JSON.parse(berkasRaw) as PersistedAppState['daftarBerkas'];
+          if (Array.isArray(daftarBerkas) && daftarBerkas.length > 0) {
+            const config = cfgRaw ? (JSON.parse(cfgRaw) as SimonConfig) : undefined;
+            const riwayatUnggahan = riwayatRaw
+              ? (JSON.parse(riwayatRaw) as RiwayatUnggahanItem[])
+              : [];
+            return NextResponse.json({
+              initialized: true,
+              source: 'cloudflare-kv',
+              config,
+              daftarBerkas,
+              riwayatUnggahan,
+            });
+          }
+        }
+        return NextResponse.json({ initialized: false, source: 'cloudflare-kv' });
+      } catch {
+        return NextResponse.json({ initialized: false, source: 'cloudflare-kv' });
+      }
+    }
+
     try {
       const raw = await fs.readFile(STATE_FILE, 'utf8');
       const parsed = JSON.parse(raw) as PersistedAppState;
@@ -96,6 +148,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const authorized = await isAdminRequest(request);
+    if (!authorized) {
+      return NextResponse.json(
+        { ok: false, message: 'Akses ditolak. Silakan login Admin terlebih dahulu.' },
+        { status: 401 }
+      );
+    }
+
     const body = (await request.json()) as PersistedAppState;
     if (!body || !Array.isArray(body.daftarBerkas)) {
       return NextResponse.json({ ok: false, message: 'Payload tidak valid' }, { status: 400 });
@@ -175,6 +235,19 @@ export async function POST(request: Request) {
       }
 
       return NextResponse.json({ ok: true, storage: 'postgresql' });
+    }
+
+    const kv = await getCloudflareKv();
+    if (kv) {
+      const writes: Promise<void>[] = [kv.put(KV_KEY_BERKAS, JSON.stringify(body.daftarBerkas))];
+      if (body.config) {
+        writes.push(kv.put(KV_KEY_CONFIG, JSON.stringify(body.config)));
+      }
+      if (Array.isArray(body.riwayatUnggahan)) {
+        writes.push(kv.put(KV_KEY_RIWAYAT, JSON.stringify(body.riwayatUnggahan)));
+      }
+      await Promise.all(writes);
+      return NextResponse.json({ ok: true, storage: 'cloudflare-kv' });
     }
 
     await fs.mkdir(DATA_DIR, { recursive: true });
