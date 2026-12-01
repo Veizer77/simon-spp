@@ -22,18 +22,14 @@ import {
 import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
 import type {
   BerkasRecord,
-  DrafPerubahanItem,
   KelolaTab,
   ModeKolom,
   PemetaanStatus,
-  SheetsSyncConfigPublic,
   UrutanBerkas,
 } from '@/types/simon';
 
 interface KelolaViewProps {
   daftarBerkas: BerkasRecord[];
-  drafMap: Record<string, DrafPerubahanItem>;
-  sheetsConfig: SheetsSyncConfigPublic;
   tabelPemetaanStatus: PemetaanStatus[];
   kelolaTab: KelolaTab;
   kelolaKataKunci: string;
@@ -46,8 +42,6 @@ interface KelolaViewProps {
   onSimpanSnapshotManual: () => void;
   onEksporExcelKelola: (filtered: BerkasRecord[]) => void;
   onBukaModalForm: (idBerkas: string | null) => void;
-  onBukaVerifikasi: (tab?: 'verifikasi' | 'koneksi') => void;
-  onBatalSatuDraf: (idBerkas: string) => void;
   onSetKelolaTab: (tab: KelolaTab) => void;
   onUbahModeKolom: (mode: ModeKolom) => void;
   onUbahKataKunci: (val: string) => void;
@@ -201,8 +195,6 @@ function KelolaKeteranganInput({
 
 export default function KelolaView({
   daftarBerkas,
-  drafMap,
-  sheetsConfig,
   tabelPemetaanStatus,
   kelolaTab,
   kelolaKataKunci,
@@ -215,8 +207,6 @@ export default function KelolaView({
   onSimpanSnapshotManual,
   onEksporExcelKelola,
   onBukaModalForm,
-  onBukaVerifikasi,
-  onBatalSatuDraf,
   onSetKelolaTab,
   onUbahModeKolom,
   onUbahKataKunci,
@@ -234,18 +224,6 @@ export default function KelolaView({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [modeUrutKelola, setModeUrutKelola] = useState<UrutanBerkas>('DEFAULT');
   const { pinnedIds, isPinned, togglePin, clearPins } = usePinDaftar('berkas');
-
-  const ringkasanDraf = useMemo(() => {
-    let ubah = 0;
-    let tambah = 0;
-    let hapus = 0;
-    for (const item of Object.values(drafMap)) {
-      if (item.aksi === 'UBAH') ubah += 1;
-      else if (item.aksi === 'TAMBAH') tambah += 1;
-      else if (item.aksi === 'HAPUS') hapus += 1;
-    }
-    return { ubah, tambah, hapus, total: ubah + tambah + hapus };
-  }, [drafMap]);
 
   // Kumpulkan daftar Nama PU (berkas ukur) & Nama PG yang tercantum di berkas OPNAME
   const jumlahPerPU = new Map<string, number>();
@@ -306,8 +284,7 @@ export default function KelolaView({
 
     let cocokTab = true;
     const hari = hitungLamaHari(b.tanggalPosisiISO);
-    if (kelolaTab === 'DRAF') cocokTab = Boolean(drafMap[b.id]);
-    else if (kelolaTab === 'AKTIF') cocokTab = !adalahStatusTuntas(b.statusStandar);
+    if (kelolaTab === 'AKTIF') cocokTab = !adalahStatusTuntas(b.statusStandar);
     else if (kelolaTab === 'LEBIH_14') {
       cocokTab = hari !== null && hari > 14 && !adalahStatusTuntas(b.statusStandar);
     } else if (kelolaTab === 'JANGGAL') {
@@ -400,9 +377,8 @@ export default function KelolaView({
     return Array.from(setOpsi).sort((a, b) => a.localeCompare(b, 'id'));
   };
 
-  const quickTabs: { id: KelolaTab; label: string; badge?: number }[] = [
+  const quickTabs: { id: KelolaTab; label: string }[] = [
     { id: 'ALL', label: 'Semua Berkas' },
-    { id: 'DRAF', label: 'Menunggu Verifikasi', badge: ringkasanDraf.total },
     { id: 'AKTIF', label: 'Belum Selesai' },
     { id: 'LEBIH_14', label: 'Tertahan > 14 Hari' },
     { id: 'JANGGAL', label: 'Perlu Cek (Janggal / Ganda)' },
@@ -486,127 +462,10 @@ export default function KelolaView({
           </div>
         </div>
 
-        {/* Panel Verifikasi & Update Berkas Utama + Koneksi Real-Time Google Sheets */}
-        <div
-          id="kelola-verifikasi-bar"
-          className={`rounded-2xl border px-4 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition-smooth ${
-            ringkasanDraf.total > 0
-              ? 'bg-amber-50/85 border-amber-300/90'
-              : 'bg-[#F7F9FC] border-slate-200/80'
-          }`}
-        >
-          <div className="flex items-start gap-3 min-w-0">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                ringkasanDraf.total > 0
-                  ? 'bg-amber-500 text-white'
-                  : 'bg-emerald-100 text-emerald-700'
-              }`}
-            >
-              {ringkasanDraf.total > 0 ? (
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              ) : (
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                {ringkasanDraf.total > 0 ? (
-                  <p className="text-[13px] font-bold text-slate-900">
-                    {ringkasanDraf.total.toLocaleString('id-ID')} perubahan menunggu verifikasi ke Berkas Utama
-                  </p>
-                ) : (
-                  <p className="text-[13px] font-bold text-slate-800">
-                    Berkas Utama tersinkron — belum ada perubahan draf baru
-                  </p>
-                )}
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                    sheetsConfig.configured
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      : 'bg-white border-slate-200 text-slate-600'
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      sheetsConfig.configured ? 'bg-emerald-500' : 'bg-slate-400'
-                    }`}
-                  />
-                  {sheetsConfig.configured
-                    ? `Google Sheets: ${sheetsConfig.sheetName}`
-                    : 'Google Sheets: Belum Terhubung'}
-                </span>
-              </div>
-              <p className="text-[11.5px] text-slate-600 mt-0.5">
-                {ringkasanDraf.total > 0 ? (
-                  <>
-                    Rincian antrean:{' '}
-                    {ringkasanDraf.ubah > 0 && (
-                      <strong className="text-amber-800">{ringkasanDraf.ubah} diubah</strong>
-                    )}
-                    {ringkasanDraf.ubah > 0 && (ringkasanDraf.tambah > 0 || ringkasanDraf.hapus > 0)
-                      ? ' • '
-                      : ''}
-                    {ringkasanDraf.tambah > 0 && (
-                      <strong className="text-emerald-700">{ringkasanDraf.tambah} berkas baru</strong>
-                    )}
-                    {ringkasanDraf.tambah > 0 && ringkasanDraf.hapus > 0 ? ' • ' : ''}
-                    {ringkasanDraf.hapus > 0 && (
-                      <strong className="text-rose-700">{ringkasanDraf.hapus} dihapus</strong>
-                    )}
-                    . Perubahan belum tayang ke publik sebelum Anda klik tombol Verifikasi.
-                  </>
-                ) : (
-                  'Setiap edit di Kelola Berkas akan masuk antrean draf dulu. Klik Verifikasi untuk memperbarui data publik & Google Sheets OPNAME secara real-time.'
-                )}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              id="btn-koneksi-sheets-kelola"
-              onClick={() => onBukaVerifikasi('koneksi')}
-              className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:border-brand-blue text-xs font-semibold text-slate-700 hover:text-brand-blue transition-smooth"
-            >
-              {sheetsConfig.configured ? 'Atur / Tarik Google Sheets' : 'Sambungkan Google Sheets'}
-            </button>
-            <button
-              type="button"
-              id="btn-verifikasi-berkas-utama"
-              onClick={() => onBukaVerifikasi('verifikasi')}
-              className={
-                ringkasanDraf.total > 0
-                  ? 'h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-smooth'
-                  : 'h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition-smooth'
-              }
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-              <span>
-                {ringkasanDraf.total > 0
-                  ? `Verifikasi & Update Berkas Utama (${ringkasanDraf.total})`
-                  : 'Verifikasi Berkas Utama'}
-              </span>
-            </button>
-          </div>
-        </div>
-
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2" id="kelola-quick-tabs">
             {quickTabs.map((t) => {
               const aktif = kelolaTab === t.id;
-              const isDrafTab = t.id === 'DRAF';
               return (
                 <button
                   key={t.id}
@@ -615,24 +474,11 @@ export default function KelolaView({
                   id={`ktab-${t.id}`}
                   className={
                     aktif
-                      ? isDrafTab
-                        ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition-smooth inline-flex items-center gap-1.5'
-                        : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-blue text-white transition-smooth inline-flex items-center gap-1.5'
-                      : isDrafTab && (t.badge || 0) > 0
-                      ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition-smooth inline-flex items-center gap-1.5'
+                      ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-blue text-white transition-smooth inline-flex items-center gap-1.5'
                       : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#F7F9FC] text-slate-700 border border-slate-200/70 hover:bg-slate-100 transition-smooth inline-flex items-center gap-1.5'
                   }
                 >
                   <span>{t.label}</span>
-                  {typeof t.badge === 'number' && t.badge > 0 && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
-                        aktif ? 'bg-white/25 text-white' : 'bg-amber-500 text-white'
-                      }`}
-                    >
-                      {t.badge}
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -984,52 +830,12 @@ export default function KelolaView({
 
                   const noBerkasTampil = b.noBerkasUkur || b.nonUkur || b.berkas;
                   const disematkan = isPinned(b.id);
-                  const drafItem = drafMap[b.id];
-                  const rowBgClass = drafItem
-                    ? drafItem.aksi === 'TAMBAH'
-                      ? 'bg-emerald-50/60 hover:bg-emerald-100/50'
-                      : drafItem.aksi === 'HAPUS'
-                      ? 'bg-rose-50/70 hover:bg-rose-100/60 opacity-75'
-                      : 'bg-amber-50/65 hover:bg-amber-100/55'
-                    : disematkan
+                  const rowBgClass = disematkan
                     ? 'bg-amber-50/75 hover:bg-amber-100/60'
                     : 'hover:bg-blue-50/25';
-                  const stickyBgClass = drafItem
-                    ? drafItem.aksi === 'TAMBAH'
-                      ? 'bg-[#F0FDF4] group-hover:bg-[#DCFCE7]'
-                      : drafItem.aksi === 'HAPUS'
-                      ? 'bg-[#FFF1F2] group-hover:bg-[#FFE4E6]'
-                      : 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
-                    : disematkan
+                  const stickyBgClass = disematkan
                     ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
                     : 'bg-white group-hover:bg-[#F7FAFF]';
-
-                  const lencanaDraf = drafItem ? (
-                    <div className="mt-1 flex items-center gap-1.5">
-                      <span
-                        className={`inline-block px-1.5 py-0.5 rounded text-[9.5px] font-bold border ${
-                          drafItem.aksi === 'TAMBAH'
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                            : drafItem.aksi === 'HAPUS'
-                            ? 'bg-rose-100 text-rose-800 border-rose-200'
-                            : 'bg-amber-100 text-amber-800 border-amber-300'
-                        }`}
-                      >
-                        {drafItem.aksi === 'TAMBAH'
-                          ? 'Draf Baru'
-                          : drafItem.aksi === 'HAPUS'
-                          ? 'Akan Dihapus'
-                          : 'Draf Diubah'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onBatalSatuDraf(b.id)}
-                        className="text-[10px] font-semibold text-slate-500 hover:text-rose-600 underline"
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  ) : null;
 
                   if (modeOpname) {
                     return (
@@ -1051,9 +857,7 @@ export default function KelolaView({
                               size="xs"
                               onToggle={() => togglePin(b.id)}
                             />
-                            <span className={drafItem?.aksi === 'HAPUS' ? 'line-through' : ''}>
-                              {noBerkasTampil}
-                            </span>
+                            <span>{noBerkasTampil}</span>
                             {b.tahunJanggal && (
                               <span
                                 className="text-[10px] text-amber-600 font-bold"
@@ -1063,7 +867,6 @@ export default function KelolaView({
                               </span>
                             )}
                           </div>
-                          {lencanaDraf}
                         </td>
                         <td className="py-2.5 px-3 font-semibold text-slate-900 min-w-[180px]">
                           {b.nama}
@@ -1117,9 +920,7 @@ export default function KelolaView({
                             size="xs"
                             onToggle={() => togglePin(b.id)}
                           />
-                          <span className={drafItem?.aksi === 'HAPUS' ? 'line-through' : ''}>
-                            {noBerkasTampil}
-                          </span>
+                          <span>{noBerkasTampil}</span>
                           {b.tahunJanggal && (
                             <span
                               className="text-[10px] text-amber-600 font-bold"
@@ -1129,7 +930,6 @@ export default function KelolaView({
                             </span>
                           )}
                         </div>
-                        {lencanaDraf}
                       </td>
                       <td className="py-3 px-3 align-top">
                         <div className="font-bold text-slate-900">{b.nama}</div>

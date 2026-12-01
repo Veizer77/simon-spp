@@ -18,7 +18,6 @@ import Sidebar from '@/components/Sidebar';
 import SimonDatePicker, { type DatePickerState } from '@/components/SimonDatePicker';
 import TopHeader from '@/components/TopHeader';
 import UnggahView from '@/components/UnggahView';
-import VerifikasiModal from '@/components/VerifikasiModal';
 import {
   AKUN_PERAN,
   BULAN_ID,
@@ -42,7 +41,6 @@ import {
   adalahKasiBelumSelesai,
   adalahStatusTuntas,
   adalahTanggalISOValid,
-  analisisMatrixSheet,
   cocokRentangBulan,
   eksporKeExcelOpname,
   evaluasiBerkasDenganAturan,
@@ -62,17 +60,9 @@ import {
   muatStateDariBrowserAtauServer,
   simpanStateKeBrowserDanServer,
 } from '@/lib/storage';
-import {
-  berkasKePayloadSheets,
-  gabungkanDaftarDenganDraf,
-  hitungDiffBerkas,
-  STORAGE_DRAF_KEY,
-  terapkanDrafKeDaftarUtama,
-} from '@/lib/verifikasi-engine';
 import type {
   AliasPetugas,
   BerkasRecord,
-  DrafPerubahanItem,
   HalamanAktif,
   IzinKeterangan,
   KelolaTab,
@@ -83,23 +73,8 @@ import type {
   PratinjauImport,
   RentangGrafik,
   RiwayatUnggahanItem,
-  SheetsSyncConfigPublic,
-  SheetsSyncPullResult,
-  SheetsSyncPushResult,
-  SheetsSyncTestResult,
   UrutanBerkas,
 } from '@/types/simon';
-
-const DEFAULT_SHEETS_CONFIG: SheetsSyncConfigPublic = {
-  configured: false,
-  webAppUrl: '',
-  sheetName: 'OPNAME',
-  hasToken: false,
-  tokenPreview: '',
-  managedByEnv: false,
-  lastSyncAt: null,
-  lastSyncSummary: null,
-};
 
 export default function SimonSppApp() {
   const quickSearchRef = useRef<HTMLInputElement>(null);
@@ -169,18 +144,6 @@ export default function SimonSppApp() {
   const [drawerBerkasId, setDrawerBerkasId] = useState<string | null>(null);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingBerkasId, setEditingBerkasId] = useState<string | null>(null);
-  const [drafPerubahan, setDrafPerubahan] = useState<Record<string, DrafPerubahanItem>>({});
-  const [drafLoaded, setDrafLoaded] = useState(false);
-  const [verifikasiModalOpen, setVerifikasiModalOpen] = useState(false);
-  const [verifikasiModalTab, setVerifikasiModalTab] = useState<'verifikasi' | 'koneksi'>('verifikasi');
-  const [sedangVerifikasi, setSedangVerifikasi] = useState(false);
-  const [hasilVerifikasiTerakhir, setHasilVerifikasiTerakhir] = useState<{
-    waktu: string;
-    totalBerkas: number;
-    webTersimpan: boolean;
-    sheetsResult?: SheetsSyncPushResult | null;
-  } | null>(null);
-  const [sheetsConfig, setSheetsConfig] = useState<SheetsSyncConfigPublic>(DEFAULT_SHEETS_CONFIG);
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
 
@@ -269,69 +232,6 @@ export default function SimonSppApp() {
     };
   }, [tampilkanPesan]);
 
-  // Muat draf verifikasi dari localStorage (khusus sesi Admin di browser ini)
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_DRAF_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, DrafPerubahanItem>;
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          setDrafPerubahan(parsed);
-        }
-      }
-    } catch {
-      // ignore storage errors
-    } finally {
-      setDrafLoaded(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!drafLoaded) return;
-    try {
-      if (Object.keys(drafPerubahan).length === 0) {
-        localStorage.removeItem(STORAGE_DRAF_KEY);
-      } else {
-        localStorage.setItem(STORAGE_DRAF_KEY, JSON.stringify(drafPerubahan));
-      }
-    } catch {
-      // ignore quota errors
-    }
-  }, [drafPerubahan, drafLoaded]);
-
-  // Muat status koneksi Google Sheets OPNAME saat login Admin
-  useEffect(() => {
-    if (peran !== 'ADMIN') {
-      setVerifikasiModalOpen(false);
-      return;
-    }
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch('/api/sheets-sync', {
-          cache: 'no-store',
-          credentials: 'same-origin',
-        });
-        if (!active || !res.ok) return;
-        const data = (await res.json()) as { ok?: boolean; config?: SheetsSyncConfigPublic };
-        if (data.ok && data.config) {
-          setSheetsConfig(data.config);
-        }
-      } catch {
-        // ignore network errors
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [peran]);
-
-  const daftarBerkasKelola = useMemo(
-    () => gabungkanDaftarDenganDraf(daftarBerkas, drafPerubahan),
-    [daftarBerkas, drafPerubahan]
-  );
-  const jumlahDrafVerifikasi = useMemo(() => Object.keys(drafPerubahan).length, [drafPerubahan]);
-
   // Global keyboard shortcuts (Ctrl+K, Escape) dan outside click handler
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -344,8 +244,6 @@ export default function SimonSppApp() {
       } else if (e.key === 'Escape') {
         if (loginModalOpen) {
           setLoginModalOpen(false);
-        } else if (verifikasiModalOpen && !sedangVerifikasi) {
-          setVerifikasiModalOpen(false);
         } else if (datePickerState.terbuka) {
           tutupDatePicker();
         } else if (formModalOpen) {
@@ -387,8 +285,6 @@ export default function SimonSppApp() {
     };
   }, [
     loginModalOpen,
-    verifikasiModalOpen,
-    sedangVerifikasi,
     datePickerState.terbuka,
     formModalOpen,
     drawerBerkasId,
@@ -471,40 +367,6 @@ export default function SimonSppApp() {
       return { idBaru, nextRiwayat };
     },
     [riwayatUnggahan]
-  );
-
-  const simpanKeDraf = useCallback(
-    (recordBaru: BerkasRecord) => {
-      setDrafPerubahan((prev) => {
-        const next = { ...prev };
-        const asli = daftarBerkas.find((b) => b.id === recordBaru.id);
-        if (!asli) {
-          next[recordBaru.id] = {
-            id: recordBaru.id,
-            aksi: 'TAMBAH',
-            waktuDiubah: new Date().toISOString(),
-            berkasBaru: recordBaru,
-            bidangBerubah: [],
-          };
-          return next;
-        }
-        const diff = hitungDiffBerkas(asli, recordBaru);
-        if (diff.length === 0) {
-          delete next[recordBaru.id];
-          return next;
-        }
-        next[recordBaru.id] = {
-          id: recordBaru.id,
-          aksi: 'UBAH',
-          waktuDiubah: new Date().toISOString(),
-          berkasLama: asli,
-          berkasBaru: recordBaru,
-          bidangBerubah: diff,
-        };
-        return next;
-      });
-    },
-    [daftarBerkas]
   );
 
   // Login & Logout Admin
@@ -939,65 +801,67 @@ export default function SimonSppApp() {
     );
   };
 
-  // Quick update Kelola Berkas (masuk antrean draf, belum tayang ke publik sebelum Verifikasi)
-  const handleQuickUpdatePosisi = (idBerkas: string, posisiBaru: string) => {
+  // Quick update Kelola Berkas (simpan langsung ke Berkas Utama)
+  const handleQuickUpdatePosisi = async (idBerkas: string, posisiBaru: string) => {
     if (peran !== 'ADMIN') return;
-    const basis = daftarBerkasKelola.find((b) => b.id === idBerkas);
-    if (!basis) return;
+    const idx = daftarBerkas.findIndex((b) => b.id === idBerkas);
+    if (idx === -1) return;
 
     const tglHariIni = tanggalHariIniISO();
-    const recordBaru = evaluasiBerkasDenganAturan(
+    const updatedList = [...daftarBerkas];
+    updatedList[idx] = evaluasiBerkasDenganAturan(
       {
-        ...basis,
+        ...updatedList[idx],
         posisiAsli: normalisasiNamaTeks(posisiBaru),
         tanggalPosisiISO: tglHariIni,
       },
       aturanCtx
     );
-    simpanKeDraf(recordBaru);
+    setDaftarBerkas(updatedList);
+    await persistAll({ daftarBerkas: updatedList });
     tampilkanPesan(
-      `Posisi ${recordBaru.berkas} diubah ke ${
+      `Posisi ${updatedList[idx].berkas} diperbarui ke ${
         posisiBaru || '(Kosong)'
-      } (${formatTanggalTeks(tglHariIni)}) — tersimpan sebagai draf, menunggu Verifikasi.`
+      } (${formatTanggalTeks(tglHariIni)}).`
     );
   };
 
-  const handleQuickUpdateTanggalPosisi = (idBerkas: string, tglBaru: string) => {
+  const handleQuickUpdateTanggalPosisi = async (idBerkas: string, tglBaru: string) => {
     if (peran !== 'ADMIN') return;
-    const basis = daftarBerkasKelola.find((b) => b.id === idBerkas);
-    if (!basis) return;
+    const idx = daftarBerkas.findIndex((b) => b.id === idBerkas);
+    if (idx === -1) return;
     const nilaiBaru = String(tglBaru || '').trim();
-    const nilaiLama = basis.tanggalPosisiISO || '';
+    const nilaiLama = daftarBerkas[idx].tanggalPosisiISO || '';
     if (nilaiBaru === nilaiLama) return;
 
-    const recordBaru = evaluasiBerkasDenganAturan(
+    const updatedList = [...daftarBerkas];
+    updatedList[idx] = evaluasiBerkasDenganAturan(
       {
-        ...basis,
+        ...updatedList[idx],
         tanggalPosisiISO: nilaiBaru,
       },
       aturanCtx
     );
-    simpanKeDraf(recordBaru);
-    tampilkanPesan(
-      `Tanggal posisi ${recordBaru.berkas} diubah — tersimpan sebagai draf, menunggu Verifikasi.`
-    );
+    setDaftarBerkas(updatedList);
+    await persistAll({ daftarBerkas: updatedList });
+    tampilkanPesan(`Tanggal posisi ${updatedList[idx].berkas} diperbarui.`);
   };
 
-  const handleQuickUpdateKeterangan = (idBerkas: string, ketBaru: string) => {
+  const handleQuickUpdateKeterangan = async (idBerkas: string, ketBaru: string) => {
     if (peran !== 'ADMIN') return;
-    const basis = daftarBerkasKelola.find((b) => b.id === idBerkas);
-    if (!basis) return;
+    const idx = daftarBerkas.findIndex((b) => b.id === idBerkas);
+    if (idx === -1) return;
     const nilaiBaru = String(ketBaru || '').trim();
-    if (nilaiBaru === (basis.keterangan || '').trim()) return;
+    if (nilaiBaru === (daftarBerkas[idx].keterangan || '').trim()) return;
 
-    const recordBaru: BerkasRecord = {
-      ...basis,
+    const updatedList = [...daftarBerkas];
+    updatedList[idx] = {
+      ...updatedList[idx],
       keterangan: nilaiBaru,
     };
-    simpanKeDraf(recordBaru);
-    tampilkanPesan(
-      `Keterangan ${recordBaru.berkas} diubah — tersimpan sebagai draf, menunggu Verifikasi.`
-    );
+    setDaftarBerkas(updatedList);
+    await persistAll({ daftarBerkas: updatedList });
+    tampilkanPesan(`Keterangan ${updatedList[idx].berkas} disimpan.`);
   };
 
   const handleSimpanSnapshotManual = async () => {
@@ -1012,7 +876,7 @@ export default function SimonSppApp() {
     tampilkanPesan('Cadangan versi terbaru berhasil disimpan ke Riwayat Versi.');
   };
 
-  // Simpan dari Modal Form Tambah / Edit Berkas (masuk antrean draf, menunggu Verifikasi)
+  // Simpan dari Modal Form Tambah / Edit Berkas
   const handleSimpanFormBerkas = async (
     payload: {
       noBerkas: string;
@@ -1039,7 +903,7 @@ export default function SimonSppApp() {
     if (peran !== 'ADMIN') return false;
 
     const existing = editingBerkasId
-      ? daftarBerkasKelola.find((b) => b.id === editingBerkasId)
+      ? daftarBerkas.find((b) => b.id === editingBerkasId)
       : undefined;
     const nomorBerubah = Boolean(
       existing && (existing.noBerkas !== payload.noBerkas || existing.tahun !== payload.tahun)
@@ -1077,305 +941,59 @@ export default function SimonSppApp() {
       aturanCtx
     );
 
+    let nextPetugasDikenal = petugasDikenal;
     if (recordBaru.statusStandar === 'Diproses SPP' && recordBaru.petugas !== '-') {
       if (!petugasDikenal.includes(recordBaru.petugas)) {
-        setPetugasDikenal((prev) =>
-          prev.includes(recordBaru.petugas) ? prev : [...prev, recordBaru.petugas]
-        );
+        nextPetugasDikenal = [...petugasDikenal, recordBaru.petugas];
+        setPetugasDikenal(nextPetugasDikenal);
       }
     }
 
     const finalRecord =
       editingBerkasId && existing ? { ...existing, ...recordBaru } : recordBaru;
-    simpanKeDraf(finalRecord);
+    const nextList = editingBerkasId
+      ? daftarBerkas.map((b) => (b.id === editingBerkasId ? finalRecord : b))
+      : [finalRecord, ...daftarBerkas];
+
+    setDaftarBerkas(nextList);
+    await persistAll({ daftarBerkas: nextList, petugasDikenal: nextPetugasDikenal });
 
     if (tambahLagi && !editingBerkasId) {
       tampilkanPesan(
-        `Berkas ${finalRecord.berkas} masuk antrean draf — menunggu Verifikasi. Silakan lanjut input berkas berikutnya.`
+        `Berkas ${finalRecord.berkas} tersimpan. Silakan lanjut input berkas berikutnya.`
       );
     } else {
       tutupDatePicker();
       setFormModalOpen(false);
       setEditingBerkasId(null);
-      tampilkanPesan(
-        `Perubahan ${finalRecord.berkas} masuk antrean draf — menunggu Verifikasi.`
-      );
+      tampilkanPesan(`Berkas ${finalRecord.berkas} berhasil disimpan.`);
     }
     return true;
   };
 
   const handleHapusBerkasAktif = async (id: string) => {
     if (peran !== 'ADMIN') return;
+    const target = daftarBerkas.find((b) => b.id === id);
+    if (!target) return;
 
-    if (drafPerubahan[id]?.aksi === 'TAMBAH') {
-      const targetDraf = drafPerubahan[id]?.berkasBaru;
-      setDrafPerubahan((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
-      tutupDatePicker();
-      setFormModalOpen(false);
-      setEditingBerkasId(null);
-      tampilkanPesan(
-        `Draf berkas baru ${targetDraf?.berkas || ''} dibatalkan dari antrean verifikasi.`
-      );
-      return;
-    }
-
-    const asli = daftarBerkas.find((b) => b.id === id);
-    if (!asli) return;
-
-    setDrafPerubahan((prev) => ({
-      ...prev,
-      [id]: {
-        id,
-        aksi: 'HAPUS',
-        waktuDiubah: new Date().toISOString(),
-        berkasLama: asli,
-        bidangBerubah: [],
-      },
-    }));
+    const { idBaru, nextRiwayat } = buatSnapshotBaru(
+      `Cadangan Sebelum Hapus (${target.berkas})`,
+      daftarBerkas
+    );
+    const nextList = daftarBerkas.filter((b) => b.id !== id);
     tutupDatePicker();
     setFormModalOpen(false);
     setEditingBerkasId(null);
-    tampilkanPesan(`Berkas ${asli.berkas} ditandai untuk dihapus — menunggu Verifikasi.`);
-  };
+    setDaftarBerkas(nextList);
+    setRiwayatUnggahan(nextRiwayat);
+    setVersiUnggahanAktif(idBaru);
 
-  // Antrean Draf, Verifikasi Utama & Koneksi Google Sheets
-  const handleBatalSatuDraf = (id: string) => {
-    if (peran !== 'ADMIN') return;
-    const item = drafPerubahan[id];
-    const label = item?.berkasBaru?.berkas || item?.berkasLama?.berkas || '';
-    setDrafPerubahan((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
+    await persistAll({
+      daftarBerkas: nextList,
+      riwayatUnggahan: nextRiwayat,
+      versiUnggahanAktif: idBaru,
     });
-    tampilkanPesan(`Draf perubahan ${label} dibatalkan.`);
-  };
-
-  const handleBatalSemuaDraf = () => {
-    if (peran !== 'ADMIN') return;
-    setDrafPerubahan({});
-    tampilkanPesan('Semua draf yang menunggu verifikasi dibatalkan.');
-  };
-
-  const handleKonfirmasiVerifikasi = async (opsi: {
-    catatan: string;
-    kirimKeSheets: boolean;
-    unduhExcel: boolean;
-  }) => {
-    if (peran !== 'ADMIN' || Object.keys(drafPerubahan).length === 0) return;
-
-    setSedangVerifikasi(true);
-    const prevState = {
-      daftarBerkas,
-      riwayatUnggahan,
-      versiUnggahanAktif,
-    };
-
-    try {
-      const { nextList, upserts, deletes, ringkasan } = terapkanDrafKeDaftarUtama(
-        daftarBerkas,
-        drafPerubahan
-      );
-      const evaluated = evaluasiSemuaBerkas(nextList, aturanCtx);
-      const { idBaru, nextRiwayat } = buatSnapshotBaru(
-        `Verifikasi Admin (${ringkasan.total} perubahan)${
-          opsi.catatan ? ` — ${opsi.catatan}` : ''
-        }`,
-        evaluated
-      );
-
-      setDaftarBerkas(evaluated);
-      setRiwayatUnggahan(nextRiwayat);
-      setVersiUnggahanAktif(idBaru);
-
-      const ok = await persistAll({
-        daftarBerkas: evaluated,
-        riwayatUnggahan: nextRiwayat,
-        versiUnggahanAktif: idBaru,
-        petugasDikenal,
-      });
-
-      if (!ok) {
-        setDaftarBerkas(prevState.daftarBerkas);
-        setRiwayatUnggahan(prevState.riwayatUnggahan);
-        setVersiUnggahanAktif(prevState.versiUnggahanAktif);
-        tampilkanPesan('Gagal menyimpan ke server, draf tetap aman.');
-        return;
-      }
-
-      let sheetsResult: SheetsSyncPushResult | null = null;
-      if (opsi.kirimKeSheets) {
-        try {
-          const res = await fetch('/api/sheets-sync', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'push',
-              upserts: upserts.map((u) => berkasKePayloadSheets(u.record, u.kunciLama)),
-              deletes: deletes.map((d) => berkasKePayloadSheets(d)),
-            }),
-          });
-          const data = (await res.json()) as SheetsSyncPushResult & {
-            config?: SheetsSyncConfigPublic;
-          };
-          if (data.config) setSheetsConfig(data.config);
-          sheetsResult = {
-            ok: Boolean(res.ok && data.ok),
-            message: data.message,
-            updated: data.updated,
-            inserted: data.inserted,
-            deleted: data.deleted,
-            spreadsheetName: data.spreadsheetName,
-            sheetName: data.sheetName,
-            syncedAt: data.syncedAt,
-          };
-        } catch (err) {
-          sheetsResult = {
-            ok: false,
-            message:
-              err instanceof Error ? err.message : 'Gagal menghubungi endpoint Google Sheets.',
-          };
-        }
-      }
-
-      if (opsi.unduhExcel) {
-        eksporKeExcelOpname(evaluated, bolehLihatKet);
-      }
-
-      setDrafPerubahan({});
-      if (kelolaTab === 'DRAF') {
-        setKelolaTab('ALL');
-        setKelolaHalaman(1);
-      }
-      setHasilVerifikasiTerakhir({
-        waktu: new Date().toLocaleString('id-ID'),
-        totalBerkas: ringkasan.total,
-        webTersimpan: true,
-        sheetsResult,
-      });
-
-      const pesanSheets = sheetsResult
-        ? sheetsResult.ok
-          ? ` Google Sheets tersinkron (${sheetsResult.updated || 0} diubah, ${
-              sheetsResult.inserted || 0
-            } ditambah).`
-          : ` Catatan Sheets: ${sheetsResult.message || 'Gagal sinkron.'}`
-        : '';
-      tampilkanPesan(
-        `Verifikasi berhasil: ${ringkasan.total} perubahan diterapkan ke Berkas Utama.${pesanSheets}`
-      );
-    } finally {
-      setSedangVerifikasi(false);
-    }
-  };
-
-  const handleSimpanDanUjiSheets = async (input: {
-    webAppUrl: string;
-    sheetName: string;
-    syncToken: string;
-  }): Promise<{ ok: boolean; testResult?: SheetsSyncTestResult; message?: string }> => {
-    try {
-      const saveRes = await fetch('/api/sheets-sync', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'save_config',
-          webAppUrl: input.webAppUrl,
-          sheetName: input.sheetName,
-          syncToken: input.syncToken,
-        }),
-      });
-      const saveData = (await saveRes.json()) as {
-        ok?: boolean;
-        message?: string;
-        config?: SheetsSyncConfigPublic;
-      };
-      if (!saveRes.ok || !saveData.ok) {
-        return { ok: false, message: saveData.message || 'Gagal menyimpan konfigurasi.' };
-      }
-      if (saveData.config) {
-        setSheetsConfig(saveData.config);
-      }
-
-      const testRes = await fetch('/api/sheets-sync', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'test' }),
-      });
-      const testData = (await testRes.json()) as SheetsSyncTestResult;
-      return {
-        ok: Boolean(testRes.ok && testData.ok),
-        testResult: testData,
-        message: testData.message,
-      };
-    } catch (err) {
-      return {
-        ok: false,
-        message: err instanceof Error ? err.message : 'Gagal menghubungi server.',
-      };
-    }
-  };
-
-  const handlePutusSheets = async () => {
-    try {
-      const res = await fetch('/api/sheets-sync', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'clear_config' }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        message?: string;
-        config?: SheetsSyncConfigPublic;
-      };
-      if (res.ok && data.ok && data.config) {
-        setSheetsConfig(data.config);
-        tampilkanPesan('Koneksi Google Sheets diputuskan.');
-      } else {
-        tampilkanPesan(data.message || 'Gagal memutuskan koneksi Google Sheets.');
-      }
-    } catch {
-      tampilkanPesan('Gagal menghubungi server.');
-    }
-  };
-
-  const handleTarikDariSheets = async (): Promise<SheetsSyncPullResult> => {
-    try {
-      const res = await fetch('/api/sheets-sync', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'pull' }),
-      });
-      const data = (await res.json()) as SheetsSyncPullResult & {
-        config?: SheetsSyncConfigPublic;
-      };
-      if (data.config) setSheetsConfig(data.config);
-      return data;
-    } catch (err) {
-      return {
-        ok: false,
-        message: err instanceof Error ? err.message : 'Gagal menarik data dari Google Sheets.',
-      };
-    }
-  };
-
-  const handleTerapkanTarikSheets = async (matrix: unknown[][], namaSumber: string) => {
-    const res = analisisMatrixSheet(matrix, namaSumber, daftarBerkas, aturanCtx);
-    if (!res.ok) {
-      tampilkanPesan(res.alasan);
-      return;
-    }
-    setVerifikasiModalOpen(false);
-    await handleTerapkanUnggahan(res.pratinjau, 'GABUNG');
+    tampilkanPesan(`Berkas ${target.berkas} dihapus (cadangan tersimpan di Riwayat Versi).`);
   };
 
   // Impor Excel & Reset Bawaan
@@ -1406,7 +1024,6 @@ export default function SimonSppApp() {
     setDaftarBerkas(nextBerkas);
     setRiwayatUnggahan(nextRiwayat);
     setVersiUnggahanAktif('opname-bawaan');
-    setDrafPerubahan({});
 
     await persistAll({
       tabelPemetaanStatus: nextPemetaan,
@@ -1444,7 +1061,6 @@ export default function SimonSppApp() {
     setDaftarBerkas(evaluated);
     setRiwayatUnggahan(nextRiwayat);
     setVersiUnggahanAktif(idBaru);
-    setDrafPerubahan({});
     setKelolaNamaPU('ALL');
     setKelolaNamaPG('ALL');
     setKelolaStatus('ALL');
@@ -1477,7 +1093,6 @@ export default function SimonSppApp() {
     const restored = evaluasiSemuaBerkas(structuredClone(target.daftarBerkasSnapshot), aturanCtx);
     setDaftarBerkas(restored);
     setVersiUnggahanAktif(target.id);
-    setDrafPerubahan({});
     await persistAll({ daftarBerkas: restored, versiUnggahanAktif: target.id });
     tampilkanPesan(
       `Data lengkap dikembalikan ke versi ${target.waktu} (${restored.length.toLocaleString('id-ID')} berkas).`
@@ -1646,7 +1261,6 @@ export default function SimonSppApp() {
           peran={peran}
           desktopFixed={peran === 'ADMIN'}
           halamanAktif={halamanAktif}
-          jumlahDrafVerifikasi={peran === 'ADMIN' ? jumlahDrafVerifikasi : 0}
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
           onPindahHalaman={handlePindahHalaman}
@@ -1980,9 +1594,7 @@ export default function SimonSppApp() {
 
               {halamanAktif === 'kelola' && peran === 'ADMIN' && (
                 <KelolaView
-                  daftarBerkas={daftarBerkasKelola}
-                  drafMap={drafPerubahan}
-                  sheetsConfig={sheetsConfig}
+                  daftarBerkas={daftarBerkas}
                   tabelPemetaanStatus={tabelPemetaanStatus}
                   kelolaTab={kelolaTab}
                   kelolaKataKunci={kelolaKataKunci}
@@ -1999,12 +1611,6 @@ export default function SimonSppApp() {
                     setEditingBerkasId(id);
                     setFormModalOpen(true);
                   }}
-                  onBukaVerifikasi={(tab = 'verifikasi') => {
-                    tutupDatePicker();
-                    setVerifikasiModalTab(tab);
-                    setVerifikasiModalOpen(true);
-                  }}
-                  onBatalSatuDraf={handleBatalSatuDraf}
                   onSetKelolaTab={(tab) => {
                     setKelolaTab(tab);
                     setKelolaHalaman(1);
@@ -2138,7 +1744,7 @@ export default function SimonSppApp() {
       <BerkasFormModal
         open={formModalOpen}
         editingBerkasId={editingBerkasId}
-        daftarBerkas={daftarBerkasKelola}
+        daftarBerkas={daftarBerkas}
         aturanCtx={aturanCtx}
         onTutup={() => {
           tutupDatePicker();
@@ -2160,26 +1766,6 @@ export default function SimonSppApp() {
         }}
         onToast={tampilkanPesan}
       />
-
-      {peran === 'ADMIN' && (
-        <VerifikasiModal
-          open={verifikasiModalOpen}
-          initialTab={verifikasiModalTab}
-          drafMap={drafPerubahan}
-          sheetsConfig={sheetsConfig}
-          sedangVerifikasi={sedangVerifikasi}
-          hasilTerakhir={hasilVerifikasiTerakhir}
-          onTutup={() => setVerifikasiModalOpen(false)}
-          onBatalSatuDraf={handleBatalSatuDraf}
-          onBatalSemuaDraf={handleBatalSemuaDraf}
-          onKonfirmasiVerifikasi={handleKonfirmasiVerifikasi}
-          onSimpanDanUjiSheets={handleSimpanDanUjiSheets}
-          onPutusSheets={handlePutusSheets}
-          onTarikDariSheets={handleTarikDariSheets}
-          onTerapkanTarikSheets={handleTerapkanTarikSheets}
-          onToast={tampilkanPesan}
-        />
-      )}
 
       {/* Datalist Dinamis Mengikuti Berkas OPNAME Aktif */}
       <datalist id="dl-kecamatan">
