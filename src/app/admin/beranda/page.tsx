@@ -154,7 +154,6 @@ export default function AdminBerandaPage() {
   return (
     <>
       <LandingPageView
-        peran={peran}
         daftarBerkas={daftarBerkas}
         stats={stats}
         versiAktifObj={versiAktifObj}

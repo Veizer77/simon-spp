@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { PinRowButton } from '@/components/PinControls';
 import {
+  formatPersen,
   gayaLencanaStatus,
   hitungRekapOpname,
   teksLencanaPosisi,
@@ -11,13 +12,11 @@ import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
 import type {
   BerkasRecord,
   HalamanAktif,
-  Peran,
   RiwayatUnggahanItem,
   StatistikData,
 } from '@/types/simon';
 
 interface LandingPageViewProps {
-  peran: Peran;
   daftarBerkas: BerkasRecord[];
   stats: StatistikData;
   versiAktifObj?: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'>;
@@ -32,7 +31,6 @@ interface LandingPageViewProps {
 }
 
 export default function LandingPageView({
-  peran,
   daftarBerkas,
   stats,
   versiAktifObj,
@@ -45,7 +43,6 @@ export default function LandingPageView({
   onPilihStatusKePantau,
   onPilihTahapanKePantau,
 }: LandingPageViewProps) {
-  const adalahAdmin = peran === 'ADMIN';
   const rekap = useMemo(() => hitungRekapOpname(daftarBerkas), [daftarBerkas]);
   const { pinnedIds, isPinned, togglePin } = usePinDaftar('berkas');
 
@@ -57,6 +54,11 @@ export default function LandingPageView({
     (stats.perStatus['Disurati'] || 0) + (stats.perStatus['Ditutup'] || 0);
   const spBa307Count = (stats.perStatus['SP BA'] || 0) + (stats.perStatus['307'] || 0);
   const persenTuntasNum = stats.total ? Math.round((selesaiCount / stats.total) * 100) : 0;
+  const belumSelesaiCount = Math.max(0, stats.total - selesaiCount);
+  const gaugeRadius = 32;
+  const gaugeCircumference = 2 * Math.PI * gaugeRadius;
+  const gaugeDash =
+    (Math.min(100, Math.max(0, persenTuntasNum)) / 100) * gaugeCircumference;
 
   const isBawaan = !versiAktifObj || versiAktifObj.id === 'opname-bawaan';
   const labelVersi = isBawaan
@@ -87,7 +89,7 @@ export default function LandingPageView({
 
   const alurTahapan = [
     {
-      langkah: '1',
+      langkah: '01',
       judul: 'SPK & Pengukuran (PU)',
       jumlah: rekap.belumSetorPU,
       labelJumlah: 'belum setor PU',
@@ -111,7 +113,7 @@ export default function LandingPageView({
       ),
     },
     {
-      langkah: '2',
+      langkah: '02',
       judul: 'Pemetaan (PG)',
       jumlah: rekap.prosesPG,
       labelJumlah: 'proses PG',
@@ -135,7 +137,7 @@ export default function LandingPageView({
       ),
     },
     {
-      langkah: '3',
+      langkah: '03',
       judul: 'Verifikasi KORSUB',
       jumlah: rekap.verifikasiKorsub,
       labelJumlah: 'berkas KORSUB',
@@ -160,7 +162,7 @@ export default function LandingPageView({
       ),
     },
     {
-      langkah: '4',
+      langkah: '04',
       judul: 'Pemeriksaan & Persetujuan Kasi',
       jumlah: rekap.antreKasi,
       labelJumlah: 'antre Kasi',
@@ -184,7 +186,7 @@ export default function LandingPageView({
       ),
     },
     {
-      langkah: '5',
+      langkah: '05',
       judul: 'Siap Serah',
       jumlah: rekap.kasiBelumSelesai,
       labelJumlah: 'siap serah',
@@ -210,16 +212,16 @@ export default function LandingPageView({
   ];
 
   return (
-    <div id="view-beranda" className="space-y-10 pb-4">
+    <div id="view-beranda" className="space-y-9 sm:space-y-10 pb-4">
       {/* SECTION 1: HERO LANDING PAGE (2-KOLOM EDITORIAL) */}
       <section
         id="landing-hero-main"
-        className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] bg-gradient-to-br from-[#08132E] via-[#0F2454] to-[#1A4FB3] text-white shadow-[0_28px_70px_-24px_rgba(8,19,46,0.55)]"
+        className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] bg-gradient-to-br from-[#050C21] via-[#0C1D48] to-[#1645A6] text-white ring-1 ring-white/10 shadow-[0_28px_72px_-24px_rgba(5,12,33,0.62)]"
       >
         {/* Pola bidang tanah kadastral halus */}
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.08]"
           xmlns="http://www.w3.org/2000/svg"
           preserveAspectRatio="none"
           viewBox="0 0 1280 560"
@@ -233,7 +235,7 @@ export default function LandingPageView({
           <path
             d="M720 -30 L960 120 L1210 60 L1320 340 L1010 470 L780 310 Z"
             fill="none"
-            stroke="#E5A000"
+            stroke="#F59E0B"
             strokeWidth="2"
           />
           <path
@@ -243,23 +245,23 @@ export default function LandingPageView({
             strokeWidth="1.2"
             strokeDasharray="6 6"
           />
-          <circle cx="960" cy="120" r="5" fill="#E5A000" />
+          <circle cx="960" cy="120" r="5" fill="#F59E0B" />
           <circle cx="990" cy="230" r="5" fill="#60A5FA" />
           <circle cx="780" cy="310" r="4" fill="#FFFFFF" />
         </svg>
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-28 right-1/4 h-80 w-80 rounded-full bg-brand-blue/35 blur-3xl"
+          className="pointer-events-none absolute -top-28 right-1/4 h-80 w-80 rounded-full bg-[#257CFF]/35 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-[#E5A000]/20 blur-3xl"
+          className="pointer-events-none absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-[#F59E0B]/20 blur-3xl"
         />
 
-        <div className="relative z-10 px-5 py-7 sm:px-10 sm:py-12 lg:px-12 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Kolom Kiri: Headline, Search Instan & CTA */}
-          <div className="lg:col-span-7 space-y-6">
+        <div className="relative z-10 px-5 py-7 sm:px-10 sm:py-11 lg:px-12 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Kolom Kiri: Headline, Search Instan & Ringkasan Cakupan */}
+          <div className="lg:col-span-7 space-y-5">
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-xs text-[11.5px] font-bold tracking-[0.07em] uppercase text-blue-100">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -268,12 +270,19 @@ export default function LandingPageView({
                 className="w-5 h-5 object-contain shrink-0 drop-shadow-xs"
               />
               <span>Kantor Pertanahan Kab. Jombang • {labelVersi}</span>
+              <span className="inline-flex items-center gap-1.5 border-l border-white/15 pl-2.5 text-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Live</span>
+              </span>
             </div>
 
             <div className="space-y-3">
               <h1 className="font-wordmark text-[30px] sm:text-[38px] lg:text-[42px] font-black tracking-tight leading-[1.12] text-white">
-                Pantau Berkas <span className="text-[#FFD166]">OPNAME SPP</span> Lebih Cepat &amp;
-                Transparan
+                Pantau Berkas{' '}
+                <span className="bg-gradient-to-r from-[#FFE082] via-[#FFD166] to-[#F59E0B] bg-clip-text text-transparent">
+                  OPNAME SPP
+                </span>{' '}
+                Lebih Cepat &amp; Transparan
               </h1>
               <p className="text-[14.5px] sm:text-[15.5px] text-blue-100/85 leading-relaxed max-w-xl">
                 Lacak posisi berkas ukur maupun non-ukur, lihat progres Petugas Ukur (PU) dan
@@ -339,7 +348,7 @@ export default function LandingPageView({
                   <button
                     type="submit"
                     id="btn-landing-cari"
-                    className="h-11 px-3.5 sm:px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[13px] sm:text-[13.5px] font-bold shadow-blue-glow shrink-0 transition-smooth"
+                    className="h-11 px-3.5 sm:px-5 rounded-xl bg-gradient-to-r from-brand-blue to-[#1454CC] hover:from-brand-blueDark hover:to-[#0F3F9F] text-white text-[13px] sm:text-[13.5px] font-bold shadow-blue-glow shrink-0 transition-smooth"
                   >
                     <span className="sm:hidden">Cari</span>
                     <span className="hidden sm:inline">Cari Berkas</span>
@@ -431,147 +440,264 @@ export default function LandingPageView({
               )}
             </div>
 
-            {/* Tombol Aksi Utama */}
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
-              <button
-                type="button"
-                id="btn-landing-buka-pantau"
-                onClick={() => onPindahHalaman('pantau')}
-                className="h-12 px-6 rounded-2xl bg-white hover:bg-blue-50 text-[#0B1B40] text-[13.5px] font-extrabold shadow-lg flex items-center justify-center gap-2 transition-smooth"
-              >
-                <span>Buka Daftar Berkas</span>
-                <span>→</span>
-              </button>
-              <button
-                type="button"
-                id="btn-landing-buka-rekap"
-                onClick={() => onPindahHalaman('rekap')}
-                className="h-12 px-5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[13.5px] font-bold flex items-center justify-center gap-2 backdrop-blur-xs transition-smooth"
-              >
-                <span>Lihat Rekap PU &amp; PG</span>
-              </button>
-              {adalahAdmin && (
-                <button
-                  type="button"
-                  onClick={() => onPindahHalaman('kelola')}
-                  className="h-12 px-5 rounded-2xl bg-[#E5A000]/25 hover:bg-[#E5A000]/35 border border-[#FFD166]/40 text-amber-100 text-[13.5px] font-bold transition-smooth"
-                >
-                  Kelola Berkas →
-                </button>
-              )}
+            {/* Strip Telemetri Cakupan Data OPNAME */}
+            <div
+              id="hero-telemetry-strip"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-2xl pt-1"
+            >
+              <div className="px-3.5 py-2.5 rounded-2xl bg-white/[0.06] border border-white/12 backdrop-blur-xs">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-blue-200/75">
+                  Petugas Ukur
+                </p>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-xl font-black text-white tabular-nums">
+                    {rekap.rekapPU.length.toLocaleString('id-ID')}
+                  </span>
+                  <span className="text-[11px] font-medium text-sky-200/80">PU aktif</span>
+                </div>
+              </div>
+
+              <div className="px-3.5 py-2.5 rounded-2xl bg-white/[0.06] border border-white/12 backdrop-blur-xs">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-blue-200/75">
+                  Petugas Gambar
+                </p>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-xl font-black text-white tabular-nums">
+                    {rekap.rekapPG.length.toLocaleString('id-ID')}
+                  </span>
+                  <span className="text-[11px] font-medium text-teal-200/80">PG aktif</span>
+                </div>
+              </div>
+
+              <div className="px-3.5 py-2.5 rounded-2xl bg-white/[0.06] border border-white/12 backdrop-blur-xs">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-blue-200/75">
+                  Kecamatan
+                </p>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-xl font-black text-white tabular-nums">
+                    {rekap.rekapKecamatan.length.toLocaleString('id-ID')}
+                  </span>
+                  <span className="text-[11px] font-medium text-amber-200/85">Wilayah</span>
+                </div>
+              </div>
+
+              <div className="px-3.5 py-2.5 rounded-2xl bg-white/[0.06] border border-white/12 backdrop-blur-xs">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-blue-200/75">
+                  Permohonan
+                </p>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-xl font-black text-white tabular-nums">
+                    {rekap.rekapPermohonan.length.toLocaleString('id-ID')}
+                  </span>
+                  <span className="text-[11px] font-medium text-emerald-200/85">
+                    Jenis layanan
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Kolom Kanan: Kartu Showcase Ringkasan Live OPNAME */}
           <div className="lg:col-span-5">
-            <div className="rounded-[26px] bg-white/[0.08] border border-white/15 backdrop-blur-md p-6 space-y-5 shadow-2xl">
+            <div className="rounded-[28px] bg-gradient-to-b from-white/[0.12] to-white/[0.05] border border-white/20 ring-1 ring-inset ring-white/10 backdrop-blur-xl p-6 space-y-5 shadow-[0_24px_60px_-16px_rgba(3,9,26,0.65)]">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-300">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                  </span>
                   <span>Ringkasan Data Aktif</span>
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-blue-100 tabular-nums">
+                <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-bold text-blue-100 tabular-nums">
                   {labelVersi}
                 </span>
               </div>
 
-              <div className="flex items-end justify-between gap-4 pb-4 border-b border-white/10">
-                <div>
+              <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/10">
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-blue-200/80">Total Berkas Terpantau</p>
-                  <p className="text-[40px] leading-none font-black text-white tracking-tight mt-1.5 tabular-nums">
+                  <p className="text-[42px] leading-none font-black text-white tracking-tight mt-1.5 tabular-nums">
                     {stats.total.toLocaleString('id-ID')}
                   </p>
+                  <p className="text-[11.5px] font-medium text-blue-100/75 mt-2 tabular-nums">
+                    {`${selesaiCount.toLocaleString('id-ID')} tuntas • ${belumSelesaiCount.toLocaleString('id-ID')} berjalan`}
+                  </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[28px] leading-none font-extrabold text-emerald-300 tabular-nums">
-                    {`${persenTuntasNum}%`}
-                  </p>
-                  <p className="text-[11.5px] font-semibold text-blue-100/80 mt-1 whitespace-nowrap">
-                    Tuntas LOKET &amp; PHP
-                  </p>
+
+                {/* Cincin Progres Ketuntasan */}
+                <div className="relative w-[78px] h-[78px] shrink-0 flex items-center justify-center">
+                  <svg
+                    viewBox="0 0 84 84"
+                    aria-label={`Ketuntasan ${persenTuntasNum} persen`}
+                    className="w-full h-full"
+                  >
+                    <defs>
+                      <linearGradient id="heroCompletionGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#34D399" />
+                        <stop offset="55%" stopColor="#10B981" />
+                        <stop offset="100%" stopColor="#059669" />
+                      </linearGradient>
+                    </defs>
+                    <circle
+                      cx="42"
+                      cy="42"
+                      r={gaugeRadius}
+                      fill="none"
+                      stroke="rgba(255,255,255,0.12)"
+                      strokeWidth="8"
+                    />
+                    <g transform="rotate(-90 42 42)">
+                      <circle
+                        cx="42"
+                        cy="42"
+                        r={gaugeRadius}
+                        fill="none"
+                        stroke="url(#heroCompletionGrad)"
+                        strokeWidth="8"
+                        strokeLinecap="round"
+                        strokeDasharray={`${gaugeDash.toFixed(2)} ${gaugeCircumference.toFixed(2)}`}
+                      />
+                    </g>
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                    <span className="text-[17px] leading-none font-black text-emerald-300 tabular-nums">
+                      {`${persenTuntasNum}%`}
+                    </span>
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-blue-100/80 mt-0.5">
+                      Tuntas
+                    </span>
+                  </div>
                 </div>
               </div>
 
               {/* Bar Progres Visual */}
-              <div className="space-y-2">
-                <div className="h-2.5 rounded-full bg-white/15 overflow-hidden flex">
-                  <div
-                    className="h-full bg-emerald-400"
-                    style={{ width: `${(phpCount / (stats.total || 1)) * 100}%` }}
-                    title={`PHP: ${phpCount}`}
-                  />
-                  <div
-                    className="h-full bg-violet-400"
-                    style={{ width: `${(loketCount / (stats.total || 1)) * 100}%` }}
-                    title={`LOKET: ${loketCount}`}
-                  />
-                  <div
-                    className="h-full bg-sky-400"
-                    style={{ width: `${(sppCount / (stats.total || 1)) * 100}%` }}
-                    title={`Proses SPP: ${sppCount}`}
-                  />
-                  <div
-                    className="h-full bg-amber-400"
-                    style={{ width: `${(disuratiTutupCount / (stats.total || 1)) * 100}%` }}
-                    title={`Disurati & Ditutup: ${disuratiTutupCount}`}
-                  />
+              <div className="space-y-2.5">
+                <div className="h-2.5 rounded-full bg-white/15 p-[2px] flex gap-[2px] overflow-hidden">
+                  {phpCount > 0 && (
+                    <div
+                      className="h-full rounded-full bg-emerald-400"
+                      style={{ width: `${(phpCount / (stats.total || 1)) * 100}%` }}
+                      title={`PHP: ${phpCount}`}
+                    />
+                  )}
+                  {loketCount > 0 && (
+                    <div
+                      className="h-full rounded-full bg-violet-400"
+                      style={{ width: `${(loketCount / (stats.total || 1)) * 100}%` }}
+                      title={`LOKET: ${loketCount}`}
+                    />
+                  )}
+                  {sppCount > 0 && (
+                    <div
+                      className="h-full rounded-full bg-sky-400"
+                      style={{ width: `${(sppCount / (stats.total || 1)) * 100}%` }}
+                      title={`Proses SPP: ${sppCount}`}
+                    />
+                  )}
+                  {disuratiTutupCount > 0 && (
+                    <div
+                      className="h-full rounded-full bg-amber-400"
+                      style={{ width: `${(disuratiTutupCount / (stats.total || 1)) * 100}%` }}
+                      title={`Disurati & Ditutup: ${disuratiTutupCount}`}
+                    />
+                  )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                <div className="grid grid-cols-2 gap-2.5 pt-1.5">
                   <button
                     type="button"
                     onClick={() => onPilihStatusKePantau('PHP')}
-                    className="p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-left transition-smooth"
+                    className="group p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 hover:border-white/25 hover:-translate-y-0.5 text-left transition-smooth"
                   >
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-100/80">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      <span>PHP</span>
+                    <div className="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-blue-100/85">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                        <span>PHP</span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-emerald-200 tabular-nums">
+                        {formatPersen(phpCount, stats.total)}
+                      </span>
                     </div>
-                    <p className="text-lg font-extrabold text-white mt-1 tabular-nums">
-                      {phpCount.toLocaleString('id-ID')}
-                    </p>
+                    <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                      <p className="text-lg font-extrabold text-white tabular-nums">
+                        {phpCount.toLocaleString('id-ID')}
+                      </p>
+                      <span className="text-xs text-white/40 group-hover:text-white/90 group-hover:translate-x-0.5 transition-smooth">
+                        →
+                      </span>
+                    </div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onPilihStatusKePantau('LOKET')}
-                    className="p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-left transition-smooth"
+                    className="group p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 hover:border-white/25 hover:-translate-y-0.5 text-left transition-smooth"
                   >
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-100/80">
-                      <span className="w-2 h-2 rounded-full bg-violet-300" />
-                      <span>LOKET</span>
+                    <div className="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-blue-100/85">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-violet-300" />
+                        <span>LOKET</span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-violet-200 tabular-nums">
+                        {formatPersen(loketCount, stats.total)}
+                      </span>
                     </div>
-                    <p className="text-lg font-extrabold text-white mt-1 tabular-nums">
-                      {loketCount.toLocaleString('id-ID')}
-                    </p>
+                    <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                      <p className="text-lg font-extrabold text-white tabular-nums">
+                        {loketCount.toLocaleString('id-ID')}
+                      </p>
+                      <span className="text-xs text-white/40 group-hover:text-white/90 group-hover:translate-x-0.5 transition-smooth">
+                        →
+                      </span>
+                    </div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onPilihStatusKePantau('Diproses SPP')}
-                    className="p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-left transition-smooth"
+                    className="group p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 hover:border-white/25 hover:-translate-y-0.5 text-left transition-smooth"
                   >
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-100/80">
-                      <span className="w-2 h-2 rounded-full bg-sky-400" />
-                      <span>Proses SPP</span>
+                    <div className="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-blue-100/85">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-sky-400" />
+                        <span>Proses SPP</span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-sky-200 tabular-nums">
+                        {formatPersen(sppCount, stats.total)}
+                      </span>
                     </div>
-                    <p className="text-lg font-extrabold text-white mt-1 tabular-nums">
-                      {sppCount.toLocaleString('id-ID')}
-                    </p>
+                    <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                      <p className="text-lg font-extrabold text-white tabular-nums">
+                        {sppCount.toLocaleString('id-ID')}
+                      </p>
+                      <span className="text-xs text-white/40 group-hover:text-white/90 group-hover:translate-x-0.5 transition-smooth">
+                        →
+                      </span>
+                    </div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onPilihStatusKePantau('SP_BA_307')}
-                    className="p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-left transition-smooth"
+                    className="group p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 hover:border-white/25 hover:-translate-y-0.5 text-left transition-smooth"
                   >
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-100/80">
-                      <span className="w-2 h-2 rounded-full bg-cyan-300" />
-                      <span>SP BA &amp; 307</span>
+                    <div className="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-blue-100/85">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-cyan-300" />
+                        <span>SP BA &amp; 307</span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-cyan-200 tabular-nums">
+                        {formatPersen(spBa307Count, stats.total)}
+                      </span>
                     </div>
-                    <p className="text-lg font-extrabold text-white mt-1 tabular-nums">
-                      {spBa307Count.toLocaleString('id-ID')}
-                    </p>
+                    <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                      <p className="text-lg font-extrabold text-white tabular-nums">
+                        {spBa307Count.toLocaleString('id-ID')}
+                      </p>
+                      <span className="text-xs text-white/40 group-hover:text-white/90 group-hover:translate-x-0.5 transition-smooth">
+                        →
+                      </span>
+                    </div>
                   </button>
                 </div>
               </div>
@@ -584,29 +710,33 @@ export default function LandingPageView({
       <section aria-label="Alur Tahapan Berkas OPNAME" className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-brand-blue">
-              Alur Pemantauan Langsung
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-[0.12em] text-brand-blue">
+              <span className="w-2 h-2 rounded-full bg-brand-blue" />
+              <span>Alur Pemantauan Langsung</span>
             </span>
-            <h2 className="font-wordmark text-[22px] sm:text-[25px] font-extrabold text-slate-900 mt-1">
+            <h2 className="font-wordmark text-[22px] sm:text-[26px] font-extrabold text-slate-900 mt-1">
               Pantau Antrean di Setiap Tahapan SPP
             </h2>
+            <p className="text-[12.5px] sm:text-[13px] text-slate-500 mt-0.5">
+              Pilih salah satu tahapan untuk langsung memantau daftar berkas terkait.
+            </p>
           </div>
           <button
             type="button"
             onClick={() => onPindahHalaman('rekap')}
-            className="text-[13px] font-bold text-brand-blue hover:underline w-fit"
+            className="px-4 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200/80 shadow-2xs text-[12.5px] font-bold text-brand-blue transition-smooth w-fit shrink-0"
           >
             Lihat Rekap Lengkap PU &amp; PG →
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-5 gap-3 xl:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-5 gap-3.5 xl:gap-4">
           {alurTahapan.map((step, idx) => (
             <button
               key={step.kode}
               type="button"
               onClick={() => onPilihTahapanKePantau(step.kode)}
-              className={`group text-left bg-white rounded-[22px] overflow-hidden p-0 shadow-card border border-slate-200/70 hover:border-brand-blue/40 hover:-translate-y-1 transition-smooth flex flex-col ${
+              className={`group text-left bg-white rounded-[22px] overflow-hidden p-0 shadow-card border border-slate-200/70 hover:border-brand-blue/40 hover:shadow-[0_18px_40px_-16px_rgba(25,103,229,0.22)] hover:-translate-y-1.5 transition-smooth flex flex-col ${
                 idx === 4 ? 'sm:col-span-2 min-[900px]:col-span-1' : ''
               }`}
             >
@@ -617,7 +747,11 @@ export default function LandingPageView({
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-5 -bottom-5 w-24 h-24 rounded-full bg-white/15"
                 />
-                <span className="absolute top-2.5 left-2.5 w-6 h-6 rounded-full bg-black/25 backdrop-blur-xs text-white text-[11px] font-extrabold flex items-center justify-center ring-1 ring-white/30 tabular-nums">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-4 -top-4 w-16 h-16 rounded-full bg-white/10"
+                />
+                <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/25 backdrop-blur-xs text-white text-[10.5px] font-extrabold ring-1 ring-white/30 tabular-nums">
                   {step.langkah}
                 </span>
                 <span className="relative z-10 group-hover:scale-110 transition-transform duration-200">
@@ -625,26 +759,33 @@ export default function LandingPageView({
                 </span>
               </div>
 
-              <div className="p-3.5 xl:p-4 flex-1 flex flex-col justify-between gap-3 w-full">
-                <div className="space-y-2.5">
-                  <span
-                    className={`inline-flex w-fit px-2.5 py-0.5 rounded-full text-[11px] font-bold border tabular-nums ${step.badge}`}
-                  >
-                    {`${step.jumlah.toLocaleString('id-ID')} ${step.labelJumlah}`}
-                  </span>
+              <div className="p-4 flex-1 flex flex-col justify-between gap-3.5 w-full">
+                <div className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                    <span className="text-[26px] xl:text-[28px] font-black leading-none tracking-tight text-slate-900 tabular-nums">
+                      {step.jumlah.toLocaleString('id-ID')}
+                    </span>
+                    <span
+                      className={`inline-flex w-fit px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${step.badge}`}
+                    >
+                      {step.labelJumlah}
+                    </span>
+                  </div>
                   <div>
                     <h3 className="text-[13.5px] xl:text-[15px] font-extrabold text-slate-900 leading-snug group-hover:text-brand-blue transition-smooth">
                       {step.judul}
                     </h3>
-                    <p className="text-[11.5px] xl:text-[12.5px] text-slate-500 mt-1 leading-relaxed">
+                    <p className="text-[11.5px] xl:text-[12.5px] text-slate-500 mt-1.5 leading-relaxed">
                       {step.deskripsi}
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-brand-blue inline-flex items-center gap-1">
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-brand-blue">
                   <span>Periksa berkas</span>
-                  <span className="group-hover:translate-x-0.5 transition-transform">→</span>
-                </span>
+                  <span className="w-6 h-6 rounded-full bg-blue-50 text-brand-blue group-hover:bg-brand-blue group-hover:text-white flex items-center justify-center transition-smooth">
+                    →
+                  </span>
+                </div>
               </div>
             </button>
           ))}
