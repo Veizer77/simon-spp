@@ -29,8 +29,6 @@ interface LandingPageViewProps {
   onPindahHalaman: (halaman: HalamanAktif) => void;
   onPilihStatusKePantau: (status: string) => void;
   onPilihTahapanKePantau: (kodeTahapan: string) => void;
-  onBukaGrafikPantau: () => void;
-  onBukaLoginAdmin: () => void;
 }
 
 export default function LandingPageView({
@@ -46,8 +44,6 @@ export default function LandingPageView({
   onPindahHalaman,
   onPilihStatusKePantau,
   onPilihTahapanKePantau,
-  onBukaGrafikPantau,
-  onBukaLoginAdmin,
 }: LandingPageViewProps) {
   const adalahAdmin = peran === 'ADMIN';
   const rekap = useMemo(() => hitungRekapOpname(daftarBerkas), [daftarBerkas]);
@@ -208,106 +204,6 @@ export default function LandingPageView({
         >
           <circle cx="12" cy="12" r="9" />
           <path d="M8.5 12.5l2.3 2.3 4.7-5.1" />
-        </svg>
-      ),
-    },
-  ];
-
-  const fiturKartu = [
-    {
-      id: 'card-fitur-pantau',
-      tag: 'Pencarian & Monitoring',
-      judul: 'Pantau Daftar Berkas',
-      deskripsi:
-        'Telusuri seluruh kolom OPNAME, saring berdasarkan status, desa, kecamatan, PU, PG, periode bulan, urutkan terlama tertahan, dan ekspor Excel.',
-      cta: 'Buka Pantau Berkas',
-      accent: 'from-sky-500 to-blue-600',
-      tagBadge: 'bg-blue-50 text-blue-700 border-blue-200',
-      onClick: () => onPindahHalaman('pantau'),
-      icon: (
-        <svg
-          className="w-11 h-11 xl:w-12 xl:h-12 drop-shadow-xs"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
-        </svg>
-      ),
-    },
-    {
-      id: 'card-fitur-rekap',
-      tag: 'Kinerja & Tunggakan',
-      judul: 'Rekap PU, PG & Permohonan',
-      deskripsi:
-        'Pantau otomatis tunggakan PU (>10 hari), PG (>4 hari), antrean Korsub/Kasi, progres per jenis permohonan, salin laporan WhatsApp, dan ekspor Excel multi-sheet.',
-      cta: 'Buka Rekap & Tunggakan',
-      accent: 'from-emerald-500 to-teal-600',
-      tagBadge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      onClick: () => onPindahHalaman('rekap'),
-      icon: (
-        <svg
-          className="w-11 h-11 xl:w-12 xl:h-12 drop-shadow-xs"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-        </svg>
-      ),
-    },
-    {
-      id: 'card-fitur-grafik',
-      tag: 'Analitik Visual',
-      judul: 'Grafik Tren & Komposisi',
-      deskripsi:
-        'Lihat pergerakan berkas masuk dan selesai per bulan serta komposisi 9 status standar termasuk SP BA dan 307 dengan filter interaktif 1 klik.',
-      cta: 'Lihat Grafik Interaktif',
-      accent: 'from-indigo-500 to-violet-600',
-      tagBadge: 'bg-violet-50 text-violet-700 border-violet-200',
-      onClick: onBukaGrafikPantau,
-      icon: (
-        <svg
-          className="w-11 h-11 xl:w-12 xl:h-12 drop-shadow-xs"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M3 3v18h18M7 14l4-4 4 4 5-6" />
-        </svg>
-      ),
-    },
-    {
-      id: 'card-fitur-admin',
-      tag: adalahAdmin ? 'Sesi Admin Aktif' : 'Akses Pengelola',
-      judul: adalahAdmin ? 'Kelola Berkas & Impor Excel' : 'Portal Admin SPP',
-      deskripsi: adalahAdmin
-        ? 'Tambah, edit, hapus berkas langsung di lembar kerja, impor file rekap Excel baru, atur pemetaan status, dan pulihkan cadangan versi.'
-        : 'Khusus pengelola data: masuk sebagai Admin untuk menambah, mengubah, menghapus berkas, impor rekap Excel, serta mengelola aturan status.',
-      cta: adalahAdmin ? 'Buka Kelola Berkas' : 'Login Admin',
-      accent: 'from-amber-500 to-orange-500',
-      tagBadge: 'bg-amber-50 text-amber-800 border-amber-200',
-      onClick: adalahAdmin ? () => onPindahHalaman('kelola') : onBukaLoginAdmin,
-      icon: (
-        <svg
-          className="w-11 h-11 xl:w-12 xl:h-12 drop-shadow-xs"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
       ),
     },
@@ -749,66 +645,6 @@ export default function LandingPageView({
                   <span>Periksa berkas</span>
                   <span className="group-hover:translate-x-0.5 transition-transform">→</span>
                 </span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* SECTION 3: FITUR UTAMA PORTAL (BENTO CARDS) */}
-      <section aria-label="Fitur Utama SIMON SPP" className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <span className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-brand-blue">
-              Layanan &amp; Modul Aplikasi
-            </span>
-            <h2 className="font-wordmark text-[22px] sm:text-[25px] font-extrabold text-slate-900 mt-1">
-              Semua Kebutuhan Monitoring dalam Satu Tempat
-            </h2>
-          </div>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">
-            {`${rekap.rekapPU.length} Petugas Ukur • ${rekap.rekapPG.length} Petugas Gambar • ${rekap.rekapPermohonan.length} Jenis Permohonan`}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 xl:gap-5">
-          {fiturKartu.map((f) => (
-            <button
-              key={f.id}
-              id={f.id}
-              type="button"
-              onClick={f.onClick}
-              className="group text-left bg-white rounded-[24px] overflow-hidden p-0 shadow-card border border-slate-200/70 hover:border-brand-blue/40 hover:-translate-y-1 transition-smooth flex flex-col sm:flex-row items-stretch"
-            >
-              <div
-                className={`relative w-full h-24 sm:w-28 lg:w-32 sm:h-auto bg-gradient-to-br ${f.accent} text-white flex items-center justify-center overflow-hidden shrink-0`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-5 -bottom-5 w-24 h-24 rounded-full bg-white/15"
-                />
-                <span className="relative z-10 group-hover:scale-110 transition-transform duration-200">
-                  {f.icon}
-                </span>
-              </div>
-              <div className="min-w-0 flex-1 p-5 flex flex-col justify-between gap-2.5">
-                <div className="space-y-2">
-                  <span
-                    className={`inline-flex w-fit px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider border ${f.tagBadge}`}
-                  >
-                    {f.tag}
-                  </span>
-                  <h3 className="text-[16.5px] font-extrabold text-slate-900 leading-snug group-hover:text-brand-blue transition-smooth">
-                    {f.judul}
-                  </h3>
-                  <p className="text-[12.5px] text-slate-500 leading-relaxed">{f.deskripsi}</p>
-                </div>
-                <div className="pt-1">
-                  <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-brand-blue">
-                    <span>{f.cta}</span>
-                    <span className="group-hover:translate-x-1 transition-transform">→</span>
-                  </span>
-                </div>
               </div>
             </button>
           ))}

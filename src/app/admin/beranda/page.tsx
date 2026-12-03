@@ -31,7 +31,7 @@ const EMPTY_STATS: StatistikData = {
 
 export default function AdminBerandaPage() {
   const router = useRouter();
-  const { peran, showToast, setShellMeta, openLoginModal, navigateTo } = useAppShell();
+  const { peran, showToast, setShellMeta, navigateTo } = useAppShell();
   const heroSearchRef = useRef<HTMLInputElement>(null);
 
   const [daftarBerkas, setDaftarBerkas] = useState<BerkasRecord[]>(
@@ -179,10 +179,6 @@ export default function AdminBerandaPage() {
             `/admin/pantau?kondisi=${encodeURIComponent(kodeTahapan)}&urut=TERLAMA_POSISI`
           );
         }}
-        onBukaGrafikPantau={() => {
-          router.push('/admin/pantau?grafik=1');
-        }}
-        onBukaLoginAdmin={openLoginModal}
       />
 
       <BerkasDetailDrawer
