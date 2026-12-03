@@ -2,44 +2,25 @@ import {
   DEFAULT_IZIN_KETERANGAN,
   DEFAULT_NAMA_PETUGAS,
   DEFAULT_PEMETAAN_STATUS,
-  IDB_NAME,
-  IDB_STORE,
-  STORAGE_CONFIG_KEY,
+  DEFAULT_TAMPILAN_KOLOM_USER,
 } from '@/data/constants';
 import { DEFAULT_PETUGAS_DIKENAL } from '@/data/opname-seed';
-import { evaluasiSemuaBerkas } from '@/lib/berkas-engine';
 import { hidrasiDataOpname } from '@/lib/opname-seed-loader';
 import type {
-  AliasPetugas,
-  BerkasRecord,
+  GoogleSheetConfig,
+  GoogleSheetSyncMode,
   IzinKeterangan,
   PemetaanStatus,
   PersistedAppState,
   RiwayatUnggahanItem,
   SimonConfig,
+  TampilanKolomUser,
 } from '@/types/simon';
-
-function bukaDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined' || !window.indexedDB) {
-      reject(new Error('IndexedDB tidak tersedia'));
-      return;
-    }
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) {
-        db.createObjectStore(IDB_STORE);
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
 
 export function buatDefaultConfig(): SimonConfig {
   return {
     izinKeterangan: { ...DEFAULT_IZIN_KETERANGAN },
+    tampilanKolomUser: { ...DEFAULT_TAMPILAN_KOLOM_USER },
     tabelPemetaanStatus: structuredClone(DEFAULT_PEMETAAN_STATUS),
     tabelNamaPetugas: structuredClone(DEFAULT_NAMA_PETUGAS),
     petugasDikenal: [...DEFAULT_PETUGAS_DIKENAL],
@@ -59,6 +40,81 @@ export function migrasiIzinKeterangan(raw: unknown): IzinKeterangan {
   return {
     ADMIN: true,
     USER: userVal,
+  };
+}
+
+export function migrasiTampilanKolomUser(
+  raw: unknown,
+  fallbackKeterangan = true
+): TampilanKolomUser {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...DEFAULT_TAMPILAN_KOLOM_USER,
+      keterangan: fallbackKeterangan,
+    };
+  }
+  const r = raw as Record<string, unknown>;
+  return {
+    keterangan: typeof r.keterangan === 'boolean' ? r.keterangan : fallbackKeterangan,
+    lamaDiPosisiTerakhir:
+      typeof r.lamaDiPosisiTerakhir === 'boolean'
+        ? r.lamaDiPosisiTerakhir
+        : DEFAULT_TAMPILAN_KOLOM_USER.lamaDiPosisiTerakhir,
+    statusStandar:
+      typeof r.statusStandar === 'boolean'
+        ? r.statusStandar
+        : DEFAULT_TAMPILAN_KOLOM_USER.statusStandar,
+    tulisanAsliPosisi:
+      typeof r.tulisanAsliPosisi === 'boolean'
+        ? r.tulisanAsliPosisi
+        : DEFAULT_TAMPILAN_KOLOM_USER.tulisanAsliPosisi,
+  };
+}
+
+export function migrasiGoogleSheetConfig(raw: unknown): GoogleSheetConfig | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const url = typeof r.url === 'string' ? r.url.trim().slice(0, 500) : '';
+  const appsScriptUrl =
+    typeof r.appsScriptUrl === 'string' && r.appsScriptUrl.trim()
+      ? r.appsScriptUrl.trim().slice(0, 500)
+      : undefined;
+  if (!url && !appsScriptUrl) return undefined;
+
+  const namaSheet = typeof r.namaSheet === 'string' ? r.namaSheet.trim().slice(0, 120) : '';
+  const terakhirTarik =
+    typeof r.terakhirTarik === 'string' && r.terakhirTarik.trim()
+      ? r.terakhirTarik.trim().slice(0, 80)
+      : undefined;
+  const mode: GoogleSheetSyncMode =
+    r.mode === 'TWO_WAY_APPS_SCRIPT' || (!url && Boolean(appsScriptUrl))
+      ? 'TWO_WAY_APPS_SCRIPT'
+      : 'ONE_WAY_URL';
+  const bridgeToken =
+    typeof r.bridgeToken === 'string' && r.bridgeToken.trim()
+      ? r.bridgeToken.trim().slice(0, 160)
+      : undefined;
+  const autoPushKelola =
+    typeof r.autoPushKelola === 'boolean' ? r.autoPushKelola : true;
+  const terakhirKirim =
+    typeof r.terakhirKirim === 'string' && r.terakhirKirim.trim()
+      ? r.terakhirKirim.trim().slice(0, 80)
+      : undefined;
+  const statusSinkronTerakhir =
+    typeof r.statusSinkronTerakhir === 'string' && r.statusSinkronTerakhir.trim()
+      ? r.statusSinkronTerakhir.trim().slice(0, 240)
+      : undefined;
+
+  return {
+    url,
+    namaSheet,
+    mode,
+    autoPushKelola,
+    ...(terakhirTarik ? { terakhirTarik } : {}),
+    ...(appsScriptUrl ? { appsScriptUrl } : {}),
+    ...(bridgeToken ? { bridgeToken } : {}),
+    ...(terakhirKirim ? { terakhirKirim } : {}),
+    ...(statusSinkronTerakhir ? { statusSinkronTerakhir } : {}),
   };
 }
 
@@ -123,115 +179,5 @@ export function buatDefaultState(): PersistedAppState {
       daftarBerkasSnapshot: structuredClone(daftarBerkas),
     },
   ];
-  return { config, daftarBerkas, riwayatUnggahan };
-}
-
-export async function simpanStateKeBrowserDanServer(payload: {
-  izinKeterangan: IzinKeterangan;
-  tabelPemetaanStatus: PemetaanStatus[];
-  tabelNamaPetugas: AliasPetugas[];
-  petugasDikenal: string[];
-  versiUnggahanAktif: string;
-  daftarBerkas: BerkasRecord[];
-  riwayatUnggahan: RiwayatUnggahanItem[];
-}): Promise<void> {
-  const config: SimonConfig = {
-    izinKeterangan: payload.izinKeterangan,
-    tabelPemetaanStatus: payload.tabelPemetaanStatus,
-    tabelNamaPetugas: payload.tabelNamaPetugas,
-    petugasDikenal: payload.petugasDikenal,
-    versiUnggahanAktif: payload.versiUnggahanAktif,
-  };
-
-  try {
-    localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
-  } catch {
-    // ignore storage quota errors
-  }
-
-  try {
-    const db = await bukaDB();
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    const store = tx.objectStore(IDB_STORE);
-    store.put(payload.daftarBerkas, 'daftarBerkas');
-    store.put(payload.riwayatUnggahan, 'riwayatUnggahan');
-    await new Promise<void>((res, rej) => {
-      tx.oncomplete = () => res();
-      tx.onerror = () => rej(tx.error);
-    });
-  } catch {
-    // ignore IDB errors
-  }
-
-  // Sinkronisasi server kini ditangani oleh endpoint terpisah (/api/admin/*)
-}
-
-export async function muatStateDariBrowserAtauServer(): Promise<PersistedAppState> {
-  const config = buatDefaultConfig();
-
-  // Fallback ke localStorage + IndexedDB (1:1 dengan sistem_monitor.html)
-  try {
-    const cfgStr = localStorage.getItem(STORAGE_CONFIG_KEY);
-    if (cfgStr) {
-      const cfg = JSON.parse(cfgStr) as Partial<SimonConfig>;
-      if (cfg.izinKeterangan) {
-        config.izinKeterangan = migrasiIzinKeterangan(cfg.izinKeterangan);
-      }
-      if (Array.isArray(cfg.tabelPemetaanStatus) && cfg.tabelPemetaanStatus.length > 0) {
-        config.tabelPemetaanStatus = migrasiConfigPemetaan(cfg.tabelPemetaanStatus);
-      }
-      if (Array.isArray(cfg.tabelNamaPetugas)) config.tabelNamaPetugas = cfg.tabelNamaPetugas;
-      if (Array.isArray(cfg.petugasDikenal)) config.petugasDikenal = cfg.petugasDikenal;
-      if (cfg.versiUnggahanAktif) config.versiUnggahanAktif = cfg.versiUnggahanAktif;
-    }
-  } catch {
-    // ignore
-  }
-
-  let berkasTersimpan: BerkasRecord[] | null = null;
-  let riwayatTersimpan: RiwayatUnggahanItem[] | null = null;
-  try {
-    const db = await bukaDB();
-    const tx = db.transaction(IDB_STORE, 'readonly');
-    const store = tx.objectStore(IDB_STORE);
-    berkasTersimpan = await new Promise((res) => {
-      const r = store.get('daftarBerkas');
-      r.onsuccess = () => res((r.result as BerkasRecord[]) || null);
-      r.onerror = () => res(null);
-    });
-    riwayatTersimpan = await new Promise((res) => {
-      const r = store.get('riwayatUnggahan');
-      r.onsuccess = () => res((r.result as RiwayatUnggahanItem[]) || null);
-      r.onerror = () => res(null);
-    });
-  } catch {
-    // ignore
-  }
-
-  const ctx = {
-    tabelPemetaanStatus: config.tabelPemetaanStatus,
-    tabelNamaPetugas: config.tabelNamaPetugas,
-    petugasDikenal: new Set(config.petugasDikenal),
-  };
-
-  const daftarBerkas =
-    Array.isArray(berkasTersimpan) && berkasTersimpan.length > 0
-      ? evaluasiSemuaBerkas(berkasTersimpan, ctx)
-      : hidrasiDataOpname(ctx);
-
-  const riwayatUnggahan =
-    Array.isArray(riwayatTersimpan) && riwayatTersimpan.length > 0
-      ? riwayatTersimpan
-      : [
-          {
-            id: 'opname-bawaan',
-            waktu: 'Data Awal Sheet OPNAME',
-            namaFile: 'Opname Berkas SP 2026.xlsx (Sheet OPNAME)',
-            pengunggah: 'Data Bawaan Excel',
-            jumlahValid: daftarBerkas.length,
-            daftarBerkasSnapshot: structuredClone(daftarBerkas),
-          },
-        ];
-
   return { config, daftarBerkas, riwayatUnggahan };
 }

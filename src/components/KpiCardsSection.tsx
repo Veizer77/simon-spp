@@ -44,7 +44,7 @@ export default function KpiCardsSection({
     },
     {
       id: 'SPP',
-      label: 'Diproses SPP',
+      label: 'Proses SPP',
       nilai: sppCount.toLocaleString('id-ID'),
       sub: `${formatPersen(sppCount, stats.total)} dari total`,
       solidIcon: 'bg-brand-purple text-white',

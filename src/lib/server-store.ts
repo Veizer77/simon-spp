@@ -7,7 +7,9 @@ import {
   buatDefaultConfig,
   buatDefaultState,
   migrasiConfigPemetaan,
+  migrasiGoogleSheetConfig,
   migrasiIzinKeterangan,
+  migrasiTampilanKolomUser,
 } from '@/lib/storage';
 import type {
   BerkasRecord,
@@ -90,6 +92,14 @@ function normalizeConfig(rawCfg?: Partial<SimonConfig>): SimonConfig {
   if (rawCfg.izinKeterangan) {
     config.izinKeterangan = migrasiIzinKeterangan(rawCfg.izinKeterangan);
   }
+  config.tampilanKolomUser = migrasiTampilanKolomUser(
+    rawCfg.tampilanKolomUser,
+    config.izinKeterangan.USER
+  );
+  config.izinKeterangan = {
+    ADMIN: true,
+    USER: config.tampilanKolomUser.keterangan,
+  };
   if (Array.isArray(rawCfg.tabelPemetaanStatus) && rawCfg.tabelPemetaanStatus.length > 0) {
     config.tabelPemetaanStatus = migrasiConfigPemetaan(rawCfg.tabelPemetaanStatus);
   }
@@ -101,6 +111,10 @@ function normalizeConfig(rawCfg?: Partial<SimonConfig>): SimonConfig {
   }
   if (rawCfg.versiUnggahanAktif) {
     config.versiUnggahanAktif = rawCfg.versiUnggahanAktif;
+  }
+  const gs = migrasiGoogleSheetConfig(rawCfg.googleSheet);
+  if (gs) {
+    config.googleSheet = gs;
   }
   return config;
 }
@@ -119,6 +133,9 @@ export async function loadServerState(options?: {
   const includeSnapshots = options?.includeSnapshots !== false;
   const existingCache = globalForCache.__simonServerStateCache;
   if (existingCache && (!includeSnapshots || existingCache.snapshotsLoaded !== false)) {
+    if (!existingCache.config?.tampilanKolomUser) {
+      existingCache.config = normalizeConfig(existingCache.config);
+    }
     return existingCache;
   }
 
@@ -141,6 +158,7 @@ export async function loadServerState(options?: {
         );
         const upgraded: LoadedServerState = {
           ...existingCache,
+          config: normalizeConfig(existingCache.config),
           riwayatUnggahan,
           snapshotsLoaded: true,
         };
@@ -411,7 +429,7 @@ export async function saveServerState(
     if (state.config) {
       writes.push(kv.put(KV_KEY_CONFIG, JSON.stringify(state.config)));
     }
-    if (Array.isArray(state.riwayatUnggahan)) {
+    if (!options?.skipSnapshots && Array.isArray(state.riwayatUnggahan)) {
       writes.push(kv.put(KV_KEY_RIWAYAT, JSON.stringify(state.riwayatUnggahan)));
     }
     await Promise.all(writes);

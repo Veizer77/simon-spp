@@ -6,10 +6,15 @@ import {
   loadServerState,
   maskBerkasForPublic,
 } from '@/lib/server-store';
+import { migrasiTampilanKolomUser } from '@/lib/storage';
 
 export async function GET() {
   const state = await loadServerState({ includeSnapshots: false });
-  const bolehLihatKet = state.config.izinKeterangan.USER === true;
+  const tampilanKolom = migrasiTampilanKolomUser(
+    state.config.tampilanKolomUser,
+    state.config.izinKeterangan?.USER !== false
+  );
+  const bolehLihatKet = tampilanKolom.keterangan === true;
   const ringkas = getCachedRingkasBerkas(state);
   const daftarBerkas = maskBerkasForPublic(ringkas, bolehLihatKet);
   const stats = getCachedStats(state);
@@ -23,6 +28,7 @@ export async function GET() {
       daftarBerkas,
       stats,
       bolehLihatKet,
+      tampilanKolom,
       tabelPemetaanStatus: state.config.tabelPemetaanStatus,
       versiAktifObj,
       totalBerkas: daftarBerkas.length,

@@ -5,6 +5,7 @@ import { BULAN_ID, BULAN_PANJANG, STATUS_STANDAR_LIST } from '@/data/constants';
 import {
   adalahStatusTuntas,
   adalahTanggalISOValid,
+  formatLabelStatus,
   formatPersen,
   formatRentangBulanTeks,
 } from '@/lib/berkas-engine';
@@ -197,10 +198,10 @@ export default function ChartsSection({
   // Chip filter aktif grafik
   const partsChip: string[] = [];
   if (statusFilter !== 'ALL') {
-    partsChip.push(`Status: ${statusFilter}`);
+    partsChip.push(`Status: ${formatLabelStatus(statusFilter)}`);
   } else if (kartuKpiAktif && kartuKpiAktif !== 'ALL') {
     const labelKpi: Record<string, string> = {
-      SPP: `Diproses SPP (${sppCount.toLocaleString('id-ID')})`,
+      SPP: `Proses SPP (${sppCount.toLocaleString('id-ID')})`,
       DISURATI_TUTUP: `Disurati & Ditutup (${disuratiTutupCount.toLocaleString('id-ID')})`,
       SELESAI_GROUP: `Selesai (${selesaiGroupCount.toLocaleString('id-ID')})`,
       BELUM_SELESAI: 'Belum Selesai',
@@ -208,7 +209,7 @@ export default function ChartsSection({
     partsChip.push(labelKpi[kartuKpiAktif] || 'Semua');
   } else if (irisanDonatAktif) {
     const labelDonat: Record<string, string> = {
-      SPP: 'Diproses SPP',
+      SPP: 'Proses SPP',
       PHP: 'PHP',
       LOKET: 'LOKET',
       DISURATI_TUTUP: 'Disurati & Ditutup',
@@ -359,7 +360,7 @@ export default function ChartsSection({
     {
       ...RING_SLOTS[0],
       kode: 'SPP',
-      label: 'Diproses SPP',
+      label: 'Proses SPP',
       jumlah: sppCount,
       textColor: '#FF7A45',
       denomColor: '#F29B76',
@@ -463,7 +464,7 @@ export default function ChartsSection({
       : activeFilterRing
       ? `Menyaring tabel ke ${activeFilterRing.label} (${activeFilterRing.jumlah.toLocaleString('id-ID')} berkas). Klik lagi untuk lepas.`
       : modeRing === 'UTAMA'
-      ? 'Proporsi berkas Diproses SPP, selesai PHP, dan selesai LOKET dari total berkas. Klik ring untuk saring.'
+      ? 'Proporsi berkas Proses SPP, selesai PHP, dan selesai LOKET dari total berkas. Klik ring untuk saring.'
       : 'Kelompok status tambahan: Disurati & Ditutup, SP BA & 307, serta Bermasalah. Klik ring untuk saring.';
 
   const miniSeri = seri.slice(-14);
@@ -546,7 +547,7 @@ export default function ChartsSection({
                       <span
                         className={`w-2 h-2 rounded-full ${aktif ? 'bg-white' : WARNA_DOT_STRIP[st]}`}
                       />
-                      <span>{st}</span>
+                      <span>{formatLabelStatus(st)}</span>
                     </button>
                   );
                 })}

@@ -55,7 +55,7 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onKembaliKeUtama}
-            title="Kembali ke Halaman Utama Pantau Berkas"
+            title="Kembali ke Beranda SIMON SPP"
             className="w-full h-[76px] px-5 flex items-center gap-3 border-b border-white/[0.07] hover:bg-white/[0.03] transition-smooth text-left group"
           >
             <SimonLogoMark
@@ -147,112 +147,6 @@ export default function Sidebar({
                   <span>Rekap &amp; Tunggakan</span>
                 </span>
               </button>
-
-              {peran === 'ADMIN' && (
-                <button
-                  type="button"
-                  onClick={() => onPindahHalaman('kelola')}
-                  id="nav-kelola"
-                  className={getBtnClass('kelola')}
-                >
-                  <span className="flex items-center gap-3.5">
-                    <svg
-                      className="w-[18px] h-[18px] opacity-80"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                      />
-                    </svg>
-                    <span>Kelola Berkas</span>
-                  </span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
-                    ADMIN
-                  </span>
-                </button>
-              )}
-
-              {peran === 'ADMIN' && (
-                <button
-                  type="button"
-                  onClick={() => onPindahHalaman('unggah')}
-                  id="nav-unggah"
-                  className={getBtnClass('unggah')}
-                >
-                  <span className="flex items-center gap-3.5">
-                    <svg
-                      className="w-[18px] h-[18px] opacity-80"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
-                    <span>Impor Excel</span>
-                  </span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
-                    ADMIN
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => onPindahHalaman('riwayat')}
-                id="nav-riwayat"
-                className={getBtnClass('riwayat')}
-              >
-                <span className="flex items-center gap-3.5">
-                  <svg
-                    className="w-[18px] h-[18px] opacity-80"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <span>Riwayat Versi</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onPindahHalaman('atur')}
-                id="nav-atur"
-                className={getBtnClass('atur')}
-              >
-                <span className="flex items-center gap-3.5">
-                  <svg
-                    className="w-[18px] h-[18px] opacity-80"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
-                    />
-                  </svg>
-                  <span>Atur Status &amp; Nama</span>
-                </span>
-              </button>
             </nav>
 
             {peran === 'ADMIN' && (
@@ -260,9 +154,105 @@ export default function Sidebar({
                 <div className="my-3.5 border-t border-white/[0.08] mx-3" />
 
                 <p className="px-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400/80 mb-2">
-                  PENGATURAN
+                  MENU ADMIN
                 </p>
                 <nav className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => onPindahHalaman('kelola')}
+                    id="nav-kelola"
+                    className={getBtnClass('kelola')}
+                  >
+                    <span className="flex items-center gap-3.5">
+                      <svg
+                        className="w-[18px] h-[18px] opacity-80"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                        />
+                      </svg>
+                      <span>Kelola Berkas</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onPindahHalaman('unggah')}
+                    id="nav-unggah"
+                    className={getBtnClass('unggah')}
+                  >
+                    <span className="flex items-center gap-3.5">
+                      <svg
+                        className="w-[18px] h-[18px] opacity-80"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
+                        />
+                      </svg>
+                      <span>Impor Excel / Sheets</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onPindahHalaman('riwayat')}
+                    id="nav-riwayat"
+                    className={getBtnClass('riwayat')}
+                  >
+                    <span className="flex items-center gap-3.5">
+                      <svg
+                        className="w-[18px] h-[18px] opacity-80"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      <span>Riwayat Versi</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onPindahHalaman('atur')}
+                    id="nav-atur"
+                    className={getBtnClass('atur')}
+                  >
+                    <span className="flex items-center gap-3.5">
+                      <svg
+                        className="w-[18px] h-[18px] opacity-80"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+                        />
+                      </svg>
+                      <span>Atur Status &amp; Nama</span>
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => onPindahHalaman('kolom')}

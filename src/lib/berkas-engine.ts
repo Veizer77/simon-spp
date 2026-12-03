@@ -1270,6 +1270,10 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
   };
 }
 
+export function formatLabelStatus(status: string): string {
+  return status === 'Diproses SPP' ? 'Proses SPP' : status;
+}
+
 export function gayaLencanaStatus(status: string): string {
   const map: Record<string, string> = {
     'Diproses SPP': 'bg-blue-50 text-blue-700 border-blue-200',
@@ -1287,7 +1291,7 @@ export function gayaLencanaStatus(status: string): string {
 
 export function teksLencanaPosisi(b: BerkasRecord): string {
   if (b.statusStandar === 'Diproses SPP') {
-    return b.posisiAsli || b.petugas || b.statusStandar;
+    return b.posisiAsli || b.petugas || formatLabelStatus(b.statusStandar);
   }
   if (b.statusStandar === 'Lainnya' && b.posisiAsli) {
     return `${b.statusStandar} (${b.posisiAsli})`;
@@ -1925,12 +1929,27 @@ export function urutkanDaftarBerkas(
 
   if (modeUrut === 'NO_BERKAS_ASC') {
     return salinan.sort((a, b) => {
-      const noA = Number(a.noBerkas);
-      const noB = Number(b.noBerkas);
+      const strA = String(a.noBerkas || '').trim();
+      const strB = String(b.noBerkas || '').trim();
+      const noA = strA !== '' ? Number(strA) : Number.NaN;
+      const noB = strB !== '' ? Number(strB) : Number.NaN;
       if (Number.isFinite(noA) && Number.isFinite(noB) && noA !== noB) {
         return noA - noB;
       }
       return String(a.berkas).localeCompare(String(b.berkas), 'id');
+    });
+  }
+
+  if (modeUrut === 'NO_BERKAS_DESC') {
+    return salinan.sort((a, b) => {
+      const strA = String(a.noBerkas || '').trim();
+      const strB = String(b.noBerkas || '').trim();
+      const noA = strA !== '' ? Number(strA) : Number.NaN;
+      const noB = strB !== '' ? Number(strB) : Number.NaN;
+      if (Number.isFinite(noA) && Number.isFinite(noB) && noA !== noB) {
+        return noB - noA;
+      }
+      return String(b.berkas).localeCompare(String(a.berkas), 'id');
     });
   }
 

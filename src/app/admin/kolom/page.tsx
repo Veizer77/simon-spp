@@ -4,17 +4,25 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppShell, type ShellMeta } from '@/components/AppShell';
 import KolomView from '@/components/KolomView';
-import { DEFAULT_IZIN_KETERANGAN } from '@/data/constants';
+import { DEFAULT_TAMPILAN_KOLOM_USER } from '@/data/constants';
 import { invalidateClientDataCache } from '@/lib/client-data-cache';
-import type { IzinKeterangan } from '@/types/simon';
+import type { IzinKeterangan, TampilanKolomUser } from '@/types/simon';
+
+const LABEL_FIELD: Record<keyof TampilanKolomUser, string> = {
+  keterangan: 'Kolom KETERANGAN',
+  lamaDiPosisiTerakhir: 'Lama di Posisi Terakhir',
+  statusStandar: 'Status Standar',
+  tulisanAsliPosisi: 'Tulisan Asli Kolom Posisi',
+};
 
 export default function AdminKolomPage() {
   const router = useRouter();
   const { peran, showToast, setShellMeta } = useAppShell();
-  const [izinKeterangan, setIzinKeterangan] = useState<IzinKeterangan>(
-    DEFAULT_IZIN_KETERANGAN
+  const [tampilanKolomUser, setTampilanKolomUser] = useState<TampilanKolomUser>(
+    DEFAULT_TAMPILAN_KOLOM_USER
   );
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -24,9 +32,17 @@ export default function AdminKolomPage() {
         if (!res.ok || !active) return;
         const data = (await res.json()) as {
           izinKeterangan?: IzinKeterangan;
+          tampilanKolomUser?: TampilanKolomUser;
           shellMeta?: ShellMeta;
         };
-        if (data.izinKeterangan) setIzinKeterangan(data.izinKeterangan);
+        if (data.tampilanKolomUser) {
+          setTampilanKolomUser(data.tampilanKolomUser);
+        } else if (data.izinKeterangan) {
+          setTampilanKolomUser({
+            ...DEFAULT_TAMPILAN_KOLOM_USER,
+            keterangan: data.izinKeterangan.USER !== false,
+          });
+        }
         if (data.shellMeta) setShellMeta(data.shellMeta);
       } finally {
         if (active) setLoading(false);
@@ -37,24 +53,58 @@ export default function AdminKolomPage() {
     };
   }, [setShellMeta]);
 
-  const handleToggleIzin = async () => {
-    const nextVal = !izinKeterangan.USER;
-    const res = await fetch('/api/admin/kolom', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userVisible: nextVal }),
-    });
-    if (!res.ok) {
-      showToast('Gagal memperbarui pengaturan kolom.');
-      return;
+  const simpanTampilan = async (
+    patch: Partial<TampilanKolomUser>,
+    pesanSukses: string
+  ) => {
+    setSaving(true);
+    try {
+      const res = await fetch('/api/admin/kolom', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tampilanKolomUser: patch }),
+      });
+      if (!res.ok) {
+        showToast('Gagal memperbarui pengaturan kolom.');
+        return;
+      }
+      invalidateClientDataCache();
+      const data = (await res.json()) as {
+        tampilanKolomUser?: TampilanKolomUser;
+        izinKeterangan?: IzinKeterangan;
+      };
+      if (data.tampilanKolomUser) {
+        setTampilanKolomUser(data.tampilanKolomUser);
+      } else {
+        setTampilanKolomUser((prev) => ({ ...prev, ...patch }));
+      }
+      showToast(pesanSukses);
+    } finally {
+      setSaving(false);
     }
-    invalidateClientDataCache();
-    const data = (await res.json()) as { izinKeterangan: IzinKeterangan };
-    setIzinKeterangan(data.izinKeterangan);
-    showToast(
+  };
+
+  const handleToggleField = async (field: keyof TampilanKolomUser) => {
+    const nextVal = !tampilanKolomUser[field];
+    await simpanTampilan(
+      { [field]: nextVal },
       nextVal
-        ? 'Kolom KETERANGAN ditampilkan untuk Dashboard User'
-        : 'Kolom KETERANGAN disembunyikan untuk Dashboard User'
+        ? `${LABEL_FIELD[field]} ditampilkan untuk Dashboard User`
+        : `${LABEL_FIELD[field]} disembunyikan untuk Dashboard User`
+    );
+  };
+
+  const handleSetAll = async (visible: boolean) => {
+    await simpanTampilan(
+      {
+        keterangan: visible,
+        lamaDiPosisiTerakhir: visible,
+        statusStandar: visible,
+        tulisanAsliPosisi: visible,
+      },
+      visible
+        ? 'Seluruh kolom & rincian ditampilkan untuk Dashboard User'
+        : 'Seluruh kolom & rincian opsional disembunyikan untuk Dashboard User'
     );
   };
 
@@ -69,9 +119,11 @@ export default function AdminKolomPage() {
   return (
     <KolomView
       peran={peran}
-      izinKeterangan={izinKeterangan}
+      tampilanKolomUser={tampilanKolomUser}
+      saving={saving}
       onKembaliPantau={() => router.push('/admin/pantau')}
-      onToggleIzin={handleToggleIzin}
+      onToggleField={handleToggleField}
+      onSetAll={handleSetAll}
     />
   );
 }

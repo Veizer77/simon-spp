@@ -6,7 +6,7 @@ import { useAppShell } from '@/components/AppShell';
 import BerkasDetailDrawer from '@/components/BerkasDetailDrawer';
 import DataLoadErrorCard from '@/components/DataLoadErrorCard';
 import LandingPageView from '@/components/LandingPageView';
-import { DEFAULT_PEMETAAN_STATUS } from '@/data/constants';
+import { DEFAULT_PEMETAAN_STATUS, DEFAULT_TAMPILAN_KOLOM_USER } from '@/data/constants';
 import {
   ClientFetchError,
   fetchBerkasPayload,
@@ -18,6 +18,7 @@ import type {
   PemetaanStatus,
   RiwayatUnggahanItem,
   StatistikData,
+  TampilanKolomUser,
 } from '@/types/simon';
 
 const EMPTY_STATS: StatistikData = {
@@ -46,6 +47,9 @@ export default function BerandaPage() {
   const [bolehLihatKet, setBolehLihatKet] = useState(
     () => getCachedBerkasPayload('public')?.bolehLihatKet ?? true
   );
+  const [tampilanKolom, setTampilanKolom] = useState<TampilanKolomUser>(
+    () => getCachedBerkasPayload('public')?.tampilanKolom ?? DEFAULT_TAMPILAN_KOLOM_USER
+  );
   const [tabelPemetaanStatus, setTabelPemetaanStatus] = useState<PemetaanStatus[]>(
     () => getCachedBerkasPayload('public')?.tabelPemetaanStatus ?? DEFAULT_PEMETAAN_STATUS
   );
@@ -64,6 +68,7 @@ export default function BerandaPage() {
       setStats(cached.stats);
       setVersiAktifObj(cached.versiAktifObj);
       setBolehLihatKet(cached.bolehLihatKet);
+      setTampilanKolom(cached.tampilanKolom);
       setTabelPemetaanStatus(cached.tabelPemetaanStatus);
       setShellMeta({
         jumlahBerkas: cached.daftarBerkas.length,
@@ -92,6 +97,7 @@ export default function BerandaPage() {
         setStats(payload.stats);
         setVersiAktifObj(payload.versiAktifObj);
         setBolehLihatKet(payload.bolehLihatKet);
+        setTampilanKolom(payload.tampilanKolom);
         setTabelPemetaanStatus(payload.tabelPemetaanStatus);
         setShellMeta({
           jumlahBerkas: payload.daftarBerkas.length,
@@ -195,6 +201,7 @@ export default function BerandaPage() {
         daftarBerkas={daftarBerkas}
         peran={peran}
         bolehLihatKet={bolehLihatKet}
+        tampilanKolom={tampilanKolom}
         tabelPemetaanStatus={tabelPemetaanStatus}
         onTutup={() => setDrawerBerkasId(null)}
         onEditDariDrawer={(id) => navigateTo('kelola', `edit=${encodeURIComponent(id)}`)}

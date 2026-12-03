@@ -20,9 +20,8 @@ export type HalamanAktif =
   | 'riwayat'
   | 'atur'
   | 'kolom';
-export type ModeKolom = 'ringkas' | 'opname';
 export type ModeImpor = 'GANTI_PENUH' | 'GABUNG';
-export type KelolaTab = 'ALL' | 'AKTIF' | 'LEBIH_14' | 'JANGGAL';
+export type KelolaTab = 'ALL' | 'AKTIF' | 'JANGGAL';
 export type RentangGrafik = '6B' | 'ALL';
 export type UrutanBerkas =
   | 'DEFAULT'
@@ -30,7 +29,8 @@ export type UrutanBerkas =
   | 'TGL_POSISI_TERBARU'
   | 'TGL_POSISI_TERLAMA'
   | 'TGL_SPK_TERLAMA'
-  | 'NO_BERKAS_ASC';
+  | 'NO_BERKAS_ASC'
+  | 'NO_BERKAS_DESC';
 
 export interface TahapanBerkas {
   judul: string;
@@ -182,6 +182,35 @@ export interface IzinKeterangan {
   USER: boolean;
 }
 
+export interface TampilanKolomUser {
+  keterangan: boolean;
+  lamaDiPosisiTerakhir: boolean;
+  statusStandar: boolean;
+  tulisanAsliPosisi: boolean;
+}
+
+export type GoogleSheetSyncMode = 'ONE_WAY_URL' | 'TWO_WAY_APPS_SCRIPT';
+
+export interface GoogleSheetConfig {
+  url: string;
+  namaSheet: string;
+  terakhirTarik?: string;
+  mode?: GoogleSheetSyncMode;
+  appsScriptUrl?: string;
+  bridgeToken?: string;
+  autoPushKelola?: boolean;
+  terakhirKirim?: string;
+  statusSinkronTerakhir?: string;
+}
+
+export interface SheetSyncStatusResult {
+  attempted: boolean;
+  ok: boolean;
+  action?: 'inserted' | 'updated' | 'deleted' | 'noop';
+  rowExcel?: number;
+  message?: string;
+}
+
 export interface RiwayatUnggahanItem {
   id: string;
   waktu: string;
@@ -250,6 +279,8 @@ export interface AkunPeranInfo {
 
 export interface SimonConfig {
   izinKeterangan: IzinKeterangan;
+  tampilanKolomUser: TampilanKolomUser;
+  googleSheet?: GoogleSheetConfig;
   tabelPemetaanStatus: PemetaanStatus[];
   tabelNamaPetugas: AliasPetugas[];
   petugasDikenal: string[];

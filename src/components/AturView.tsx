@@ -7,6 +7,7 @@ import {
   type StickyPinnedItem,
 } from '@/components/PinControls';
 import { STATUS_STANDAR_LIST } from '@/data/constants';
+import { formatLabelStatus } from '@/lib/berkas-engine';
 import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
 import type { AliasPetugas, PemetaanStatus, Peran } from '@/types/simon';
 
@@ -69,7 +70,7 @@ export default function AturView({
           id: item.row.kodeExcel,
           judul: item.row.kodeExcel,
           subjudul: item.row.keterangan,
-          badgeText: item.row.statusStandar,
+          badgeText: formatLabelStatus(item.row.statusStandar),
           badgeClass: 'bg-blue-50 text-brand-blue border-blue-200',
         })),
     [aturanTerpin, pinAturan]
@@ -122,11 +123,11 @@ export default function AturView({
 
   return (
     <div id="view-atur" className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
         <button
           type="button"
           onClick={onKembaliPantau}
-          className="text-[13px] font-semibold text-brand-blue hover:underline"
+          className="text-[13px] font-semibold text-brand-blue hover:underline w-fit"
         >
           ← Kembali ke Pantau Berkas
         </button>
@@ -138,7 +139,7 @@ export default function AturView({
       </div>
 
       <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6">
-        <div className="2xl:col-span-7 bg-white rounded-[20px] p-5 sm:p-6 shadow-card space-y-5 min-w-0">
+        <div className="2xl:col-span-7 bg-white rounded-[20px] p-4 sm:p-6 shadow-card space-y-5 min-w-0">
           <div>
             <h2 className="text-[17px] font-bold text-slate-900">
               Pemetaan Nilai Kolom Posisi
@@ -150,7 +151,7 @@ export default function AturView({
               <strong>Pengukuran dan Pemetaan Kadastral</strong> dan{' '}
               <strong>Pengembalian Batas</strong> masuk <strong>LOKET</strong>, selainnya masuk{' '}
               <strong>PHP</strong>). Nilai yang belum tercantum di tabel ini otomatis dianggap nama
-              petugas (<strong>Diproses SPP</strong>).
+              petugas (<strong>Proses SPP</strong>).
             </p>
           </div>
 
@@ -185,7 +186,7 @@ export default function AturView({
                   >
                     {opsiStatusForm.map((opt) => (
                       <option key={opt} value={opt}>
-                        {opt}
+                        {formatLabelStatus(opt)}
                       </option>
                     ))}
                   </select>
@@ -270,7 +271,7 @@ export default function AturView({
                         >
                           {opsiStatusBaris.map((opt) => (
                             <option key={opt} value={opt}>
-                              {opt}
+                              {formatLabelStatus(opt)}
                             </option>
                           ))}
                         </select>

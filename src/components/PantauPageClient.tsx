@@ -9,7 +9,12 @@ import DataLoadErrorCard from '@/components/DataLoadErrorCard';
 import KpiCardsSection from '@/components/KpiCardsSection';
 import KpiListModal from '@/components/KpiListModal';
 import PantauTableSection from '@/components/PantauTableSection';
-import { BULAN_PANJANG, DEFAULT_PEMETAAN_STATUS, STATUS_STANDAR_LIST } from '@/data/constants';
+import {
+  BULAN_PANJANG,
+  DEFAULT_PEMETAAN_STATUS,
+  DEFAULT_TAMPILAN_KOLOM_USER,
+  STATUS_STANDAR_LIST,
+} from '@/data/constants';
 import {
   ClientFetchError,
   fetchBerkasPayload,
@@ -26,19 +31,19 @@ import {
   adalahTanggalISOValid,
   cocokRentangBulan,
   eksporKeExcelOpname,
+  formatLabelStatus,
   formatRentangBulanTeks,
-  hitungLamaHari,
   normalisasiNamaTeks,
   normalisasiRentangBulan,
   urutkanDaftarBerkas,
 } from '@/lib/berkas-engine';
 import type {
   BerkasRecord,
-  ModeKolom,
   PemetaanStatus,
   RentangGrafik,
   RiwayatUnggahanItem,
   StatistikData,
+  TampilanKolomUser,
   UrutanBerkas,
 } from '@/types/simon';
 
@@ -50,6 +55,16 @@ const EMPTY_STATS: StatistikData = {
   lebih14: 0,
   tidakDiUnggahan: 0,
 };
+
+function normalisasiStatusParam(raw: string | null): string {
+  if (!raw) return 'ALL';
+  return raw === 'Proses SPP' ? 'Diproses SPP' : raw;
+}
+
+function normalisasiKondisiParam(raw: string | null): string {
+  if (!raw || raw === 'LEBIH_14_HARI') return 'ALL';
+  return raw;
+}
 
 function PantauContent({ apiBase }: { apiBase: string }) {
   const searchParams = useSearchParams();
@@ -65,6 +80,9 @@ function PantauContent({ apiBase }: { apiBase: string }) {
   const [bolehLihatKet, setBolehLihatKet] = useState(
     () => getCachedBerkasPayload(cacheScope)?.bolehLihatKet ?? true
   );
+  const [tampilanKolom, setTampilanKolom] = useState<TampilanKolomUser>(
+    () => getCachedBerkasPayload(cacheScope)?.tampilanKolom ?? DEFAULT_TAMPILAN_KOLOM_USER
+  );
   const [tabelPemetaanStatus, setTabelPemetaanStatus] = useState<PemetaanStatus[]>(
     () => getCachedBerkasPayload(cacheScope)?.tabelPemetaanStatus ?? DEFAULT_PEMETAAN_STATUS
   );
@@ -73,14 +91,13 @@ function PantauContent({ apiBase }: { apiBase: string }) {
   const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
   const [reloadTick, setReloadTick] = useState(0);
 
-  const [modeKolomPantau, setModeKolomPantau] = useState<ModeKolom>('ringkas');
   const [kartuKpiAktif, setKartuKpiAktif] = useState<string | null>(null);
   const [irisanDonatAktif, setIrisanDonatAktif] = useState<string | null>(
     () => searchParams.get('donat') || null
   );
   const [donatSegmenDipilih, setDonatSegmenDipilih] = useState<string>('SPP');
   const [statusFilter, setStatusFilter] = useState<string>(
-    () => searchParams.get('status') || 'ALL'
+    () => normalisasiStatusParam(searchParams.get('status'))
   );
   const [grafikTampil, setGrafikTampil] = useState(true);
   const [garisTotalTampil, setGarisTotalTampil] = useState(true);
@@ -108,7 +125,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     () => searchParams.get('pg') || 'ALL'
   );
   const [kondisiKhusus, setKondisiKhusus] = useState(
-    () => searchParams.get('kondisi') || 'ALL'
+    () => normalisasiKondisiParam(searchParams.get('kondisi'))
   );
   const [modeUrutPantau, setModeUrutPantau] = useState<UrutanBerkas>(
     () => (searchParams.get('urut') as UrutanBerkas) || 'DEFAULT'
@@ -143,8 +160,8 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     setKartuKpiAktif(null);
     setBulanPosisiFilter(null);
     setKataKunci(searchParams.get('q') || '');
-    setKondisiKhusus(searchParams.get('kondisi') || 'ALL');
-    setStatusFilter(searchParams.get('status') || 'ALL');
+    setKondisiKhusus(normalisasiKondisiParam(searchParams.get('kondisi')));
+    setStatusFilter(normalisasiStatusParam(searchParams.get('status')));
     setIrisanDonatAktif(searchParams.get('donat') || null);
     setNamaPUFilter(searchParams.get('pu') || 'ALL');
     setNamaPGFilter(searchParams.get('pg') || 'ALL');
@@ -172,6 +189,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
       setDaftarBerkas(cached.daftarBerkas);
       setStats(cached.stats);
       setBolehLihatKet(cached.bolehLihatKet);
+      setTampilanKolom(cached.tampilanKolom);
       setTabelPemetaanStatus(cached.tabelPemetaanStatus);
       setShellMeta({
         jumlahBerkas: cached.daftarBerkas.length,
@@ -199,6 +217,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
         setDaftarBerkas(payload.daftarBerkas);
         setStats(payload.stats);
         setBolehLihatKet(payload.bolehLihatKet);
+        setTampilanKolom(payload.tampilanKolom);
         setTabelPemetaanStatus(payload.tabelPemetaanStatus);
         setShellMeta({
           jumlahBerkas: payload.daftarBerkas.length,
@@ -264,7 +283,37 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           signal: controller.signal,
         });
         if (res.ok && activeDrawerIdRef.current === id) {
-          const data = (await res.json()) as { berkas?: BerkasRecord };
+          const data = (await res.json()) as {
+            berkas?: BerkasRecord;
+            bolehLihatKet?: boolean;
+            tampilanKolom?: Partial<TampilanKolomUser>;
+          };
+          if (typeof data.bolehLihatKet === 'boolean') {
+            setBolehLihatKet(data.bolehLihatKet);
+          }
+          if (data.tampilanKolom) {
+            const rawKolom = data.tampilanKolom;
+            setTampilanKolom((prev) => ({
+              keterangan:
+                typeof rawKolom.keterangan === 'boolean'
+                  ? rawKolom.keterangan
+                  : typeof data.bolehLihatKet === 'boolean'
+                  ? data.bolehLihatKet
+                  : prev.keterangan,
+              lamaDiPosisiTerakhir:
+                typeof rawKolom.lamaDiPosisiTerakhir === 'boolean'
+                  ? rawKolom.lamaDiPosisiTerakhir
+                  : prev.lamaDiPosisiTerakhir,
+              statusStandar:
+                typeof rawKolom.statusStandar === 'boolean'
+                  ? rawKolom.statusStandar
+                  : prev.statusStandar,
+              tulisanAsliPosisi:
+                typeof rawKolom.tulisanAsliPosisi === 'boolean'
+                  ? rawKolom.tulisanAsliPosisi
+                  : prev.tulisanAsliPosisi,
+            }));
+          }
           if (data.berkas && activeDrawerIdRef.current === id) {
             setDrawerBerkasDetail(data.berkas);
           }
@@ -374,7 +423,8 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           String(b.namaPU || '').toLowerCase().includes(q) ||
           String(b.namaPG || '').toLowerCase().includes(q) ||
           String(b.desa || '').toLowerCase().includes(q) ||
-          String(b.statusStandar || '').toLowerCase().includes(q);
+          String(b.statusStandar || '').toLowerCase().includes(q) ||
+          formatLabelStatus(b.statusStandar).toLowerCase().includes(q);
 
         let cocokKpi = true;
         if (kartuKpiAktif === 'SPP') cocokKpi = b.statusStandar === 'Diproses SPP';
@@ -435,9 +485,6 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           cocokKhusus = b.statusStandar === 'LOKET' || b.statusStandar === 'PHP';
         } else if (kondisiKhusus === 'BELUM_SELESAI_NON_LOKET_PHP') {
           cocokKhusus = b.statusStandar !== 'LOKET' && b.statusStandar !== 'PHP';
-        } else if (kondisiKhusus === 'LEBIH_14_HARI') {
-          const hari = hitungLamaHari(b.tanggalPosisiISO);
-          cocokKhusus = hari !== null && hari > 14 && !adalahStatusTuntas(b.statusStandar);
         } else if (kondisiKhusus === 'BELUM_SETOR_PU') {
           cocokKhusus = adalahBelumSetorPU(b);
         } else if (kondisiKhusus === 'ANTRE_KORSUB') {
@@ -532,7 +579,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     } else {
       setKartuKpiAktif(kunci);
       setStatusFilter('ALL');
-      setKondisiKhusus(sub === 'LEBIH_14' ? 'LEBIH_14_HARI' : 'ALL');
+      setKondisiKhusus('ALL');
     }
 
     const sec = document.getElementById('section-daftar-monitoring');
@@ -583,7 +630,6 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           hasil={dataTersaringTerurut}
           totalSemuaBerkas={daftarBerkas.length}
           bolehLihatKet={bolehLihatKet}
-          modeKolomPantau={modeKolomPantau}
           halamanTabel={halamanTabel}
           kataKunci={kataKunci}
           statusFilter={statusFilter}
@@ -609,7 +655,6 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           jumlahTanpaPU={jumlahTanpaPU}
           opsiNamaPG={opsiNamaPG}
           jumlahTanpaPG={jumlahTanpaPG}
-          onUbahModeKolom={setModeKolomPantau}
           onHapusSemuaPilihan={() => handleHapusSemuaPilihan(false)}
           onEksporExcel={async () => {
             if (dataTersaringTerurut.length === 0) {
@@ -789,6 +834,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
         daftarBerkas={daftarBerkas}
         peran={peran}
         bolehLihatKet={bolehLihatKet}
+        tampilanKolom={tampilanKolom}
         tabelPemetaanStatus={tabelPemetaanStatus}
         onTutup={tutupRincianBerkas}
         onEditDariDrawer={(id) => navigateTo('kelola', `edit=${encodeURIComponent(id)}`)}

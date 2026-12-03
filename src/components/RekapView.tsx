@@ -264,15 +264,15 @@ export default function RekapView({
           ← Kembali ke Pantau Berkas
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             id="btn-salin-rekap-wa"
             onClick={() => bukaModalWA(tabAktif === 'PG' ? 'PG' : 'PU', null)}
-            className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-2xs transition-smooth"
+            className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2 shadow-2xs transition-smooth"
           >
             <svg
-              className="w-4 h-4 text-emerald-600"
+              className="w-4 h-4 text-emerald-600 shrink-0"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -300,7 +300,7 @@ export default function RekapView({
                 onToast('Gagal mengekspor file Excel rekap.');
               }
             }}
-            className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-smooth"
+            className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-smooth"
           >
             <svg
               className="w-4 h-4"
@@ -324,7 +324,7 @@ export default function RekapView({
       <section
         id="section-rekap-bottleneck"
         aria-label="Antrean Tahapan Berkas Aktif"
-        className="bg-white rounded-[22px] p-5 sm:p-6 shadow-card border border-slate-200/60 space-y-4"
+        className="bg-white rounded-[22px] p-4 sm:p-6 shadow-card border border-slate-200/60 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -367,9 +367,9 @@ export default function RekapView({
       </section>
 
       {/* Tabel Rekap PU / PG / Jenis Permohonan / Wilayah */}
-      <section className="bg-white rounded-[22px] p-5 sm:p-6 shadow-card border border-slate-200/60 space-y-5">
+      <section className="bg-white rounded-[22px] p-4 sm:p-6 shadow-card border border-slate-200/60 space-y-5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap rounded-2xl bg-[#F4F7FB] p-1 border border-slate-200/70 gap-1">
+          <div className="grid grid-cols-2 sm:inline-flex sm:flex-wrap rounded-2xl bg-[#F4F7FB] p-1 border border-slate-200/70 gap-1 w-full sm:w-auto">
             <button
               type="button"
               id="tab-rekap-PU"

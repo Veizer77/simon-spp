@@ -214,7 +214,7 @@ export default function LandingPageView({
       {/* SECTION 1: HERO LANDING PAGE (2-KOLOM EDITORIAL) */}
       <section
         id="landing-hero-main"
-        className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#08132E] via-[#0F2454] to-[#1A4FB3] text-white shadow-[0_28px_70px_-24px_rgba(8,19,46,0.55)]"
+        className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] bg-gradient-to-br from-[#08132E] via-[#0F2454] to-[#1A4FB3] text-white shadow-[0_28px_70px_-24px_rgba(8,19,46,0.55)]"
       >
         {/* Pola bidang tanah kadastral halus */}
         <svg
@@ -257,7 +257,7 @@ export default function LandingPageView({
           className="pointer-events-none absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-[#E5A000]/20 blur-3xl"
         />
 
-        <div className="relative z-10 px-6 py-9 sm:px-10 sm:py-12 lg:px-12 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="relative z-10 px-5 py-7 sm:px-10 sm:py-12 lg:px-12 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Kolom Kiri: Headline, Search Instan & CTA */}
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-xs text-[11.5px] font-bold tracking-[0.07em] uppercase text-blue-100">
@@ -339,9 +339,10 @@ export default function LandingPageView({
                   <button
                     type="submit"
                     id="btn-landing-cari"
-                    className="h-11 px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[13.5px] font-bold shadow-blue-glow shrink-0 transition-smooth"
+                    className="h-11 px-3.5 sm:px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[13px] sm:text-[13.5px] font-bold shadow-blue-glow shrink-0 transition-smooth"
                   >
-                    Cari Berkas
+                    <span className="sm:hidden">Cari</span>
+                    <span className="hidden sm:inline">Cari Berkas</span>
                   </button>
                 </div>
               </form>
@@ -431,12 +432,12 @@ export default function LandingPageView({
             </div>
 
             {/* Tombol Aksi Utama */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
               <button
                 type="button"
                 id="btn-landing-buka-pantau"
                 onClick={() => onPindahHalaman('pantau')}
-                className="h-12 px-6 rounded-2xl bg-white hover:bg-blue-50 text-[#0B1B40] text-[13.5px] font-extrabold shadow-lg flex items-center gap-2 transition-smooth"
+                className="h-12 px-6 rounded-2xl bg-white hover:bg-blue-50 text-[#0B1B40] text-[13.5px] font-extrabold shadow-lg flex items-center justify-center gap-2 transition-smooth"
               >
                 <span>Buka Daftar Berkas</span>
                 <span>→</span>
@@ -445,7 +446,7 @@ export default function LandingPageView({
                 type="button"
                 id="btn-landing-buka-rekap"
                 onClick={() => onPindahHalaman('rekap')}
-                className="h-12 px-5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[13.5px] font-bold flex items-center gap-2 backdrop-blur-xs transition-smooth"
+                className="h-12 px-5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[13.5px] font-bold flex items-center justify-center gap-2 backdrop-blur-xs transition-smooth"
               >
                 <span>Lihat Rekap PU &amp; PG</span>
               </button>
@@ -507,7 +508,7 @@ export default function LandingPageView({
                   <div
                     className="h-full bg-sky-400"
                     style={{ width: `${(sppCount / (stats.total || 1)) * 100}%` }}
-                    title={`Diproses SPP: ${sppCount}`}
+                    title={`Proses SPP: ${sppCount}`}
                   />
                   <div
                     className="h-full bg-amber-400"
@@ -552,7 +553,7 @@ export default function LandingPageView({
                   >
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-100/80">
                       <span className="w-2 h-2 rounded-full bg-sky-400" />
-                      <span>Diproses SPP</span>
+                      <span>Proses SPP</span>
                     </div>
                     <p className="text-lg font-extrabold text-white mt-1 tabular-nums">
                       {sppCount.toLocaleString('id-ID')}

@@ -1,73 +1,75 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import SimonLogoMark from '@/components/SimonLogoMark';
-import type { HalamanAktif, Peran, RiwayatUnggahanItem, StatistikData } from '@/types/simon';
+import type { HalamanAktif, Peran, StatistikData } from '@/types/simon';
 
 interface TopHeaderProps {
   peran: Peran;
   halamanAktif: HalamanAktif;
-  jumlahBerkas: number;
-  versiAktifObj?: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'>;
-  kataKunci: string;
   stats: StatistikData;
   anomaliOpen: boolean;
-  quickSearchRef: React.RefObject<HTMLInputElement | null>;
   onOpenMobileSidebar: () => void;
   onPindahHalaman: (halaman: HalamanAktif) => void;
   onKembaliKeUtama: () => void;
-  onQuickSearchChange: (val: string) => void;
   onToggleAnomali: () => void;
   onSelectKondisiAnomali: (kode: string) => void;
   onTambahBerkas: () => void;
   onBukaLoginAdmin: () => void;
+  onKeluarSesi: () => void;
 }
 
-const JUDUL_MAP: Record<HalamanAktif, string> = {
-  beranda: 'Beranda SIMON SPP',
-  pantau: 'Pantau Berkas',
-  rekap: 'Rekap & Tunggakan',
-  kelola: 'Kelola Berkas',
-  unggah: 'Impor Rekap Excel',
-  riwayat: 'Riwayat Versi',
-  atur: 'Atur Status & Nama',
-  kolom: 'Tampilan Kolom',
-};
+const ADMIN_DROPDOWN_ITEMS: {
+  id: HalamanAktif;
+  label: string;
+  shortLabel: string;
+  desc: string;
+}[] = [
+  {
+    id: 'unggah',
+    label: 'Impor Excel / Sheets',
+    shortLabel: 'Impor Excel / Sheets',
+    desc: 'Impor file Excel atau tarik dari Google Sheets',
+  },
+  {
+    id: 'riwayat',
+    label: 'Riwayat Versi',
+    shortLabel: 'Riwayat',
+    desc: 'Cadangan & pemulihan versi data',
+  },
+  {
+    id: 'atur',
+    label: 'Atur Status & Nama',
+    shortLabel: 'Status & Nama',
+    desc: 'Pemetaan status & alias petugas',
+  },
+  {
+    id: 'kolom',
+    label: 'Tampilan Kolom',
+    shortLabel: 'Kolom',
+    desc: 'Visibilitas kolom & rincian user',
+  },
+];
 
 export default function TopHeader({
   peran,
   halamanAktif,
-  jumlahBerkas,
-  versiAktifObj,
-  kataKunci,
   stats,
   anomaliOpen,
-  quickSearchRef,
   onOpenMobileSidebar,
   onPindahHalaman,
   onKembaliKeUtama,
-  onQuickSearchChange,
   onToggleAnomali,
   onSelectKondisiAnomali,
   onTambahBerkas,
   onBukaLoginAdmin,
+  onKeluarSesi,
 }: TopHeaderProps) {
-  const jmlStr = jumlahBerkas.toLocaleString('id-ID');
-  const isBawaan = !versiAktifObj || versiAktifObj.id === 'opname-bawaan';
-  const badgeTitle = isBawaan
-    ? 'Data bawaan dari Opname Berkas SP 2026.xlsx (Sheet OPNAME)'
-    : `${versiAktifObj.namaFile} (${versiAktifObj.waktu})`;
-  const badgeLabel = isBawaan
-    ? `OPNAME 2026 • ${jmlStr} Berkas`
-    : `${String(versiAktifObj.waktu || '').split(',')[0] || versiAktifObj.waktu} • ${jmlStr} Berkas`;
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const adminMenuRef = useRef<HTMLDivElement>(null);
 
-  const totalAnomali = stats.ganda + stats.janggal + stats.lebih14 + stats.tidakDiUnggahan;
+  const totalAnomali = stats.ganda + stats.janggal + stats.tidakDiUnggahan;
   const anomaliItems = [
-    {
-      kode: 'LEBIH_14_HARI',
-      judul: `${stats.lebih14.toLocaleString('id-ID')} berkas tertahan > 14 hari`,
-      sub: 'Berkas aktif belum selesai/ditutup sejak TANGGAL POSISI',
-    },
     {
       kode: 'BERKAS_GANDA',
       judul: `${stats.ganda.toLocaleString('id-ID')} berkas ganda dirapikan`,
@@ -86,28 +88,45 @@ export default function TopHeader({
   ];
 
   const adalahAdmin = peran === 'ADMIN';
-  const judulHalaman =
-    halamanAktif === 'pantau'
-      ? adalahAdmin
-        ? 'Dashboard Admin'
-        : 'Dashboard User'
-      : JUDUL_MAP[halamanAktif] || 'Pantau Berkas';
-
-  const navUserItems: { id: HalamanAktif; label: string }[] = [
+  const navBaseItems: { id: HalamanAktif; label: string }[] = [
     { id: 'beranda', label: 'Beranda' },
     { id: 'pantau', label: 'Pantau Berkas' },
     { id: 'rekap', label: 'Rekap & Tunggakan' },
-    { id: 'riwayat', label: 'Riwayat' },
-    { id: 'atur', label: 'Status & Nama' },
   ];
+  const activeDropdownItem = ADMIN_DROPDOWN_ITEMS.find((item) => item.id === halamanAktif);
+
+  useEffect(() => {
+    setAdminMenuOpen(false);
+  }, [halamanAktif]);
+
+  useEffect(() => {
+    if (anomaliOpen) {
+      setAdminMenuOpen(false);
+    }
+  }, [anomaliOpen]);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (adminMenuRef.current && !adminMenuRef.current.contains(e.target as Node)) {
+        setAdminMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAdminMenuOpen(false);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   return (
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/70">
-      <div
-        className={`${
-          adalahAdmin ? 'px-3 sm:px-7' : 'max-w-[1380px] mx-auto px-3 sm:px-6 lg:px-8'
-        } min-h-[68px] sm:min-h-[76px] py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3`}
-      >
+      <div className="max-w-[1380px] mx-auto px-3 sm:px-6 lg:px-8 min-h-[68px] sm:min-h-[76px] py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-initial">
           <button
             type="button"
@@ -126,109 +145,172 @@ export default function TopHeader({
             </svg>
           </button>
 
-          {!adalahAdmin ? (
-            <button
-              type="button"
-              onClick={onKembaliKeUtama}
-              title="Kembali ke Halaman Utama SIMON SPP"
-              className="flex items-center gap-2 sm:gap-3 text-left group min-w-0"
-            >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-navy-950 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
-                <SimonLogoMark variant="dark-bg" className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="block font-display font-extrabold text-[13.5px] sm:text-[15px] tracking-[0.08em] sm:tracking-[0.12em] text-slate-900 leading-tight truncate">
+          <button
+            type="button"
+            onClick={onKembaliKeUtama}
+            title="Kembali ke Halaman Utama SIMON SPP"
+            className="flex items-center gap-2 sm:gap-3 text-left group min-w-0"
+          >
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-navy-950 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
+              <SimonLogoMark variant="dark-bg" className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+            <div className="min-w-0 shrink-0">
+              <div className="flex items-center gap-1.5">
+                <span className="block font-display font-extrabold text-[13.5px] sm:text-[15px] tracking-[0.06em] sm:tracking-[0.12em] text-slate-900 leading-tight whitespace-nowrap">
                   SIMON SPP
                 </span>
-                <span className="hidden sm:block text-[9.5px] font-bold uppercase tracking-[0.11em] text-[#D99100] mt-0.5 truncate">
-                  ATR/BPN Kab. Jombang
-                </span>
+                {adalahAdmin && (
+                  <>
+                    <span
+                      className="sm:hidden inline-block w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-100 shrink-0"
+                      title="Mode Admin"
+                      aria-label="Mode Admin"
+                    />
+                    <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-[9.5px] font-bold uppercase tracking-wider text-emerald-700 shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      Admin
+                    </span>
+                  </>
+                )}
               </div>
-            </button>
-          ) : (
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <SimonLogoMark variant="light-bg" className="w-7 h-7 lg:hidden shrink-0" />
-              <h1
-                id="top-page-title"
-                className="text-[16px] sm:text-[21px] font-bold tracking-tight text-slate-900 whitespace-nowrap truncate"
-              >
-                {judulHalaman}
-              </h1>
-              <span
-                id="data-freshness-badge"
-                title={badgeTitle}
-                className="hidden xl:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200/70 text-[12px] font-semibold text-slate-600 tabular-nums whitespace-nowrap shrink-0"
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>{badgeLabel}</span>
+              <span className="hidden sm:block text-[9.5px] font-bold uppercase tracking-[0.11em] text-[#D99100] mt-0.5 truncate">
+                ATR/BPN Kab. Jombang
               </span>
             </div>
-          )}
+          </button>
         </div>
 
-        {/* Navigasi horizontal bergaya landing page khusus Dashboard User */}
-        {!adalahAdmin && (
-          <nav
-            id="landing-top-nav"
-            aria-label="Navigasi Portal SIMON SPP"
-            className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-[#F4F7FB] border border-slate-200/70"
-          >
-            {navUserItems.map((item) => {
-              const aktif = halamanAktif === item.id;
-              return (
+        <nav
+          id="landing-top-nav"
+          aria-label="Navigasi Portal SIMON SPP"
+          className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-[#F4F7FB] border border-slate-200/70"
+        >
+          {navBaseItems.map((item) => {
+            const aktif = halamanAktif === item.id;
+            return (
+              <button
+                key={item.id}
+                id={`top-nav-${item.id}`}
+                type="button"
+                onClick={() => onPindahHalaman(item.id)}
+                className={
+                  aktif
+                    ? 'px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap'
+                    : 'px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap'
+                }
+              >
+                {item.label}
+              </button>
+            );
+          })}
+
+          {adalahAdmin && (
+            <>
+              <button
+                id="top-nav-kelola"
+                type="button"
+                onClick={() => onPindahHalaman('kelola')}
+                className={
+                  halamanAktif === 'kelola'
+                    ? 'px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap'
+                    : 'px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap'
+                }
+              >
+                Kelola Berkas
+              </button>
+
+              <div className="relative" ref={adminMenuRef}>
                 <button
-                  key={item.id}
-                  id={`top-nav-${item.id}`}
+                  id="top-nav-admin-menu"
                   type="button"
-                  onClick={() => onPindahHalaman(item.id)}
-                    className={
-                      aktif
-                        ? 'px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap'
-                        : 'px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap'
+                  aria-expanded={adminMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => {
+                    if (!adminMenuOpen && anomaliOpen) {
+                      onToggleAnomali();
                     }
+                    setAdminMenuOpen((prev) => !prev);
+                  }}
+                  className={
+                    activeDropdownItem || adminMenuOpen
+                      ? 'px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap inline-flex items-center gap-1.5'
+                      : 'px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap inline-flex items-center gap-1.5'
+                  }
                 >
-                  {item.label}
+                  <span>{activeDropdownItem ? activeDropdownItem.shortLabel : 'Menu Admin'}</span>
+                  <svg
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      adminMenuOpen ? 'rotate-180' : ''
+                    }`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
                 </button>
-              );
-            })}
-          </nav>
-        )}
+
+                {adminMenuOpen && (
+                  <div
+                    id="admin-nav-popover"
+                    role="menu"
+                    className="absolute right-0 top-[46px] w-64 bg-white rounded-2xl shadow-xl border border-slate-100 p-2 z-50"
+                  >
+                    <div className="px-2.5 py-1.5 mb-1 border-b border-slate-100">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                        Pengaturan &amp; Data Admin
+                      </span>
+                    </div>
+                    <div className="space-y-0.5">
+                      {ADMIN_DROPDOWN_ITEMS.map((item) => {
+                        const aktif = halamanAktif === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            id={`top-nav-admin-${item.id}`}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setAdminMenuOpen(false);
+                              onPindahHalaman(item.id);
+                            }}
+                            className={`w-full text-left px-3 py-2 rounded-xl transition-smooth ${
+                              aktif
+                                ? 'bg-blue-50/80 text-brand-blue'
+                                : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <p className="text-[12.5px] font-semibold leading-snug">{item.label}</p>
+                            <p
+                              className={`text-[11px] mt-0.5 leading-snug ${
+                                aktif ? 'text-brand-blue/75' : 'text-slate-400'
+                              }`}
+                            >
+                              {item.desc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {adalahAdmin && (
-            <div className="relative hidden md:flex items-center w-[185px] xl:w-[220px] h-10 bg-[#F4F7FB] rounded-xl px-3 border border-slate-200/70 focus-within:border-brand-blue/50 focus-within:bg-white focus-within:shadow-xs transition-smooth">
-              <svg
-                className="w-[16px] h-[16px] text-slate-400 mr-2 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
-              </svg>
-              <input
-                ref={quickSearchRef}
-                id="top-quick-search"
-                type="text"
-                value={kataKunci}
-                onChange={(e) => onQuickSearchChange(e.target.value)}
-                placeholder="Cari no / nama..."
-                className="w-full min-w-0 bg-transparent text-[12.5px] text-slate-700 placeholder-slate-400 focus:outline-none"
-              />
-              <span className="ml-1.5 px-1.5 py-0.5 bg-white text-slate-500 font-sans font-bold text-[10px] rounded-md border border-slate-200/70 whitespace-nowrap shrink-0">
-                Ctrl K
-              </span>
-            </div>
-          )}
-
           <div className="relative">
             <button
               type="button"
-              onClick={onToggleAnomali}
+              onClick={() => {
+                setAdminMenuOpen(false);
+                onToggleAnomali();
+              }}
               title="Ringkasan Kondisi Data Aktif"
               aria-label="Pemeriksaan Kondisi Data"
-              className="relative h-9 sm:h-10 px-2 sm:px-3 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 flex items-center gap-1.5 sm:gap-2 text-slate-700 text-xs font-semibold transition-smooth border border-slate-200/70 whitespace-nowrap"
+              className="relative h-9 sm:h-10 px-2 sm:px-3 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 flex items-center gap-1 sm:gap-2 text-slate-700 text-xs font-semibold transition-smooth border border-slate-200/70 whitespace-nowrap"
             >
               <svg
                 className="w-4 h-4 text-amber-500 shrink-0"
@@ -255,7 +337,7 @@ export default function TopHeader({
             {anomaliOpen && (
               <div
                 id="anomali-popover"
-                className="absolute right-0 top-[50px] w-80 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-50"
+                className="fixed inset-x-3 top-[72px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-[50px] sm:w-80 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-50"
               >
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <span className="text-xs font-bold text-slate-900">
@@ -280,16 +362,52 @@ export default function TopHeader({
             )}
           </div>
 
-          <div id="top-role-action-area">
+          <div id="top-role-action-area" className="flex items-center gap-1.5 sm:gap-2">
             {adalahAdmin ? (
-              <button
-                type="button"
-                onClick={onTambahBerkas}
-                className="h-9 sm:h-10 px-3 sm:px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[12px] sm:text-[13px] font-semibold shadow-blue-glow flex items-center gap-1.5 sm:gap-2 whitespace-nowrap transition-smooth"
-              >
-                <span className="sm:hidden">+ Tambah</span>
-                <span className="hidden sm:inline">+ Tambah Berkas</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={onTambahBerkas}
+                  aria-label="Tambah Berkas Baru"
+                  title="Tambah Berkas Baru"
+                  className="w-9 h-9 justify-center sm:w-auto sm:h-10 sm:px-3 xl:px-4 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[12px] sm:text-[12.5px] font-semibold shadow-blue-glow flex items-center gap-1.5 whitespace-nowrap transition-smooth"
+                >
+                  <svg
+                    className="w-4 h-4 sm:hidden shrink-0"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span className="hidden sm:inline xl:hidden">+ Tambah</span>
+                  <span className="hidden xl:inline">+ Tambah Berkas</span>
+                </button>
+                <button
+                  id="btn-top-logout-admin"
+                  type="button"
+                  onClick={onKeluarSesi}
+                  title="Keluar dari Dashboard Admin"
+                  aria-label="Keluar Admin"
+                  className="w-9 h-9 justify-center sm:w-auto sm:h-10 sm:px-2.5 xl:px-3 rounded-xl bg-[#F4F7FB] hover:bg-rose-50 border border-slate-200/70 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-smooth"
+                >
+                  <svg
+                    className="w-3.5 h-3.5 shrink-0"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                    />
+                  </svg>
+                  <span className="hidden xl:inline">Keluar</span>
+                </button>
+              </>
             ) : (
               <button
                 id="btn-top-login-admin"

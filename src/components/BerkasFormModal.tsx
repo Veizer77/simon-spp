@@ -5,6 +5,7 @@ import {
   adalahTanggalISOValid,
   AturanPemetaanContext,
   bersihkanNilaiExcel,
+  formatLabelStatus,
   gayaLencanaStatus,
   isoKeDdMmYyyy,
   normalisasiNamaTeks,
@@ -301,8 +302,8 @@ export default function BerkasFormModal({
   );
   const previewStatusLabel =
     pem.statusStandar === 'Diproses SPP'
-      ? `Status: Diproses SPP (${pem.petugas})`
-      : `Status: ${pem.statusStandar}`;
+      ? `Status: Proses SPP (${pem.petugas})`
+      : `Status: ${formatLabelStatus(pem.statusStandar)}`;
 
   const submitForm = async (e: React.FormEvent | null, tambahLagi: boolean) => {
     if (e) e.preventDefault();
@@ -381,7 +382,7 @@ export default function BerkasFormModal({
       className="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
     >
       <div className="w-full max-w-3xl bg-white rounded-[24px] shadow-2xl border border-slate-100 flex flex-col max-h-[92vh]">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4 bg-[#F7F9FC] rounded-t-[24px]">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 sm:gap-4 bg-[#F7F9FC] rounded-t-[24px]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
               Formulir Pengisian OPNAME
@@ -421,7 +422,7 @@ export default function BerkasFormModal({
           noValidate
           onScroll={onScrollCloseDatePicker}
           onSubmit={(e) => submitForm(e, false)}
-          className="flex-1 overflow-y-auto p-6 space-y-6 text-xs"
+          className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6 text-xs"
         >
           {bentrok && (
             <div
@@ -431,7 +432,9 @@ export default function BerkasFormModal({
               <div>
                 <p className="font-bold text-xs">Nomor Berkas Sudah Terdaftar!</p>
                 <p id="form-duplikat-text" className="text-[11.5px] mt-0.5">
-                  {`Berkas ${bentrok.berkas} sudah ada atas nama ${bentrok.nama} (Status: ${bentrok.statusStandar}).`}
+                  {`Berkas ${bentrok.berkas} sudah ada atas nama ${bentrok.nama} (Status: ${formatLabelStatus(
+                    bentrok.statusStandar
+                  )}).`}
                 </p>
               </div>
               <button
@@ -711,7 +714,7 @@ export default function BerkasFormModal({
           </div>
         </form>
 
-        <div className="px-6 py-4 border-t border-slate-100 bg-[#F7F9FC] rounded-b-[24px] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-slate-100 bg-[#F7F9FC] rounded-b-[24px] flex flex-wrap items-center justify-between gap-3">
           <div id="modal-delete-area">
             {editingBerkasId &&
               (!konfirmasiHapus ? (

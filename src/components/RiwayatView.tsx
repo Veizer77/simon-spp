@@ -55,11 +55,11 @@ export default function RiwayatView({
 
   return (
     <div id="view-riwayat" className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
         <button
           type="button"
           onClick={onKembaliPantau}
-          className="text-[13px] font-semibold text-brand-blue hover:underline"
+          className="text-[13px] font-semibold text-brand-blue hover:underline w-fit"
         >
           ← Kembali ke Pantau Berkas
         </button>
@@ -68,7 +68,7 @@ export default function RiwayatView({
         </span>
       </div>
 
-      <div className="bg-white rounded-[20px] p-7 shadow-card space-y-5">
+      <div className="bg-white rounded-[20px] p-4 sm:p-7 shadow-card space-y-5">
         <div>
           <h2 className="text-[18px] font-bold text-slate-900">
             Riwayat Versi &amp; Cadangan Snapshot
@@ -90,7 +90,7 @@ export default function RiwayatView({
         />
 
         <div className="overflow-x-auto border border-slate-100 rounded-2xl">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[680px] text-left border-collapse">
             <thead>
               <tr className="bg-[#F7F9FC] border-b border-slate-200/70 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3.5 px-4">Waktu Simpan / Unggah</th>
@@ -135,12 +135,14 @@ export default function RiwayatView({
                       </div>
                     </td>
                     <td className="py-4 px-4 font-medium text-slate-800">
-                      {item.namaFile}{' '}
-                      {aktif && (
-                        <span className="ml-2 px-2.5 py-0.5 rounded-full bg-brand-blue text-white text-[10.5px] font-bold">
-                          Versi Dipakai
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>{item.namaFile}</span>
+                        {aktif && (
+                          <span className="inline-flex px-2.5 py-0.5 rounded-full bg-brand-blue text-white text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                            Versi Dipakai
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-4 px-4 text-slate-600">{item.pengunggah}</td>
                     <td className="py-4 px-4 font-bold text-slate-900 tabular-nums">

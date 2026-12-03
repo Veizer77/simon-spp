@@ -10,6 +10,7 @@ import { UKURAN_HALAMAN } from '@/data/constants';
 import {
   adalahStatusTuntas,
   ambilDataSesuaiKartu,
+  formatLabelStatus,
   gayaLencanaStatus,
   hitungLamaHari,
   teksLencanaPosisi,
@@ -65,6 +66,7 @@ export default function KpiListModal({
             String(b.kecamatan).toLowerCase().includes(q) ||
             String(b.permohonan).toLowerCase().includes(q) ||
             String(b.statusStandar || '').toLowerCase().includes(q) ||
+            formatLabelStatus(b.statusStandar).toLowerCase().includes(q) ||
             String(b.posisiAsli || '').toLowerCase().includes(q) ||
             (bolehLihatKet && String(b.keterangan || '').toLowerCase().includes(q))
         );
@@ -90,7 +92,7 @@ export default function KpiListModal({
 
   const metaJudul: Record<string, string> = {
     ALL: 'Total Berkas OPNAME',
-    SPP: 'Diproses SPP',
+    SPP: 'Proses SPP',
     DISURATI_TUTUP: 'Disurati & Ditutup',
     SELESAI_GROUP: 'Selesai',
   };
@@ -121,10 +123,6 @@ export default function KpiListModal({
       {
         id: 'SEMUA',
         label: `Semua SPP (${ambilDataSesuaiKartu(daftarBerkas, 'SPP', 'SEMUA').length.toLocaleString('id-ID')})`,
-      },
-      {
-        id: 'LEBIH_14',
-        label: `Tertahan > 14 Hari (${ambilDataSesuaiKartu(daftarBerkas, 'SPP', 'LEBIH_14').length.toLocaleString('id-ID')})`,
       },
     ],
     DISURATI_TUTUP: [
@@ -295,7 +293,7 @@ export default function KpiListModal({
               className="sticky top-0 z-10 bg-[#F7F9FC] border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500"
             >
               <tr>
-                <th className="py-3 px-4 whitespace-nowrap">Berkas</th>
+                <th className="py-3 px-4 whitespace-nowrap">No. Berkas Ukur</th>
                 <th className="py-3 px-4">Nama Pemohon &amp; Wilayah</th>
                 <th className="py-3 px-4">Jenis Permohonan</th>
                 <th className="py-3 px-4">Posisi &amp; Tgl Posisi</th>

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import PeriodeBulanFilter from '@/components/PeriodeBulanFilter';
 import {
   PinRowButton,
@@ -12,6 +13,7 @@ import {
   adalahStatusTuntas,
   adalahTanggalISOValid,
   formatBulanTahunTeks,
+  formatLabelStatus,
   formatRentangBulanTeks,
   formatTanggalTeks,
   gayaLencanaStatus,
@@ -19,13 +21,12 @@ import {
   teksLencanaPosisi,
 } from '@/lib/berkas-engine';
 import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
-import type { BerkasRecord, ModeKolom, UrutanBerkas } from '@/types/simon';
+import type { BerkasRecord, UrutanBerkas } from '@/types/simon';
 
 interface PantauTableSectionProps {
   hasil: BerkasRecord[];
   totalSemuaBerkas: number;
   bolehLihatKet: boolean;
-  modeKolomPantau: ModeKolom;
   halamanTabel: number;
   kataKunci: string;
   statusFilter: string;
@@ -51,7 +52,6 @@ interface PantauTableSectionProps {
   jumlahTanpaPU: number;
   opsiNamaPG: [string, number][];
   jumlahTanpaPG: number;
-  onUbahModeKolom: (mode: ModeKolom) => void;
   onHapusSemuaPilihan: () => void;
   onEksporExcel: () => void;
   onKataKunciChange: (val: string) => void;
@@ -77,11 +77,53 @@ function renderSelTanggalTeks(val: string | null | undefined) {
   return <span className="text-orange-600 font-semibold whitespace-nowrap">{val}</span>;
 }
 
+type KolomUrutKey = 'no-berkas' | 'tgl-spk' | 'status-posisi' | 'tgl-posisi';
+
+const SORT_MENU_WIDTH = 224;
+
+const KOLOM_URUT_MENU: Record<
+  KolomUrutKey,
+  {
+    judul: string;
+    opsi: { value: UrutanBerkas; label: string; desc: string }[];
+  }
+> = {
+  'no-berkas': {
+    judul: 'Urutkan No. Berkas Ukur',
+    opsi: [
+      { value: 'NO_BERKAS_ASC', label: 'No. Berkas Ukur (A–Z)', desc: 'Nomor kecil ke besar' },
+      { value: 'NO_BERKAS_DESC', label: 'No. Berkas Ukur (Z–A)', desc: 'Nomor besar ke kecil' },
+      { value: 'DEFAULT', label: 'Urutan Bawaan', desc: 'Kembali ke urutan standar' },
+    ],
+  },
+  'tgl-spk': {
+    judul: 'Urutkan Tanggal SPK',
+    opsi: [
+      { value: 'TGL_SPK_TERLAMA', label: 'Tgl SPK Terlama', desc: 'Tanggal SPK paling awal' },
+      { value: 'DEFAULT', label: 'Urutan Bawaan', desc: 'Kembali ke urutan standar' },
+    ],
+  },
+  'status-posisi': {
+    judul: 'Urutkan Status & Posisi',
+    opsi: [
+      { value: 'TERLAMA_POSISI', label: 'Terlama Tertahan', desc: 'Durasi tertahan paling lama' },
+      { value: 'DEFAULT', label: 'Urutan Bawaan', desc: 'Kembali ke urutan standar' },
+    ],
+  },
+  'tgl-posisi': {
+    judul: 'Urutkan Tanggal Posisi',
+    opsi: [
+      { value: 'TGL_POSISI_TERBARU', label: 'Tgl Posisi Terbaru', desc: 'Tanggal paling baru dulu' },
+      { value: 'TGL_POSISI_TERLAMA', label: 'Tgl Posisi Terlama', desc: 'Tanggal paling lama dulu' },
+      { value: 'DEFAULT', label: 'Urutan Bawaan', desc: 'Kembali ke urutan standar' },
+    ],
+  },
+};
+
 export default function PantauTableSection({
   hasil,
   totalSemuaBerkas,
   bolehLihatKet,
-  modeKolomPantau,
   halamanTabel,
   kataKunci,
   statusFilter,
@@ -107,7 +149,6 @@ export default function PantauTableSection({
   jumlahTanpaPU,
   opsiNamaPG,
   jumlahTanpaPG,
-  onUbahModeKolom,
   onHapusSemuaPilihan,
   onEksporExcel,
   onKataKunciChange,
@@ -125,7 +166,22 @@ export default function PantauTableSection({
   onBukaRincian,
 }: PantauTableSectionProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    dragged: false,
+  });
   const [filterLanjutanTerbuka, setFilterLanjutanTerbuka] = useState(false);
+  const [scrollLeft, setScrollLeft] = useState(0);
+  const [maxScrollX, setMaxScrollX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [openSortMenu, setOpenSortMenu] = useState<{
+    key: KolomUrutKey;
+    top: number;
+    left: number;
+  } | null>(null);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
   const { pinnedIds, isPinned, togglePin, clearPins } = usePinDaftar('berkas');
 
   const jumlahFilterLanjutan =
@@ -138,20 +194,20 @@ export default function PantauTableSection({
 
   const bagianKet: string[] = [];
   const namaKpiMap: Record<string, string> = {
-    SPP: 'Diproses SPP',
+    SPP: 'Proses SPP',
     DISURATI_TUTUP: 'Disurati & Ditutup',
     SELESAI_GROUP: 'Selesai',
     BELUM_SELESAI: 'Belum Selesai',
   };
   const namaDonatMap: Record<string, string> = {
-    SPP: 'Diproses SPP',
+    SPP: 'Proses SPP',
     PHP: 'PHP',
     LOKET: 'LOKET',
     DISURATI_TUTUP: 'Disurati & Ditutup',
     SP_BA_307: 'SP BA & 307',
     MASALAH_LAIN: 'Bermasalah & Lainnya',
   };
-  if (statusFilter !== 'ALL') bagianKet.push(`Status: ${statusFilter}`);
+  if (statusFilter !== 'ALL') bagianKet.push(`Status: ${formatLabelStatus(statusFilter)}`);
   if (kartuKpiAktif && kartuKpiAktif !== 'ALL') {
     bagianKet.push(`Kartu: ${namaKpiMap[kartuKpiAktif] || kartuKpiAktif}`);
   }
@@ -179,7 +235,6 @@ export default function PantauTableSection({
   const namaKondisiMap: Record<string, string> = {
     SELESAI_LOKET_PHP: 'Selesai (LOKET & PHP)',
     BELUM_SELESAI_NON_LOKET_PHP: 'Belum Selesai (Selain LOKET & PHP)',
-    LEBIH_14_HARI: 'Tertahan > 14 Hari',
     DATA_JANGGAL: 'Tahun / Tanggal Janggal',
     TIDAK_DI_UNGGAHAN: 'Tidak Ada di Unggahan Terakhir',
     BERKAS_GANDA: 'Berkas Ganda',
@@ -228,14 +283,182 @@ export default function PantauTableSection({
   const mulai = (pageSafe - 1) * UKURAN_HALAMAN;
   const selesaiIdx = Math.min(mulai + UKURAN_HALAMAN, hasilTerpin.length);
   const irisan = hasilTerpin.slice(mulai, selesaiIdx);
-  const modeOpname = modeKolomPantau === 'opname';
 
-  const handleModeChange = (mode: ModeKolom) => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollLeft = 0;
-      scrollRef.current.scrollTop = 0;
+  const syncScrollMetrics = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const nextMax = Math.max(0, el.scrollWidth - el.clientWidth);
+    const nextLeft = Math.min(Math.max(0, el.scrollLeft), nextMax);
+    setMaxScrollX((prev) => (prev === nextMax ? prev : nextMax));
+    setScrollLeft((prev) => (prev === nextLeft ? prev : nextLeft));
+  }, []);
+
+  useEffect(() => {
+    syncScrollMetrics();
+    const el = scrollRef.current;
+    window.addEventListener('resize', syncScrollMetrics);
+    let ro: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncScrollMetrics);
+      ro.observe(el);
     }
-    onUbahModeKolom(mode);
+    return () => {
+      window.removeEventListener('resize', syncScrollMetrics);
+      if (ro) ro.disconnect();
+    };
+  }, [syncScrollMetrics, irisan.length, bolehLihatKet]);
+
+  useEffect(() => {
+    const onMouseMove = (e: MouseEvent) => {
+      const drag = dragStateRef.current;
+      const el = scrollRef.current;
+      if (!drag.active || !el) return;
+      const dx = e.clientX - drag.startX;
+      if (!drag.dragged && Math.abs(dx) > 5) {
+        drag.dragged = true;
+        setIsDragging(true);
+      }
+      if (drag.dragged) {
+        el.scrollLeft = drag.startScrollLeft - dx;
+      }
+    };
+
+    const onMouseUp = () => {
+      const drag = dragStateRef.current;
+      if (!drag.active) return;
+      drag.active = false;
+      setIsDragging(false);
+      if (drag.dragged) {
+        window.setTimeout(() => {
+          dragStateRef.current.dragged = false;
+        }, 0);
+      }
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, []);
+
+  const handleTableMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || maxScrollX <= 0) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, input, select, textarea, label')) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      dragged: false,
+    };
+  };
+
+  const geserHorizontal = (delta: number) => {
+    scrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const lompatHorizontal = (targetLeft: number) => {
+    scrollRef.current?.scrollTo({ left: targetLeft, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    if (!openSortMenu) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && sortMenuRef.current?.contains(target)) return;
+      if (target?.closest(`[data-sort-trigger="${openSortMenu.key}"]`)) return;
+      setOpenSortMenu(null);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenSortMenu(null);
+    };
+    const handleDismiss = () => setOpenSortMenu(null);
+    const tableScrollEl = scrollRef.current;
+
+    document.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleDismiss);
+    window.addEventListener('scroll', handleDismiss);
+    tableScrollEl?.addEventListener('scroll', handleDismiss);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleDismiss);
+      window.removeEventListener('scroll', handleDismiss);
+      tableScrollEl?.removeEventListener('scroll', handleDismiss);
+    };
+  }, [openSortMenu]);
+
+  const handleToggleSortMenu = (
+    key: KolomUrutKey,
+    e: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    e.stopPropagation();
+    if (openSortMenu?.key === key) {
+      setOpenSortMenu(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const left = Math.min(
+      Math.max(8, rect.left),
+      Math.max(8, window.innerWidth - SORT_MENU_WIDTH - 8)
+    );
+    const estHeight = KOLOM_URUT_MENU[key].opsi.length * 46 + 38;
+    const openUpward = window.innerHeight - rect.bottom < 190 && rect.top > estHeight + 12;
+    const top = openUpward ? Math.max(8, rect.top - estHeight - 6) : rect.bottom + 6;
+    setOpenSortMenu({ key, top, left });
+  };
+
+  const renderSortHeaderTrigger = (
+    id: string,
+    key: KolomUrutKey,
+    label: string,
+    activeBadge: string | null,
+    title: string,
+    isStickyLeft = false
+  ) => {
+    const isMenuOpen = openSortMenu?.key === key;
+    const hasActiveSort = activeBadge !== null;
+    return (
+      <button
+        type="button"
+        id={id}
+        data-sort-trigger={key}
+        aria-haspopup="menu"
+        aria-expanded={isMenuOpen}
+        onClick={(e) => handleToggleSortMenu(key, e)}
+        title={title}
+        className={`inline-flex items-center gap-1.5 uppercase tracking-wider font-bold transition-smooth ${
+          hasActiveSort || isMenuOpen
+            ? 'text-brand-blue'
+            : isStickyLeft
+            ? 'text-slate-600 hover:text-brand-blue'
+            : 'text-slate-500 hover:text-brand-blue'
+        }`}
+      >
+        <span>{label}</span>
+        {activeBadge && (
+          <span className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[9.5px] font-extrabold text-brand-blue normal-case tracking-normal">
+            {activeBadge}
+          </span>
+        )}
+        <svg
+          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+            isMenuOpen ? 'rotate-180' : ''
+          }`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="2.4"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+    );
   };
 
   const handlePageDelta = (delta: number) => {
@@ -243,6 +466,7 @@ export default function PantauTableSection({
       scrollRef.current.scrollLeft = 0;
       scrollRef.current.scrollTop = 0;
     }
+    setScrollLeft(0);
     onUbahHalaman(delta);
   };
 
@@ -250,7 +474,7 @@ export default function PantauTableSection({
     <section
       id="section-daftar-monitoring"
       aria-label="Daftar Monitoring Berkas"
-      className="bg-white rounded-[20px] p-6 shadow-card space-y-5"
+      className="bg-white rounded-[20px] p-4 sm:p-6 shadow-card space-y-5"
     >
       <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
         <div className="min-w-0">
@@ -270,60 +494,34 @@ export default function PantauTableSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full 2xl:w-auto">
           <select
             id="saring-urutan"
             value={modeUrut}
             onChange={(e) => onUbahUrutan(e.target.value as UrutanBerkas)}
             aria-label="Urutkan Daftar Berkas"
-            className="select-clean py-[11px] px-3 leading-4 rounded-xl bg-[#F4F7FB] border border-slate-200/80 text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white cursor-pointer"
+            className="col-span-2 sm:col-span-1 w-full sm:w-auto select-clean py-[11px] px-3 leading-4 rounded-xl bg-[#F4F7FB] border border-slate-200/80 text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white cursor-pointer"
           >
             <option value="DEFAULT">Urutan Bawaan</option>
             <option value="TERLAMA_POSISI">Urut: Terlama Tertahan</option>
             <option value="TGL_POSISI_TERBARU">Urut: Tgl Posisi Terbaru</option>
             <option value="TGL_POSISI_TERLAMA">Urut: Tgl Posisi Terlama</option>
             <option value="TGL_SPK_TERLAMA">Urut: Tgl SPK Terlama</option>
-            <option value="NO_BERKAS_ASC">Urut: No. Berkas (A–Z)</option>
+            <option value="NO_BERKAS_ASC">Urut: No. Berkas Ukur (A–Z)</option>
+            <option value="NO_BERKAS_DESC">Urut: No. Berkas Ukur (Z–A)</option>
           </select>
-
-          <div className="inline-flex items-center h-10 rounded-xl bg-[#F7F9FC] p-1 border border-slate-200/80">
-            <button
-              type="button"
-              id="btn-mode-ringkas"
-              onClick={() => handleModeChange('ringkas')}
-              className={
-                modeKolomPantau === 'ringkas'
-                  ? 'h-8 inline-flex items-center px-3 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth whitespace-nowrap'
-                  : 'h-8 inline-flex items-center px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth whitespace-nowrap'
-              }
-            >
-              Ringkas
-            </button>
-            <button
-              type="button"
-              id="btn-mode-opname"
-              onClick={() => handleModeChange('opname')}
-              className={
-                modeKolomPantau === 'opname'
-                  ? 'h-8 inline-flex items-center px-3 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth whitespace-nowrap'
-                  : 'h-8 inline-flex items-center px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth whitespace-nowrap'
-              }
-            >
-              15 Kolom OPNAME
-            </button>
-          </div>
 
           <button
             type="button"
             onClick={onHapusSemuaPilihan}
-            className="h-10 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[12.5px] font-semibold text-slate-600 transition-smooth whitespace-nowrap"
+            className="h-10 px-3 sm:px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[12.5px] font-semibold text-slate-600 transition-smooth whitespace-nowrap flex items-center justify-center"
           >
             Hapus Pilihan
           </button>
           <button
             type="button"
             onClick={onEksporExcel}
-            className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold flex items-center gap-2 shadow-xs transition-smooth whitespace-nowrap"
+            className="h-10 px-3 sm:px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold flex items-center justify-center gap-2 shadow-xs transition-smooth whitespace-nowrap"
           >
             <svg
               className="w-4 h-4 shrink-0"
@@ -378,7 +576,7 @@ export default function PantauTableSection({
               <option value="ALL">Semua Status</option>
               {STATUS_STANDAR_LIST.map((st) => (
                 <option key={st} value={st}>
-                  {st}
+                  {formatLabelStatus(st)}
                 </option>
               ))}
             </select>
@@ -552,7 +750,6 @@ export default function PantauTableSection({
                   <option value="BELUM_SELESAI_NON_LOKET_PHP">
                     Belum Selesai (Selain LOKET &amp; PHP)
                   </option>
-                  <option value="LEBIH_14_HARI">Tertahan &gt; 14 Hari</option>
                   <option value="BELUM_SETOR_PU">Belum Setor PU (Sudah SPK)</option>
                   <option value="ANTRE_KORSUB">Antre Korsub (Sudah Setor PU)</option>
                   <option value="ANTRE_KASI">Antre Kasi (Sudah Korsub)</option>
@@ -610,247 +807,224 @@ export default function PantauTableSection({
         onClearAll={clearPins}
       />
 
+      {/* Bilah Geser Horizontal Kolom */}
+      {hasilTerpin.length > 0 && maxScrollX > 0 && (
+        <div
+          id="pantau-scroll-controls"
+          className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl bg-[#F7F9FC] border border-slate-200/80 text-xs"
+        >
+          <div className="flex items-center gap-2 text-slate-600 font-semibold">
+            <svg
+              className="w-4 h-4 text-brand-blue shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M7 16l-4-4m0 0l4-4m-4 4h18m-4-4l4 4m0 0l-4 4"
+              />
+            </svg>
+            <span>Geser Kolom</span>
+            <span className="md:hidden text-[11px] text-slate-400 font-normal">
+              • Ketuk baris untuk rincian
+            </span>
+            <span className="hidden md:inline text-slate-400 font-normal">
+              • Tarik tabel atau geser bilah untuk melihat seluruh kolom
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:ml-auto">
+            <button
+              type="button"
+              id="btn-scroll-left"
+              onClick={() => geserHorizontal(-360)}
+              disabled={scrollLeft <= 1}
+              aria-label="Geser kolom ke kiri"
+              className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-smooth shrink-0"
+            >
+              ←
+            </button>
+
+            <input
+              id="pantau-scroll-slider"
+              type="range"
+              min={0}
+              max={maxScrollX}
+              value={Math.min(scrollLeft, maxScrollX)}
+              onChange={(e) => {
+                if (scrollRef.current) {
+                  scrollRef.current.scrollLeft = Number(e.target.value);
+                }
+              }}
+              aria-label="Geser posisi horizontal kolom tabel"
+              className="flex-1 min-w-0 sm:flex-none sm:w-44 md:w-56 accent-brand-blue cursor-pointer"
+            />
+
+            <button
+              type="button"
+              id="btn-scroll-right"
+              onClick={() => geserHorizontal(360)}
+              disabled={scrollLeft >= maxScrollX - 1}
+              aria-label="Geser kolom ke kanan"
+              className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-smooth"
+            >
+              →
+            </button>
+
+            <button
+              type="button"
+              id="btn-scroll-jump"
+              onClick={() => lompatHorizontal(scrollLeft < maxScrollX / 2 ? maxScrollX : 0)}
+              className="h-8 px-2.5 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 hover:text-brand-blue hover:border-brand-blue/30 text-[11.5px] font-semibold text-slate-700 whitespace-nowrap transition-smooth"
+            >
+              {scrollLeft < maxScrollX / 2 ? 'Ke Kanan ⇥' : '⇤ Ke Awal'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Tabel Daftar Berkas */}
       <div
         ref={scrollRef}
         id="pantau-table-scroll"
-        className="overflow-auto max-h-[68vh] sm:max-h-[72vh] border border-slate-200/80 rounded-2xl bg-white"
+        onScroll={syncScrollMetrics}
+        onMouseDown={handleTableMouseDown}
+        className={`overflow-auto max-h-[68vh] sm:max-h-[72vh] border border-slate-200/80 rounded-2xl bg-white ${
+          maxScrollX > 0 ? (isDragging ? 'cursor-grabbing select-none' : 'cursor-grab') : ''
+        }`}
       >
         <table className="w-full text-left border-collapse table-freeze-header">
           <thead id="thead-berkas">
-            {modeOpname ? (
-              <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                <th
-                  scope="col"
-                  className="py-3 px-3 min-w-[126px] align-middle sticky-col-left bg-[#F7F9FC] border-b border-r border-slate-200 text-slate-600"
-                >
-                  No. Berkas
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  NAMA PEMOHON
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  DESA
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  KECAMATAN
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  JENIS PERMOHONAN
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Nama PU
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Tanggal SPK
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  TGL Setor PU
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Nama PG &amp; Entry SU
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Korsub Tematik
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Korsub Survei
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Kasi
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Posisi
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  TANGGAL POSISI
-                </th>
-                {bolehLihatKet && (
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    KETERANGAN
-                  </th>
+            <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+              <th
+                scope="col"
+                aria-sort={
+                  modeUrut === 'NO_BERKAS_ASC'
+                    ? 'ascending'
+                    : modeUrut === 'NO_BERKAS_DESC'
+                    ? 'descending'
+                    : 'none'
+                }
+                className="py-3 px-3 min-w-[152px] md:min-w-[180px] align-middle sticky-col-left bg-[#F7F9FC] border-b border-r border-slate-200 text-slate-600"
+              >
+                {renderSortHeaderTrigger(
+                  'sort-col-no-berkas',
+                  'no-berkas',
+                  'No. Berkas Ukur',
+                  modeUrut === 'NO_BERKAS_ASC'
+                    ? 'A–Z'
+                    : modeUrut === 'NO_BERKAS_DESC'
+                    ? 'Z–A'
+                    : null,
+                  'Klik untuk memilih urutan No. Berkas Ukur',
+                  true
                 )}
-                <th
-                  scope="col"
-                  className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200 text-right"
-                >
-                  Rincian
-                </th>
-              </tr>
-            ) : (
-              <tr className="bg-[#F7F9FC] text-[11.5px] font-bold uppercase tracking-wider text-slate-500">
-                <th
-                  scope="col"
-                  className="py-3 px-3 min-w-[126px] align-middle whitespace-nowrap border-b border-r border-slate-200 text-slate-600"
-                >
-                  No. Berkas
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Nama Pemohon
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Jenis Permohonan &amp; Wilayah
-                </th>
-                <th
-                  scope="col"
-                  className="py-3 px-3 align-middle whitespace-nowrap border-b border-slate-200"
-                >
-                  Tgl Setor PU
-                </th>
-                <th
-                  scope="col"
-                  className="py-3 px-3 align-middle whitespace-nowrap border-b border-slate-200"
-                >
-                  Nama PG
-                </th>
-                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                  Status &amp; Posisi
-                </th>
-                <th
-                  scope="col"
-                  className="py-3 px-3 align-middle whitespace-nowrap border-b border-slate-200"
-                >
-                  Lama di Posisi
-                </th>
-                {bolehLihatKet && (
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Keterangan
-                  </th>
+              </th>
+              <th scope="col" className="py-3 px-3 min-w-[180px] align-middle border-b border-slate-200">
+                NAMA PEMOHON/KUASA
+              </th>
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                DESA
+              </th>
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                KECAMATAN
+              </th>
+              <th scope="col" className="py-3 px-3 min-w-[200px] align-middle border-b border-slate-200">
+                JENIS PERMOHONAN
+              </th>
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                Nama PU
+              </th>
+              <th
+                scope="col"
+                aria-sort={modeUrut === 'TGL_SPK_TERLAMA' ? 'ascending' : 'none'}
+                className="py-3 px-3 align-middle border-b border-slate-200"
+              >
+                {renderSortHeaderTrigger(
+                  'sort-col-tgl-spk',
+                  'tgl-spk',
+                  'Tanggal SPK',
+                  modeUrut === 'TGL_SPK_TERLAMA' ? 'Terlama' : null,
+                  'Klik untuk memilih urutan Tanggal SPK'
                 )}
-                <th
-                  scope="col"
-                  className="py-3 px-3 align-middle text-right whitespace-nowrap sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200"
-                >
-                  Rincian
+              </th>
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                TGL Setor PU
+              </th>
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                Nama PG &amp; Entry SU
+              </th>
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                Korsub Tematik
+              </th>
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                Korsub Survei
+              </th>
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                Kasi
+              </th>
+              <th
+                scope="col"
+                aria-sort={modeUrut === 'TERLAMA_POSISI' ? 'descending' : 'none'}
+                className="py-3 px-3 min-w-[170px] align-middle border-b border-slate-200"
+              >
+                {renderSortHeaderTrigger(
+                  'sort-col-status-posisi',
+                  'status-posisi',
+                  'Status & Posisi',
+                  modeUrut === 'TERLAMA_POSISI' ? 'Tertahan' : null,
+                  'Klik untuk memilih urutan Status & Posisi'
+                )}
+              </th>
+              <th
+                scope="col"
+                aria-sort={
+                  modeUrut === 'TGL_POSISI_TERBARU'
+                    ? 'descending'
+                    : modeUrut === 'TGL_POSISI_TERLAMA'
+                    ? 'ascending'
+                    : 'none'
+                }
+                className="py-3 px-3 align-middle border-b border-slate-200"
+              >
+                {renderSortHeaderTrigger(
+                  'sort-col-tgl-posisi',
+                  'tgl-posisi',
+                  'TANGGAL POSISI',
+                  modeUrut === 'TGL_POSISI_TERBARU'
+                    ? 'Terbaru'
+                    : modeUrut === 'TGL_POSISI_TERLAMA'
+                    ? 'Terlama'
+                    : null,
+                  'Klik untuk memilih urutan Tanggal Posisi'
+                )}
+              </th>
+              {bolehLihatKet && (
+                <th scope="col" className="py-3 px-3 min-w-[200px] align-middle border-b border-slate-200">
+                  KETERANGAN
                 </th>
-              </tr>
-            )}
+              )}
+              <th
+                scope="col"
+                className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200 text-right"
+              >
+                Rincian
+              </th>
+            </tr>
           </thead>
-          <tbody id="tbody-berkas" className="divide-y divide-slate-100 text-[13px] text-slate-800">
+          <tbody id="tbody-berkas" className="divide-y divide-slate-100 text-[12.5px] text-slate-800">
             {hasilTerpin.length > 0 &&
               irisan.map((b) => {
                 const badgeClass = gayaLencanaStatus(b.statusStandar);
                 const noBerkasTampil = b.noBerkasUkur || b.nonUkur || b.berkas;
                 const disematkan = isPinned(b.id);
-
-                if (modeOpname) {
-                  return (
-                    <tr
-                      key={b.id}
-                      data-pinned-row={disematkan ? 'true' : undefined}
-                      onClick={() => onBukaRincian(b.id)}
-                      className={`cursor-pointer transition-smooth group text-[12px] ${
-                        disematkan
-                          ? 'bg-amber-50/75 hover:bg-amber-100/60'
-                          : 'hover:bg-blue-50/40'
-                      }`}
-                    >
-                      <td
-                        className={`py-3 px-3 min-w-[156px] sticky-col-left border-r border-slate-100 font-bold ${
-                          disematkan
-                            ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
-                            : 'bg-white group-hover:bg-[#F5F9FF]'
-                        } ${
-                          b.tahunJanggal ? 'text-amber-700' : 'text-slate-900'
-                        } tabular-nums whitespace-nowrap`}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <PinRowButton
-                            pinned={disematkan}
-                            itemKey={b.id}
-                            label={noBerkasTampil}
-                            size="xs"
-                            onToggle={() => togglePin(b.id)}
-                          />
-                          <span>{noBerkasTampil}</span>
-                          {b.tahunJanggal && (
-                            <span
-                              className="text-[10px] text-amber-600 font-bold"
-                              title="Tahun Janggal"
-                            >
-                              ●
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 font-semibold text-slate-900 min-w-[180px]">
-                        {b.nama}
-                      </td>
-                      <td className="py-3 px-3 whitespace-nowrap">{b.desa || '-'}</td>
-                      <td className="py-3 px-3 whitespace-nowrap">{b.kecamatan}</td>
-                      <td className="py-3 px-3 min-w-[200px] max-w-xs">
-                        <span className="line-clamp-2">{b.permohonan}</span>
-                      </td>
-                      <td className="py-3 px-3 whitespace-nowrap">{b.namaPU || '-'}</td>
-                      <td className="py-3 px-3">{renderSelTanggalTeks(b.tglSPKISO)}</td>
-                      <td className="py-3 px-3">{renderSelTanggalTeks(b.tglSetorPUISO)}</td>
-                      <td className="py-3 px-3 whitespace-nowrap">{b.namaPG || '-'}</td>
-                      <td className="py-3 px-3">{renderSelTanggalTeks(b.korsubTematikISO)}</td>
-                      <td className="py-3 px-3">{renderSelTanggalTeks(b.korsubSurveiISO)}</td>
-                      <td className="py-3 px-3">{renderSelTanggalTeks(b.kasiISO)}</td>
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}`}
-                          title={b.posisiAsli || '-'}
-                        >
-                          {teksLencanaPosisi(b)}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3">{renderSelTanggalTeks(b.tanggalPosisiISO)}</td>
-                      {bolehLihatKet && (
-                        <td className="py-3 px-3 min-w-[200px] max-w-xs text-slate-600">
-                          <span className="line-clamp-2">{b.keterangan || '-'}</span>
-                        </td>
-                      )}
-                      <td
-                        className={`py-3 px-3 sticky-col-right border-l border-slate-100 text-right whitespace-nowrap ${
-                          disematkan
-                            ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
-                            : 'bg-white group-hover:bg-[#F5F9FF]'
-                        }`}
-                      >
-                        <span className="text-xs font-semibold text-brand-blue">Lihat →</span>
-                      </td>
-                    </tr>
-                  );
-                }
-
-                const hari = hitungLamaHari(b.tanggalPosisiISO);
                 const infoPosisi =
                   b.statusStandar === 'Diproses SPP'
                     ? `Dipegang oleh ${b.petugas}`
                     : b.posisiAsli || '(Kosong)';
-                const wilayahTeks = b.desa
-                  ? `${b.desa} • Kec. ${b.kecamatan}`
-                  : `Kec. ${b.kecamatan}`;
-
-                let badgeHari: React.ReactNode;
-                if (hari === null) {
-                  badgeHari = (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-semibold bg-orange-50 text-orange-700 border border-orange-200">
-                      Tgl tidak valid
-                    </span>
-                  );
-                } else if (hari < 0) {
-                  badgeHari = (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-semibold bg-orange-50 text-orange-700 border border-orange-200">
-                      Tgl mendatang
-                    </span>
-                  );
-                } else {
-                  const warning = hari > 14 && !adalahStatusTuntas(b.statusStandar);
-                  badgeHari = (
-                    <span
-                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-bold tabular-nums ${
-                        warning
-                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {`${hari} hari`}
-                    </span>
-                  );
-                }
 
                 const lencanaAnomali =
                   b.tahunJanggal ||
@@ -885,83 +1059,86 @@ export default function PantauTableSection({
                   <tr
                     key={b.id}
                     data-pinned-row={disematkan ? 'true' : undefined}
-                    onClick={() => onBukaRincian(b.id)}
+                    onClick={() => {
+                      if (dragStateRef.current.dragged) return;
+                      onBukaRincian(b.id);
+                    }}
                     className={`cursor-pointer transition-smooth group ${
                       disematkan
                         ? 'bg-amber-50/75 hover:bg-amber-100/60'
                         : 'hover:bg-blue-50/40'
                     }`}
                   >
-                    <td className="py-3.5 px-3 align-top whitespace-nowrap border-r border-slate-100">
-                      <div className="flex items-center gap-2">
+                    <td
+                      className={`py-3 px-3 min-w-[152px] md:min-w-[180px] align-top sticky-col-left border-r border-slate-100 font-bold ${
+                        disematkan
+                          ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
+                          : 'bg-white group-hover:bg-[#F5F9FF]'
+                      } ${
+                        b.tahunJanggal ? 'text-amber-700' : 'text-slate-900'
+                      } tabular-nums whitespace-nowrap`}
+                    >
+                      <div className="flex items-center gap-1.5">
                         <PinRowButton
                           pinned={disematkan}
                           itemKey={b.id}
                           label={noBerkasTampil}
+                          size="xs"
                           onToggle={() => togglePin(b.id)}
                         />
-                        <div>
-                          <div className="flex items-center gap-1.5 font-bold text-slate-900 tabular-nums group-hover:text-brand-blue transition-smooth">
-                            <span>{noBerkasTampil}</span>
-                            {disematkan && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[9.5px] font-extrabold text-amber-800 uppercase tracking-wide">
-                                Pin
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                        <span className="group-hover:text-brand-blue transition-smooth">
+                          {noBerkasTampil}
+                        </span>
+                        {disematkan && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[9.5px] font-extrabold text-amber-800 uppercase tracking-wide">
+                            Pin
+                          </span>
+                        )}
+                        {b.tahunJanggal && (
+                          <span
+                            className="text-[10px] text-amber-600 font-bold"
+                            title="Tahun Janggal"
+                          >
+                            ●
+                          </span>
+                        )}
                       </div>
                       {lencanaAnomali}
                     </td>
-                    <td className="py-3.5 px-3 align-top min-w-[145px]">
-                      <div className="font-bold text-slate-900">{b.nama}</div>
-                      <div className="text-[11.5px] text-slate-400 mt-0.5">
-                        {`Sejak ${b.tanggalPosisiTeks}`}
-                      </div>
+                    <td className="py-3 px-3 align-top font-semibold text-slate-900 min-w-[180px]">
+                      {b.nama}
                     </td>
-                    <td className="py-3.5 px-3 align-top max-w-[220px]">
-                      <div className="font-medium text-slate-800 line-clamp-2">{b.permohonan}</div>
-                      <div className="text-[11.5px] font-semibold text-slate-500 mt-0.5">
-                        {wilayahTeks}
-                      </div>
+                    <td className="py-3 px-3 align-top whitespace-nowrap">{b.desa || '-'}</td>
+                    <td className="py-3 px-3 align-top whitespace-nowrap">{b.kecamatan}</td>
+                    <td className="py-3 px-3 align-top min-w-[200px] max-w-xs">
+                      <span className="line-clamp-2">{b.permohonan}</span>
                     </td>
-                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
-                      <div className="font-semibold text-slate-800">
-                        {renderSelTanggalTeks(b.tglSetorPUISO)}
-                      </div>
-                      {b.namaPU && (
-                        <div className="text-[11.5px] font-medium text-slate-500 mt-0.5">
-                          {`PU: ${b.namaPU}`}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
-                      {b.namaPG ? (
-                        <span className="font-semibold text-slate-800">{b.namaPG}</span>
-                      ) : (
-                        <span className="text-slate-300">-</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-3 align-top">
+                    <td className="py-3 px-3 align-top whitespace-nowrap">{b.namaPU || '-'}</td>
+                    <td className="py-3 px-3 align-top">{renderSelTanggalTeks(b.tglSPKISO)}</td>
+                    <td className="py-3 px-3 align-top">{renderSelTanggalTeks(b.tglSetorPUISO)}</td>
+                    <td className="py-3 px-3 align-top whitespace-nowrap">{b.namaPG || '-'}</td>
+                    <td className="py-3 px-3 align-top">{renderSelTanggalTeks(b.korsubTematikISO)}</td>
+                    <td className="py-3 px-3 align-top">{renderSelTanggalTeks(b.korsubSurveiISO)}</td>
+                    <td className="py-3 px-3 align-top">{renderSelTanggalTeks(b.kasiISO)}</td>
+                    <td className="py-3 px-3 align-top min-w-[170px] whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-bold border ${badgeClass}`}
+                        title={b.posisiAsli || '-'}
                       >
-                        {b.statusStandar}
+                        {formatLabelStatus(b.statusStandar)}
                       </span>
                       <div className="text-[11.5px] font-medium text-slate-500 mt-1">
                         {infoPosisi}
                       </div>
                     </td>
-                    <td className="py-3.5 px-3 align-top whitespace-nowrap">{badgeHari}</td>
+                    <td className="py-3 px-3 align-top">{renderSelTanggalTeks(b.tanggalPosisiISO)}</td>
                     {bolehLihatKet && (
-                      <td className="py-3.5 px-3 align-top max-w-[180px]">
-                        <p className="text-[12.5px] text-slate-600 leading-relaxed line-clamp-2">
-                          {b.keterangan || '-'}
-                        </p>
+                      <td className="py-3 px-3 align-top min-w-[200px] max-w-xs text-slate-600">
+                        <span className="line-clamp-2">{b.keterangan || '-'}</span>
                       </td>
                     )}
                     <td
-                      className={`py-3.5 px-3 align-top text-right whitespace-nowrap sticky-col-right border-l border-slate-100 ${
+                      className={`py-3 px-3 align-top sticky-col-right border-l border-slate-100 text-right whitespace-nowrap ${
                         disematkan
                           ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
                           : 'bg-white group-hover:bg-[#F5F9FF]'
@@ -993,12 +1170,12 @@ export default function PantauTableSection({
           id="pagination-bar"
           className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs text-slate-600"
         >
-          <p id="pagination-info" className="font-medium tabular-nums">
+          <p id="pagination-info" className="font-medium tabular-nums text-center sm:text-left">
             {`Menampilkan ${(mulai + 1).toLocaleString('id-ID')}–${selesaiIdx.toLocaleString(
               'id-ID'
             )} dari ${hasil.length.toLocaleString('id-ID')} berkas`}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
             <button
               type="button"
               id="btn-prev-page"
@@ -1045,6 +1222,75 @@ export default function PantauTableSection({
           </button>
         </div>
       )}
+
+      {typeof document !== 'undefined' &&
+        openSortMenu &&
+        createPortal(
+          <div
+            id={`sort-menu-${openSortMenu.key}`}
+            ref={sortMenuRef}
+            role="menu"
+            aria-label={KOLOM_URUT_MENU[openSortMenu.key].judul}
+            style={{
+              position: 'fixed',
+              top: openSortMenu.top,
+              left: openSortMenu.left,
+              width: SORT_MENU_WIDTH,
+            }}
+            className="z-50 rounded-xl bg-white border border-slate-200/90 shadow-lg py-1.5 text-left"
+          >
+            <div className="px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+              {KOLOM_URUT_MENU[openSortMenu.key].judul}
+            </div>
+            <div className="py-1">
+              {KOLOM_URUT_MENU[openSortMenu.key].opsi.map((opt) => {
+                const aktif = modeUrut === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="menuitem"
+                    data-sort-option={opt.value}
+                    onClick={() => {
+                      onUbahUrutan(opt.value);
+                      setOpenSortMenu(null);
+                    }}
+                    className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left transition-smooth ${
+                      opt.value === 'DEFAULT' ? 'border-t border-slate-100 mt-1 pt-2' : ''
+                    } ${
+                      aktif
+                        ? 'bg-blue-50/80 text-brand-blue'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold leading-tight">{opt.label}</span>
+                      <span
+                        className={`block text-[10.5px] leading-tight mt-0.5 ${
+                          aktif ? 'text-brand-blue/80' : 'text-slate-400'
+                        }`}
+                      >
+                        {opt.desc}
+                      </span>
+                    </span>
+                    {aktif && (
+                      <svg
+                        className="w-4 h-4 text-brand-blue shrink-0"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

@@ -5,6 +5,11 @@ import {
   normalisasiNamaTeks,
 } from '@/lib/berkas-engine';
 import {
+  applySheetSyncMeta,
+  isTwoWayAutoPushEnabled,
+  syncUpsertBerkasToSheets,
+} from '@/lib/google-sheets-bridge';
+import {
   getCachedRingkasBerkas,
   getCachedStats,
   getVersiAktifMeta,
@@ -12,6 +17,7 @@ import {
   logBerkasAudit,
   saveServerState,
 } from '@/lib/server-store';
+import type { SheetSyncStatusResult } from '@/types/simon';
 
 export async function GET(request: Request) {
   const auth = await requireAdmin(request);
@@ -120,10 +126,38 @@ export async function POST(request: Request) {
       keterangan: 'Tambah berkas baru',
     });
 
+    let sheetSync: SheetSyncStatusResult = { attempted: false, ok: true };
+    let finalRecord = recordBaru;
+    if (state.config.googleSheet && isTwoWayAutoPushEnabled(state.config.googleSheet)) {
+      sheetSync = await syncUpsertBerkasToSheets(state.config.googleSheet, recordBaru);
+      const nextGsCfg = applySheetSyncMeta(
+        state.config.googleSheet,
+        sheetSync,
+        `Tambah ${recordBaru.berkas}`
+      );
+      if (sheetSync.ok && typeof sheetSync.rowExcel === 'number') {
+        finalRecord = { ...recordBaru, rowExcel: sheetSync.rowExcel };
+      }
+      const syncedList = [finalRecord, ...state.daftarBerkas];
+      await saveServerState(
+        {
+          config: {
+            ...state.config,
+            petugasDikenal: nextPetugasDikenal,
+            googleSheet: nextGsCfg,
+          },
+          daftarBerkas: syncedList,
+          riwayatUnggahan: state.riwayatUnggahan,
+        },
+        { skipSnapshots: true }
+      );
+    }
+
     return NextResponse.json({
       ok: true,
-      berkas: recordBaru,
+      berkas: finalRecord,
       petugasDikenal: nextPetugasDikenal,
+      sheetSync,
     });
   } catch (err) {
     return NextResponse.json(

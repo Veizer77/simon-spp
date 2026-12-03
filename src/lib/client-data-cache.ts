@@ -1,4 +1,4 @@
-import { DEFAULT_PEMETAAN_STATUS } from '@/data/constants';
+import { DEFAULT_PEMETAAN_STATUS, DEFAULT_TAMPILAN_KOLOM_USER } from '@/data/constants';
 import { hitungStatistikData } from '@/lib/berkas-engine';
 import type {
   AliasPetugas,
@@ -6,6 +6,7 @@ import type {
   PemetaanStatus,
   RiwayatUnggahanItem,
   StatistikData,
+  TampilanKolomUser,
 } from '@/types/simon';
 
 export type ClientCacheScope = 'admin' | 'public';
@@ -14,12 +15,35 @@ export interface CachedBerkasPayload {
   daftarBerkas: BerkasRecord[];
   stats: StatistikData;
   bolehLihatKet: boolean;
+  tampilanKolom: TampilanKolomUser;
   tabelPemetaanStatus: PemetaanStatus[];
   tabelNamaPetugas?: AliasPetugas[];
   petugasDikenal?: string[];
   versiAktifObj?: Omit<RiwayatUnggahanItem, 'daftarBerkasSnapshot'>;
   fetchedAt: number;
   hasAdminConfig: boolean;
+}
+
+function normalisasiTampilanKolom(
+  rawKolom: Partial<TampilanKolomUser> | undefined,
+  fallback: TampilanKolomUser,
+  bolehLihatKet: boolean
+): TampilanKolomUser {
+  return {
+    keterangan: typeof rawKolom?.keterangan === 'boolean' ? rawKolom.keterangan : bolehLihatKet,
+    lamaDiPosisiTerakhir:
+      typeof rawKolom?.lamaDiPosisiTerakhir === 'boolean'
+        ? rawKolom.lamaDiPosisiTerakhir
+        : fallback.lamaDiPosisiTerakhir,
+    statusStandar:
+      typeof rawKolom?.statusStandar === 'boolean'
+        ? rawKolom.statusStandar
+        : fallback.statusStandar,
+    tulisanAsliPosisi:
+      typeof rawKolom?.tulisanAsliPosisi === 'boolean'
+        ? rawKolom.tulisanAsliPosisi
+        : fallback.tulisanAsliPosisi,
+  };
 }
 
 export class ClientFetchError extends Error {
@@ -121,6 +145,7 @@ export async function fetchBerkasPayload(
         daftarBerkas?: BerkasRecord[];
         stats?: StatistikData;
         bolehLihatKet?: boolean;
+        tampilanKolom?: Partial<TampilanKolomUser>;
         tabelPemetaanStatus?: PemetaanStatus[];
         tabelNamaPetugas?: AliasPetugas[];
         petugasDikenal?: string[];
@@ -140,11 +165,22 @@ export async function fetchBerkasPayload(
         ? raw.petugasDikenal
         : prev?.petugasDikenal;
       const hasAdminConfig = Boolean(tabelNamaPetugas && petugasDikenal);
+      const bolehLihatKet =
+        raw.bolehLihatKet !== undefined
+          ? raw.bolehLihatKet !== false
+          : typeof raw.tampilanKolom?.keterangan === 'boolean'
+          ? raw.tampilanKolom.keterangan
+          : prev?.bolehLihatKet ?? true;
+      const tampilanKolom = normalisasiTampilanKolom(
+        raw.tampilanKolom,
+        prev?.tampilanKolom ?? DEFAULT_TAMPILAN_KOLOM_USER,
+        bolehLihatKet
+      );
       const nextPayload: CachedBerkasPayload = {
         daftarBerkas,
         stats,
-        bolehLihatKet:
-          raw.bolehLihatKet !== undefined ? raw.bolehLihatKet !== false : prev?.bolehLihatKet ?? true,
+        bolehLihatKet,
+        tampilanKolom,
         tabelPemetaanStatus,
         tabelNamaPetugas,
         petugasDikenal,
@@ -174,10 +210,18 @@ export function updateCachedBerkasList(
   const nextStats = extra?.stats ?? hitungStatistikData(nextList);
   const nextTabelNamaPetugas = extra?.tabelNamaPetugas ?? prev?.tabelNamaPetugas;
   const nextPetugasDikenal = extra?.petugasDikenal ?? prev?.petugasDikenal;
+  const nextBolehLihatKet =
+    extra?.bolehLihatKet ?? extra?.tampilanKolom?.keterangan ?? prev?.bolehLihatKet ?? true;
+  const nextTampilanKolom = normalisasiTampilanKolom(
+    extra?.tampilanKolom,
+    prev?.tampilanKolom ?? DEFAULT_TAMPILAN_KOLOM_USER,
+    nextBolehLihatKet
+  );
   cacheStore[scope] = {
     daftarBerkas: nextList,
     stats: nextStats,
-    bolehLihatKet: extra?.bolehLihatKet ?? prev?.bolehLihatKet ?? true,
+    bolehLihatKet: nextBolehLihatKet,
+    tampilanKolom: nextTampilanKolom,
     tabelPemetaanStatus:
       extra?.tabelPemetaanStatus ?? prev?.tabelPemetaanStatus ?? DEFAULT_PEMETAAN_STATUS,
     tabelNamaPetugas: nextTabelNamaPetugas,

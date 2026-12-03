@@ -29,11 +29,18 @@ import {
 import type {
   AliasPetugas,
   BerkasRecord,
+  GoogleSheetConfig,
   KelolaTab,
-  ModeKolom,
   PemetaanStatus,
   RiwayatUnggahanItem,
+  SheetSyncStatusResult,
 } from '@/types/simon';
+
+function suffixSheetSyncToast(sync?: SheetSyncStatusResult): string {
+  if (!sync || !sync.attempted) return '';
+  if (sync.ok) return ' • Tersinkron ke Sheets';
+  return ` • Gagal sinkron ke Sheets: ${sync.message || 'kesalahan jaringan'}`;
+}
 
 function KelolaContent() {
   const router = useRouter();
@@ -57,11 +64,12 @@ function KelolaContent() {
     () => getCachedBerkasPayload('admin')?.petugasDikenal ?? []
   );
   const [loading, setLoading] = useState(() => !getCachedBerkasPayload('admin'));
+  const [googleSheetConfig, setGoogleSheetConfig] = useState<GoogleSheetConfig | null>(null);
+  const [pushingSheets, setPushingSheets] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
   const [reloadTick, setReloadTick] = useState(0);
 
-  const [modeKolomKelola, setModeKolomKelola] = useState<ModeKolom>('opname');
   const [kelolaTab, setKelolaTab] = useState<KelolaTab>('ALL');
   const [kelolaKataKunci, setKelolaKataKunci] = useState('');
   const [kelolaStatus, setKelolaStatus] = useState('ALL');
@@ -182,6 +190,28 @@ function KelolaContent() {
       active = false;
     };
   }, [reloadTick, setShellMeta, showToast]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/unggah/sheets', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          googleSheet?: GoogleSheetConfig | null;
+        } | null;
+        if (active && data?.ok) {
+          setGoogleSheetConfig(data.googleSheet ?? null);
+        }
+      } catch {
+        // non-fatal
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
 
   useEffect(() => {
     registerTambahBerkas(() => {
@@ -359,6 +389,7 @@ function KelolaContent() {
       ok?: boolean;
       berkas?: BerkasRecord;
       message?: string;
+      sheetSync?: SheetSyncStatusResult;
     };
     if (!res.ok || !data.ok || !data.berkas) {
       showToast(data.message || 'Gagal memperbarui posisi.');
@@ -370,7 +401,9 @@ function KelolaContent() {
     showToast(
       `Posisi ${data.berkas.berkas} diperbarui ke ${
         posisiBaru || '(Kosong)'
-      } (${formatTanggalTeks(data.berkas.tanggalPosisiISO || '')}).`
+      } (${formatTanggalTeks(data.berkas.tanggalPosisiISO || '')})${suffixSheetSyncToast(
+        data.sheetSync
+      )}.`
     );
   };
 
@@ -384,6 +417,7 @@ function KelolaContent() {
       ok?: boolean;
       berkas?: BerkasRecord;
       message?: string;
+      sheetSync?: SheetSyncStatusResult;
     };
     if (!res.ok || !data.ok || !data.berkas) {
       showToast(data.message || 'Gagal memperbarui tanggal posisi.');
@@ -392,7 +426,11 @@ function KelolaContent() {
     const nextList = daftarBerkas.map((b) => (b.id === idBerkas ? data.berkas! : b));
     setDaftarBerkas(nextList);
     syncShellMeta(nextList);
-    showToast(`Tanggal posisi ${data.berkas.berkas} diperbarui.`);
+    showToast(
+      `Tanggal posisi ${data.berkas.berkas} diperbarui${suffixSheetSyncToast(
+        data.sheetSync
+      )}.`
+    );
   };
 
   const handleQuickUpdateKeterangan = async (idBerkas: string, ketBaru: string) => {
@@ -405,6 +443,7 @@ function KelolaContent() {
       ok?: boolean;
       berkas?: BerkasRecord;
       message?: string;
+      sheetSync?: SheetSyncStatusResult;
     };
     if (!res.ok || !data.ok || !data.berkas) {
       showToast(data.message || 'Gagal menyimpan keterangan.');
@@ -413,7 +452,9 @@ function KelolaContent() {
     const nextList = daftarBerkas.map((b) => (b.id === idBerkas ? data.berkas! : b));
     setDaftarBerkas(nextList);
     syncShellMeta(nextList);
-    showToast(`Keterangan ${data.berkas.berkas} disimpan.`);
+    showToast(
+      `Keterangan ${data.berkas.berkas} disimpan${suffixSheetSyncToast(data.sheetSync)}.`
+    );
   };
 
   const handleSimpanSnapshotManual = async () => {
@@ -472,6 +513,7 @@ function KelolaContent() {
       berkas?: BerkasRecord;
       petugasDikenal?: string[];
       message?: string;
+      sheetSync?: SheetSyncStatusResult;
     };
     if (!res.ok || !data.ok || !data.berkas) {
       showToast(data.message || 'Gagal menyimpan berkas.');
@@ -486,15 +528,16 @@ function KelolaContent() {
     setDaftarBerkas(nextList);
     syncShellMeta(nextList, versiAktifRef.current, nextPetugas);
 
+    const syncSuffix = suffixSheetSyncToast(data.sheetSync);
     if (tambahLagi && !editingBerkasId) {
       showToast(
-        `Berkas ${data.berkas.berkas} tersimpan. Silakan lanjut input berkas berikutnya.`
+        `Berkas ${data.berkas.berkas} tersimpan${syncSuffix}. Silakan lanjut input berkas berikutnya.`
       );
     } else {
       tutupDatePicker();
       setFormModalOpen(false);
       setEditingBerkasId(null);
-      showToast(`Berkas ${data.berkas.berkas} berhasil disimpan.`);
+      showToast(`Berkas ${data.berkas.berkas} berhasil disimpan${syncSuffix}.`);
     }
     return true;
   };
@@ -504,8 +547,13 @@ function KelolaContent() {
     const res = await fetch(`/api/admin/berkas/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      message?: string;
+      sheetSync?: SheetSyncStatusResult;
+    };
     if (!res.ok) {
-      showToast('Gagal menghapus berkas.');
+      showToast(data.message || 'Gagal menghapus berkas.');
       return;
     }
     tutupDatePicker();
@@ -515,8 +563,48 @@ function KelolaContent() {
     setDaftarBerkas(nextList);
     syncShellMeta(nextList);
     showToast(
-      `Berkas ${target?.berkas || id} dihapus (cadangan tersimpan di Riwayat Versi).`
+      `Berkas ${target?.berkas || id} dihapus (cadangan tersimpan di Riwayat Versi)${suffixSheetSyncToast(
+        data.sheetSync
+      )}.`
     );
+  };
+
+  const handlePushAllToSheets = async () => {
+    if (!googleSheetConfig?.appsScriptUrl) return;
+    setPushingSheets(true);
+    try {
+      const res = await fetch('/api/admin/unggah/sheets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'push_all',
+          mode: 'TWO_WAY_APPS_SCRIPT',
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        updated?: number;
+        inserted?: number;
+        googleSheet?: GoogleSheetConfig | null;
+      };
+      if (!res.ok || !data.ok) {
+        showToast(data.message || 'Gagal mengirim pembaruan ke Google Sheets.');
+        return;
+      }
+      if (data.googleSheet) {
+        setGoogleSheetConfig(data.googleSheet);
+      }
+      showToast(
+        `Sinkronisasi SIMON → Sheets selesai (${Number(data.updated || 0).toLocaleString(
+          'id-ID'
+        )} diperbarui, ${Number(data.inserted || 0).toLocaleString('id-ID')} ditambah).`
+      );
+    } catch {
+      showToast('Gagal menghubungi Google Sheets saat sinkronisasi.');
+    } finally {
+      setPushingSheets(false);
+    }
   };
 
   if (loading && daftarBerkas.length === 0) {
@@ -547,15 +635,18 @@ function KelolaContent() {
       <KelolaView
         daftarBerkas={daftarBerkas}
         tabelPemetaanStatus={tabelPemetaanStatus}
+        googleSheetConfig={googleSheetConfig}
+        pushingSheets={pushingSheets}
         kelolaTab={kelolaTab}
         kelolaKataKunci={kelolaKataKunci}
         kelolaStatus={kelolaStatus}
         kelolaNamaPU={kelolaNamaPU}
         kelolaNamaPG={kelolaNamaPG}
         kelolaHalaman={kelolaHalaman}
-        modeKolomKelola={modeKolomKelola}
         onKembaliPantau={() => router.push('/admin/pantau')}
         onSimpanSnapshotManual={handleSimpanSnapshotManual}
+        onPushAllToSheets={handlePushAllToSheets}
+        onBukaPengaturanSheets={() => router.push('/admin/unggah')}
         onEksporExcelKelola={async (filtered) => {
           if (filtered.length === 0) {
             showToast('Tidak ada data berkas untuk diekspor');
@@ -579,7 +670,6 @@ function KelolaContent() {
           setKelolaTab(tab);
           setKelolaHalaman(1);
         }}
-        onUbahModeKolom={setModeKolomKelola}
         onUbahKataKunci={(val) => {
           setKelolaKataKunci(val);
           setKelolaHalaman(1);

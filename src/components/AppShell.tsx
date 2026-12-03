@@ -27,8 +27,8 @@ const ROUTE_MAP: Record<HalamanAktif, string> = {
   rekap: '/rekap',
   kelola: '/admin/kelola',
   unggah: '/admin/unggah',
-  riwayat: '/riwayat',
-  atur: '/atur',
+  riwayat: '/admin/riwayat',
+  atur: '/admin/atur',
   kolom: '/admin/kolom',
 };
 
@@ -38,8 +38,6 @@ function pathnameToHalaman(pathname: string): HalamanAktif {
   if (pathname.startsWith('/admin/rekap')) return 'rekap';
   if (pathname.startsWith('/pantau')) return 'pantau';
   if (pathname.startsWith('/rekap')) return 'rekap';
-  if (pathname.startsWith('/riwayat')) return 'riwayat';
-  if (pathname.startsWith('/atur')) return 'atur';
   if (pathname.startsWith('/admin/kelola')) return 'kelola';
   if (pathname.startsWith('/admin/unggah')) return 'unggah';
   if (pathname.startsWith('/admin/riwayat')) return 'riwayat';
@@ -91,16 +89,13 @@ export default function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const quickSearchRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const quickSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tambahBerkasHandlerRef = useRef<(() => void) | null>(null);
 
   const [peran, setPeran] = useState<Peran>(initialPeran);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [anomaliOpen, setAnomaliOpen] = useState(false);
-  const [kataKunci, setKataKunci] = useState('');
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
   const [meta, setMeta] = useState<ShellMeta>({
@@ -134,7 +129,11 @@ export default function AppShell({
   const navigateTo = useCallback(
     (halaman: HalamanAktif, query?: string) => {
       if (
-        (halaman === 'kelola' || halaman === 'unggah' || halaman === 'kolom') &&
+        (halaman === 'kelola' ||
+          halaman === 'unggah' ||
+          halaman === 'riwayat' ||
+          halaman === 'atur' ||
+          halaman === 'kolom') &&
         peran !== 'ADMIN'
       ) {
         showToast('Hanya Admin yang berwenang mengakses halaman ini.');
@@ -144,11 +143,7 @@ export default function AppShell({
       }
       const base =
         peran === 'ADMIN' &&
-        (halaman === 'beranda' ||
-          halaman === 'pantau' ||
-          halaman === 'rekap' ||
-          halaman === 'riwayat' ||
-          halaman === 'atur')
+        (halaman === 'beranda' || halaman === 'pantau' || halaman === 'rekap')
           ? `/admin/${halaman}`
           : ROUTE_MAP[halaman] || '/';
       router.push(query ? `${base}?${query}` : base);
@@ -195,10 +190,9 @@ export default function AppShell({
           const heroInput = document.getElementById(
             'landing-hero-search'
           ) as HTMLInputElement | null;
-          const target = heroInput || quickSearchRef.current;
-          if (target) {
+          if (heroInput) {
             e.preventDefault();
-            target.focus();
+            heroInput.focus();
           }
         }
       } else if (e.key === 'Escape') {
@@ -216,7 +210,6 @@ export default function AppShell({
 
   useEffect(() => {
     return () => {
-      if (quickSearchTimerRef.current) clearTimeout(quickSearchTimerRef.current);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
@@ -238,9 +231,7 @@ export default function AppShell({
       <div
         id="atrbpn-center-watermark"
         aria-hidden="true"
-        className={`pointer-events-none select-none fixed inset-y-0 right-0 z-[25] flex items-center justify-center overflow-hidden ${
-          peran === 'ADMIN' ? 'left-0 lg:left-[248px]' : 'left-0'
-        }`}
+        className="pointer-events-none select-none fixed inset-y-0 left-0 right-0 z-[25] flex items-center justify-center overflow-hidden"
       >
         <div className="relative flex items-center justify-center">
           <div
@@ -262,12 +253,12 @@ export default function AppShell({
       <div id="app-shell" className="relative z-10 flex min-h-screen w-full">
         <Sidebar
           peran={peran}
-          desktopFixed={peran === 'ADMIN'}
+          desktopFixed={false}
           halamanAktif={halamanAktif}
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
           onPindahHalaman={(h) => navigateTo(h)}
-          onKembaliKeUtama={() => navigateTo(peran === 'ADMIN' ? 'pantau' : 'beranda')}
+          onKembaliKeUtama={() => navigateTo('beranda')}
           onBukaLoginAdmin={() => {
             setMobileSidebarOpen(false);
             setLoginModalOpen(true);
@@ -279,29 +270,11 @@ export default function AppShell({
           <TopHeader
             peran={peran}
             halamanAktif={halamanAktif}
-            jumlahBerkas={meta.jumlahBerkas}
-            versiAktifObj={meta.versiAktifObj}
-            kataKunci={kataKunci}
             stats={meta.stats}
             anomaliOpen={anomaliOpen}
-            quickSearchRef={quickSearchRef}
             onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
             onPindahHalaman={(h) => navigateTo(h)}
-            onKembaliKeUtama={() => navigateTo(peran === 'ADMIN' ? 'pantau' : 'beranda')}
-            onQuickSearchChange={(val) => {
-              setKataKunci(val);
-              if (quickSearchTimerRef.current) clearTimeout(quickSearchTimerRef.current);
-              quickSearchTimerRef.current = setTimeout(() => {
-                const q = val.trim();
-                const pantauBase = peran === 'ADMIN' ? '/admin/pantau' : '/pantau';
-                const dest = q ? `${pantauBase}?q=${encodeURIComponent(q)}` : pantauBase;
-                if (pathname === pantauBase) {
-                  router.replace(dest);
-                } else {
-                  router.push(dest);
-                }
-              }, 250);
-            }}
+            onKembaliKeUtama={() => navigateTo('beranda')}
             onToggleAnomali={() => setAnomaliOpen((o) => !o)}
             onSelectKondisiAnomali={(kode) => {
               setAnomaliOpen(false);
@@ -316,26 +289,15 @@ export default function AppShell({
               }
             }}
             onBukaLoginAdmin={() => setLoginModalOpen(true)}
+            onKeluarSesi={handleKeluarSesi}
           />
 
-          <main
-            className={`${
-              peran === 'ADMIN'
-                ? 'px-5 sm:px-7 max-w-[1480px]'
-                : 'px-4 sm:px-6 lg:px-8 max-w-[1380px]'
-            } py-5 sm:py-6 w-full mx-auto flex-1`}
-          >
+          <main className="px-3 sm:px-6 lg:px-8 max-w-[1380px] py-4 sm:py-6 w-full mx-auto flex-1">
             {children}
           </main>
 
           <footer className="border-t border-slate-200/70 bg-white/70 mt-6">
-            <div
-              className={`${
-                peran === 'ADMIN'
-                  ? 'px-5 sm:px-7 max-w-[1480px]'
-                  : 'px-4 sm:px-6 lg:px-8 max-w-[1380px]'
-              } mx-auto py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11.5px] text-slate-500`}
-            >
+            <div className="px-4 sm:px-6 lg:px-8 max-w-[1380px] mx-auto py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11.5px] text-slate-500 text-center sm:text-left">
               <span className="font-semibold text-slate-600">
                 SIMON SPP — Sistem Monitoring Berkas OPNAME ATR/BPN Kab. Jombang
               </span>
@@ -355,7 +317,7 @@ export default function AppShell({
 
       <div
         id="toast-msg"
-        className={`fixed bottom-6 right-6 z-50 bg-navy-950 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl transition-all duration-300 ${
+        className={`fixed bottom-4 inset-x-3 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:max-w-md z-50 bg-navy-950 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl text-center sm:text-left transition-all duration-300 ${
           toastVisible
             ? 'opacity-100 translate-y-0'
             : 'opacity-0 translate-y-3 pointer-events-none'

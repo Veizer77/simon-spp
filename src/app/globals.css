@@ -59,31 +59,6 @@ select.select-clean {
   text-overflow: ellipsis;
 }
 
-/* Sticky columns untuk tabel OPNAME */
-.sticky-col-left {
-  position: sticky;
-  left: 0;
-  z-index: 10;
-  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
-}
-.sticky-col-left-base {
-  position: sticky;
-  left: 0;
-  z-index: 10;
-}
-.sticky-col-left-second {
-  position: sticky;
-  left: 118px;
-  z-index: 10;
-  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
-}
-.sticky-col-right {
-  position: sticky;
-  right: 0;
-  z-index: 10;
-  box-shadow: -4px 0 8px -4px rgba(15, 23, 42, 0.08);
-}
-
 /* Freeze header baris judul tabel (Pantau Berkas & Kelola Berkas) */
 .table-freeze-header thead th {
   position: sticky;
@@ -92,13 +67,40 @@ select.select-clean {
   background-color: #F7F9FC;
   box-shadow: inset 0 -1px 0 #E2E8F0;
 }
-.table-freeze-header thead th.sticky-col-left {
-  z-index: 30;
-  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08), inset 0 -1px 0 #E2E8F0;
-}
-.table-freeze-header thead th.sticky-col-right {
-  z-index: 30;
-  box-shadow: -4px 0 8px -4px rgba(15, 23, 42, 0.08), inset 0 -1px 0 #E2E8F0;
+
+/* Sticky columns untuk tabel OPNAME hanya pada layar tablet/desktop agar kolom mobile tidak terjepit */
+@media (min-width: 768px) {
+  .sticky-col-left {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
+  }
+  .sticky-col-left-base {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+  }
+  .sticky-col-left-second {
+    position: sticky;
+    left: 118px;
+    z-index: 10;
+    box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
+  }
+  .sticky-col-right {
+    position: sticky;
+    right: 0;
+    z-index: 10;
+    box-shadow: -4px 0 8px -4px rgba(15, 23, 42, 0.08);
+  }
+  .table-freeze-header thead th.sticky-col-left {
+    z-index: 30;
+    box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08), inset 0 -1px 0 #E2E8F0;
+  }
+  .table-freeze-header thead th.sticky-col-right {
+    z-index: 30;
+    box-shadow: -4px 0 8px -4px rgba(15, 23, 42, 0.08), inset 0 -1px 0 #E2E8F0;
+  }
 }
 
 /* Watermark Logo ATR/BPN stay di tengah & bergradasi halus */

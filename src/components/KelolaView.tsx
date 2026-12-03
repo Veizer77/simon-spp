@@ -10,9 +10,9 @@ import { STATUS_STANDAR_LIST, UKURAN_HALAMAN } from '@/data/constants';
 import {
   adalahStatusTuntas,
   adalahTanggalISOValid,
+  formatLabelStatus,
   formatTanggalTeks,
   gayaLencanaStatus,
-  hitungLamaHari,
   isoKeDdMmYyyy,
   normalisasiNamaTeks,
   parseInputTanggalFleksibel,
@@ -22,8 +22,8 @@ import {
 import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
 import type {
   BerkasRecord,
+  GoogleSheetConfig,
   KelolaTab,
-  ModeKolom,
   PemetaanStatus,
   UrutanBerkas,
 } from '@/types/simon';
@@ -31,19 +31,21 @@ import type {
 interface KelolaViewProps {
   daftarBerkas: BerkasRecord[];
   tabelPemetaanStatus: PemetaanStatus[];
+  googleSheetConfig?: GoogleSheetConfig | null;
+  pushingSheets?: boolean;
   kelolaTab: KelolaTab;
   kelolaKataKunci: string;
   kelolaStatus: string;
   kelolaNamaPU: string;
   kelolaNamaPG: string;
   kelolaHalaman: number;
-  modeKolomKelola: ModeKolom;
   onKembaliPantau: () => void;
   onSimpanSnapshotManual: () => void;
+  onPushAllToSheets?: () => void;
+  onBukaPengaturanSheets?: () => void;
   onEksporExcelKelola: (filtered: BerkasRecord[]) => void;
   onBukaModalForm: (idBerkas: string | null) => void;
   onSetKelolaTab: (tab: KelolaTab) => void;
-  onUbahModeKolom: (mode: ModeKolom) => void;
   onUbahKataKunci: (val: string) => void;
   onUbahStatusFilter: (val: string) => void;
   onUbahNamaPUFilter: (val: string) => void;
@@ -196,19 +198,21 @@ function KelolaKeteranganInput({
 export default function KelolaView({
   daftarBerkas,
   tabelPemetaanStatus,
+  googleSheetConfig = null,
+  pushingSheets = false,
   kelolaTab,
   kelolaKataKunci,
   kelolaStatus,
   kelolaNamaPU,
   kelolaNamaPG,
   kelolaHalaman,
-  modeKolomKelola,
   onKembaliPantau,
   onSimpanSnapshotManual,
+  onPushAllToSheets,
+  onBukaPengaturanSheets,
   onEksporExcelKelola,
   onBukaModalForm,
   onSetKelolaTab,
-  onUbahModeKolom,
   onUbahKataKunci,
   onUbahStatusFilter,
   onUbahNamaPUFilter,
@@ -223,6 +227,7 @@ export default function KelolaView({
 }: KelolaViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [modeUrutKelola, setModeUrutKelola] = useState<UrutanBerkas>('DEFAULT');
+  const [confirmPushSheets, setConfirmPushSheets] = useState(false);
   const { pinnedIds, isPinned, togglePin, clearPins } = usePinDaftar('berkas');
 
   // Kumpulkan daftar Nama PU (berkas ukur) & Nama PG yang tercantum di berkas OPNAME
@@ -283,11 +288,8 @@ export default function KelolaView({
         : pgNorm === kelolaNamaPG;
 
     let cocokTab = true;
-    const hari = hitungLamaHari(b.tanggalPosisiISO);
     if (kelolaTab === 'AKTIF') cocokTab = !adalahStatusTuntas(b.statusStandar);
-    else if (kelolaTab === 'LEBIH_14') {
-      cocokTab = hari !== null && hari > 14 && !adalahStatusTuntas(b.statusStandar);
-    } else if (kelolaTab === 'JANGGAL') {
+    else if (kelolaTab === 'JANGGAL') {
       cocokTab = b.tahunJanggal || b.tanggalJanggal || b.berkasGanda;
     }
 
@@ -356,7 +358,6 @@ export default function KelolaView({
   const mulai = (pageSafe - 1) * UKURAN_HALAMAN;
   const selesaiIdx = Math.min(mulai + UKURAN_HALAMAN, hasilTerurut.length);
   const irisan = hasilTerurut.slice(mulai, selesaiIdx);
-  const modeOpname = modeKolomKelola === 'opname';
 
   const posisiAktifSet = new Set<string>();
   tabelPemetaanStatus.forEach((m) => {
@@ -380,17 +381,8 @@ export default function KelolaView({
   const quickTabs: { id: KelolaTab; label: string }[] = [
     { id: 'ALL', label: 'Semua Berkas' },
     { id: 'AKTIF', label: 'Belum Selesai' },
-    { id: 'LEBIH_14', label: 'Tertahan > 14 Hari' },
     { id: 'JANGGAL', label: 'Perlu Cek (Janggal / Ganda)' },
   ];
-
-  const handleModeChange = (mode: ModeKolom) => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollLeft = 0;
-      scrollRef.current.scrollTop = 0;
-    }
-    onUbahModeKolom(mode);
-  };
 
   const handlePageDelta = (delta: number) => {
     if (scrollRef.current) {
@@ -402,11 +394,11 @@ export default function KelolaView({
 
   return (
     <div id="view-kelola" className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
         <button
           type="button"
           onClick={onKembaliPantau}
-          className="text-[13px] font-semibold text-brand-blue hover:underline flex items-center gap-1.5"
+          className="text-[13px] font-semibold text-brand-blue hover:underline flex items-center gap-1.5 w-fit"
         >
           <span>← Kembali ke Pantau Berkas</span>
         </button>
@@ -415,7 +407,7 @@ export default function KelolaView({
         </span>
       </div>
 
-      <section className="bg-white rounded-[20px] p-6 shadow-card space-y-5">
+      <section className="bg-white rounded-[20px] p-4 sm:p-6 shadow-card space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -437,30 +429,102 @@ export default function KelolaView({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onSimpanSnapshotManual}
-              className="h-10 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-smooth"
+              className="h-10 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-smooth flex items-center justify-center"
             >
               Simpan Cadangan Versi
             </button>
             <button
               type="button"
               onClick={() => onEksporExcelKelola(hasil)}
-              className="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-smooth"
+              className="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-smooth flex items-center justify-center"
             >
               Ekspor Excel OPNAME (.xlsx)
             </button>
             <button
               type="button"
               onClick={() => onBukaModalForm(null)}
-              className="h-10 px-4 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-xs font-bold shadow-blue-glow flex items-center gap-1.5 transition-smooth"
+              className="h-10 px-4 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-xs font-bold shadow-blue-glow flex items-center justify-center gap-1.5 transition-smooth"
             >
               <span>+ Tambah Berkas Baru</span>
             </button>
           </div>
         </div>
+
+        {googleSheetConfig?.mode === 'TWO_WAY_APPS_SCRIPT' && googleSheetConfig.appsScriptUrl && (
+          <div
+            id="kelola-sheets-sync-bar"
+            className="p-3.5 rounded-2xl bg-emerald-50/75 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  Google Sheets 2 Arah Aktif
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[10.5px] font-bold text-emerald-700">
+                  {googleSheetConfig.autoPushKelola !== false
+                    ? 'Auto-Sync Kelola Berkas'
+                    : 'Sinkron Manual'}
+                </span>
+              </div>
+              {googleSheetConfig.terakhirKirim && (
+                <p className="text-[11px] text-emerald-700/90">
+                  {`Terakhir kirim: ${googleSheetConfig.terakhirKirim}`}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {onPushAllToSheets &&
+                (!confirmPushSheets ? (
+                  <button
+                    id="btn-kelola-push-sheets"
+                    type="button"
+                    onClick={() => setConfirmPushSheets(true)}
+                    disabled={pushingSheets}
+                    className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-55 text-white text-xs font-semibold transition-smooth"
+                  >
+                    {pushingSheets ? 'Mengirim ke Sheets...' : 'Kirim Semua ke Sheets'}
+                  </button>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      id="btn-kelola-confirm-push-sheets"
+                      type="button"
+                      onClick={() => {
+                        setConfirmPushSheets(false);
+                        onPushAllToSheets();
+                      }}
+                      disabled={pushingSheets}
+                      className="h-9 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-smooth"
+                    >
+                      Yakin Kirim Semua?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmPushSheets(false)}
+                      className="h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ))}
+              {onBukaPengaturanSheets && (
+                <button
+                  type="button"
+                  onClick={onBukaPengaturanSheets}
+                  className="h-9 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-smooth"
+                >
+                  Atur Koneksi
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2" id="kelola-quick-tabs">
@@ -484,34 +548,7 @@ export default function KelolaView({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex rounded-xl bg-[#F7F9FC] p-1 border border-slate-200/80">
-              <button
-                type="button"
-                id="btn-kmode-opname"
-                onClick={() => handleModeChange('opname')}
-                className={
-                  modeKolomKelola === 'opname'
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
-                }
-              >
-                15 Kolom OPNAME
-              </button>
-              <button
-                type="button"
-                id="btn-kmode-ringkas"
-                onClick={() => handleModeChange('ringkas')}
-                className={
-                  modeKolomKelola === 'ringkas'
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
-                }
-              >
-                Ringkas
-              </button>
-            </div>
-
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full xl:w-auto">
             <div className="relative flex items-center w-full sm:w-64 h-10 bg-[#F7F9FC] rounded-xl px-3 border border-slate-200/70 focus-within:border-brand-blue focus-within:bg-white transition-smooth">
               <svg
                 className="w-4 h-4 text-slate-400 mr-2 shrink-0"
@@ -538,7 +575,7 @@ export default function KelolaView({
               value={kelolaNamaPU}
               onChange={(e) => onUbahNamaPUFilter(e.target.value)}
               aria-label="Filter Berdasarkan Nama PU"
-              className="select-clean py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer max-w-[205px]"
+              className="select-clean w-full sm:w-auto sm:max-w-[205px] py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer"
             >
               <option value="ALL">Semua Nama PU</option>
               {opsiNamaPU.map(([namaPu, jumlah]) => (
@@ -558,7 +595,7 @@ export default function KelolaView({
               value={kelolaNamaPG}
               onChange={(e) => onUbahNamaPGFilter(e.target.value)}
               aria-label="Filter Berdasarkan Nama PG"
-              className="select-clean py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer max-w-[205px]"
+              className="select-clean w-full sm:w-auto sm:max-w-[205px] py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer"
             >
               <option value="ALL">Semua Nama PG</option>
               {opsiNamaPG.map(([namaPg, jumlah]) => (
@@ -578,12 +615,12 @@ export default function KelolaView({
               value={kelolaStatus}
               onChange={(e) => onUbahStatusFilter(e.target.value)}
               aria-label="Filter Status Lembar Kerja"
-              className="select-clean py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer"
+              className="select-clean w-full sm:w-auto py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer"
             >
               <option value="ALL">Semua Status</option>
               {STATUS_STANDAR_LIST.map((st) => (
                 <option key={st} value={st}>
-                  {st}
+                  {formatLabelStatus(st)}
                 </option>
               ))}
             </select>
@@ -593,13 +630,14 @@ export default function KelolaView({
               value={modeUrutKelola}
               onChange={(e) => setModeUrutKelola(e.target.value as UrutanBerkas)}
               aria-label="Urutkan Lembar Kerja"
-              className="select-clean py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer"
+              className="select-clean w-full sm:w-auto py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer"
             >
               <option value="DEFAULT">Urutan Bawaan</option>
               <option value="TERLAMA_POSISI">Terlama Tertahan</option>
               <option value="TGL_POSISI_TERBARU">Tgl Posisi Terbaru</option>
               <option value="TGL_SPK_TERLAMA">Tgl SPK Terlama</option>
-              <option value="NO_BERKAS_ASC">No. Berkas (A–Z)</option>
+              <option value="NO_BERKAS_ASC">No. Berkas Ukur (A–Z)</option>
+              <option value="NO_BERKAS_DESC">No. Berkas Ukur (Z–A)</option>
             </select>
           </div>
         </div>
@@ -681,100 +719,68 @@ export default function KelolaView({
         >
           <table className="w-full text-left border-collapse table-freeze-header">
             <thead id="thead-kelola">
-              {modeOpname ? (
-                <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                  <th
-                    scope="col"
-                    className="py-3 px-3 min-w-[126px] align-middle sticky-col-left bg-[#F7F9FC] border-b border-r border-slate-200 text-slate-600"
-                  >
-                    No. Berkas
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    NAMA PEMOHON
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    DESA
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    KECAMATAN
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    JENIS PERMOHONAN
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Nama PU
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Tanggal SPK
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    TGL Setor PU
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Nama PG &amp; Entry SU
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Korsub Tematik
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Korsub Survei
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Kasi
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Posisi (Ubah Cepat)
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    TANGGAL POSISI
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    KETERANGAN
-                  </th>
-                  <th
-                    scope="col"
-                    className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200 text-right"
-                  >
-                    Aksi
-                  </th>
-                </tr>
-              ) : (
-                <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                  <th
-                    scope="col"
-                    className="py-3 px-3 min-w-[126px] align-middle border-b border-r border-slate-200 text-slate-600"
-                  >
-                    No. Berkas
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    NAMA PEMOHON &amp; WILAYAH
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    JENIS PERMOHONAN &amp; PETUGAS
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    Posisi (Ubah Cepat)
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    TANGGAL POSISI
-                  </th>
-                  <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
-                    KETERANGAN
-                  </th>
-                  <th
-                    scope="col"
-                    className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200 text-right"
-                  >
-                    Aksi
-                  </th>
-                </tr>
-              )}
+              <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                <th
+                  scope="col"
+                  className="py-3 px-3 min-w-[156px] align-middle sticky-col-left bg-[#F7F9FC] border-b border-r border-slate-200 text-slate-600"
+                >
+                  No. Berkas Ukur
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  NAMA PEMOHON
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  DESA
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  KECAMATAN
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  JENIS PERMOHONAN
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Nama PU
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Tanggal SPK
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  TGL Setor PU
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Nama PG &amp; Entry SU
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Korsub Tematik
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Korsub Survei
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Kasi
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  Posisi (Ubah Cepat)
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  TANGGAL POSISI
+                </th>
+                <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+                  KETERANGAN
+                </th>
+                <th
+                  scope="col"
+                  className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200 text-right"
+                >
+                  Aksi
+                </th>
+              </tr>
             </thead>
             <tbody id="tbody-kelola" className="divide-y divide-slate-100 text-[12.5px] text-slate-800">
               {hasil.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={modeOpname ? 16 : 7}
+                    colSpan={16}
                     className="py-10 text-center text-slate-500 font-medium"
                   >
                     Tidak ada berkas yang cocok. Gunakan tombol{' '}
@@ -807,7 +813,7 @@ export default function KelolaView({
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}`}
                       >
-                        {b.statusStandar}
+                        {formatLabelStatus(b.statusStandar)}
                       </span>
                     </div>
                   );
@@ -837,70 +843,6 @@ export default function KelolaView({
                     ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
                     : 'bg-white group-hover:bg-[#F7FAFF]';
 
-                  if (modeOpname) {
-                    return (
-                      <tr
-                        key={b.id}
-                        data-pinned-row={disematkan ? 'true' : undefined}
-                        className={`group transition-smooth ${rowBgClass}`}
-                      >
-                        <td
-                          className={`py-2.5 px-3 min-w-[156px] sticky-col-left border-r border-slate-100 font-bold ${stickyBgClass} ${
-                            b.tahunJanggal ? 'text-amber-700' : 'text-slate-900'
-                          } tabular-nums whitespace-nowrap`}
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <PinRowButton
-                              pinned={disematkan}
-                              itemKey={b.id}
-                              label={noBerkasTampil}
-                              size="xs"
-                              onToggle={() => togglePin(b.id)}
-                            />
-                            <span>{noBerkasTampil}</span>
-                            {b.tahunJanggal && (
-                              <span
-                                className="text-[10px] text-amber-600 font-bold"
-                                title="Tahun Janggal"
-                              >
-                                ●
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-900 min-w-[180px]">
-                          {b.nama}
-                        </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">{b.desa || '-'}</td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">{b.kecamatan}</td>
-                        <td className="py-2.5 px-3 min-w-[190px] max-w-xs">
-                          <span className="line-clamp-2">{b.permohonan}</span>
-                        </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">{b.namaPU || '-'}</td>
-                        <td className="py-2.5 px-3">{renderSelTanggalTeks(b.tglSPKISO)}</td>
-                        <td className="py-2.5 px-3">{renderSelTanggalTeks(b.tglSetorPUISO)}</td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">{b.namaPG || '-'}</td>
-                        <td className="py-2.5 px-3">{renderSelTanggalTeks(b.korsubTematikISO)}</td>
-                        <td className="py-2.5 px-3">{renderSelTanggalTeks(b.korsubSurveiISO)}</td>
-                        <td className="py-2.5 px-3">{renderSelTanggalTeks(b.kasiISO)}</td>
-                        <td className="py-2.5 px-3 align-top">{kontrolPosisi}</td>
-                        <td className="py-2.5 px-3 align-top">{kontrolTgl}</td>
-                        <td className="py-2.5 px-3 align-top">{kontrolKet}</td>
-                        <td
-                          className={`py-2.5 px-3 sticky-col-right border-l border-slate-100 text-right whitespace-nowrap ${stickyBgClass}`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onBukaModalForm(b.id)}
-                            className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-brand-blue text-brand-blue hover:text-white text-xs font-bold transition-smooth"
-                          >
-                            Edit
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  }
-
                   return (
                     <tr
                       key={b.id}
@@ -908,9 +850,9 @@ export default function KelolaView({
                       className={`group transition-smooth ${rowBgClass}`}
                     >
                       <td
-                        className={`py-3 px-3 align-top font-bold ${
+                        className={`py-2.5 px-3 min-w-[156px] sticky-col-left border-r border-slate-100 font-bold ${stickyBgClass} ${
                           b.tahunJanggal ? 'text-amber-700' : 'text-slate-900'
-                        } tabular-nums whitespace-nowrap border-r border-slate-100`}
+                        } tabular-nums whitespace-nowrap`}
                       >
                         <div className="flex items-center gap-1.5">
                           <PinRowButton
@@ -931,25 +873,26 @@ export default function KelolaView({
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-3 align-top">
-                        <div className="font-bold text-slate-900">{b.nama}</div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
-                          {`${b.desa ? `${b.desa}, ` : ''}Kec. ${b.kecamatan}`}
-                        </div>
+                      <td className="py-2.5 px-3 font-semibold text-slate-900 min-w-[180px]">
+                        {b.nama}
                       </td>
-                      <td className="py-3 px-3 align-top max-w-xs">
-                        <div className="font-medium text-slate-800 line-clamp-2">
-                          {b.permohonan}
-                        </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
-                          {`PU: ${b.namaPU || '-'} • PG: ${b.namaPG || '-'}`}
-                        </div>
+                      <td className="py-2.5 px-3 whitespace-nowrap">{b.desa || '-'}</td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">{b.kecamatan}</td>
+                      <td className="py-2.5 px-3 min-w-[190px] max-w-xs">
+                        <span className="line-clamp-2">{b.permohonan}</span>
                       </td>
-                      <td className="py-3 px-3 align-top">{kontrolPosisi}</td>
-                      <td className="py-3 px-3 align-top">{kontrolTgl}</td>
-                      <td className="py-3 px-3 align-top">{kontrolKet}</td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">{b.namaPU || '-'}</td>
+                      <td className="py-2.5 px-3">{renderSelTanggalTeks(b.tglSPKISO)}</td>
+                      <td className="py-2.5 px-3">{renderSelTanggalTeks(b.tglSetorPUISO)}</td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">{b.namaPG || '-'}</td>
+                      <td className="py-2.5 px-3">{renderSelTanggalTeks(b.korsubTematikISO)}</td>
+                      <td className="py-2.5 px-3">{renderSelTanggalTeks(b.korsubSurveiISO)}</td>
+                      <td className="py-2.5 px-3">{renderSelTanggalTeks(b.kasiISO)}</td>
+                      <td className="py-2.5 px-3 align-top">{kontrolPosisi}</td>
+                      <td className="py-2.5 px-3 align-top">{kontrolTgl}</td>
+                      <td className="py-2.5 px-3 align-top">{kontrolKet}</td>
                       <td
-                        className={`py-3 px-3 align-top sticky-col-right border-l border-slate-100 text-right whitespace-nowrap ${stickyBgClass}`}
+                        className={`py-2.5 px-3 sticky-col-right border-l border-slate-100 text-right whitespace-nowrap ${stickyBgClass}`}
                       >
                         <button
                           type="button"
@@ -972,12 +915,12 @@ export default function KelolaView({
             id="kelola-pagination-bar"
             className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs text-slate-600"
           >
-            <p id="kelola-pagination-info" className="font-medium tabular-nums">
+            <p id="kelola-pagination-info" className="font-medium tabular-nums text-center sm:text-left">
               {`Menampilkan ${(mulai + 1).toLocaleString('id-ID')}–${selesaiIdx.toLocaleString(
                 'id-ID'
               )} dari ${hasil.length.toLocaleString('id-ID')} berkas`}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 id="btn-kelola-prev"

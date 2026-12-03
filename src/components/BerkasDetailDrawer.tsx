@@ -6,17 +6,25 @@ import {
   analisisBerkasGanda,
   analisisKondisiBerkas,
   bangunTahapanDariFieldTanggal,
+  formatLabelStatus,
   hitungLamaHari,
   normalisasiNamaTeks,
 } from '@/lib/berkas-engine';
 import { usePinDaftar } from '@/lib/pin-store';
-import type { BerkasRecord, KondisiTone, PemetaanStatus, Peran } from '@/types/simon';
+import type {
+  BerkasRecord,
+  KondisiTone,
+  PemetaanStatus,
+  Peran,
+  TampilanKolomUser,
+} from '@/types/simon';
 
 interface BerkasDetailDrawerProps {
   berkas: BerkasRecord | null;
   daftarBerkas: BerkasRecord[];
   peran: Peran;
   bolehLihatKet: boolean;
+  tampilanKolom?: TampilanKolomUser;
   tabelPemetaanStatus: PemetaanStatus[];
   onTutup: () => void;
   onPilihBerkasLain?: (id: string) => void;
@@ -28,11 +36,19 @@ export default function BerkasDetailDrawer({
   daftarBerkas,
   peran,
   bolehLihatKet,
+  tampilanKolom,
   tabelPemetaanStatus,
   onTutup,
   onPilihBerkasLain,
   onEditDariDrawer,
 }: BerkasDetailDrawerProps) {
+  const tampilKet = peran === 'ADMIN' ? true : (tampilanKolom?.keterangan ?? bolehLihatKet);
+  const tampilLamaDiPosisi =
+    peran === 'ADMIN' ? true : (tampilanKolom?.lamaDiPosisiTerakhir ?? true);
+  const tampilStatusStandar =
+    peran === 'ADMIN' ? true : (tampilanKolom?.statusStandar ?? true);
+  const tampilTulisanAsliPosisi =
+    peran === 'ADMIN' ? true : (tampilanKolom?.tulisanAsliPosisi ?? true);
   const { isPinned, togglePin } = usePinDaftar('berkas');
   const terbuka = Boolean(berkas);
   const disematkan = berkas ? isPinned(berkas.id) : false;
@@ -157,14 +173,14 @@ export default function BerkasDetailDrawer({
           terbuka ? 'translate-x-0' : 'translate-x-full invisible pointer-events-none'
         }`}
       >
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-4 bg-[#F7F9FC]">
-          <div>
+        <div className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-100 flex items-center justify-between gap-3 sm:gap-4 bg-[#F7F9FC]">
+          <div className="min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
               Rincian Informasi Berkas
             </span>
             <h3
               id="drawer-nomor-berkas"
-              className="text-[20px] font-extrabold text-slate-900 tabular-nums mt-0.5"
+              className="text-[17px] sm:text-[20px] font-extrabold text-slate-900 tabular-nums mt-0.5 truncate"
             >
               {berkas ? `Berkas No. ${berkas.berkas}` : '-'}
             </h3>
@@ -205,7 +221,7 @@ export default function BerkasDetailDrawer({
           </div>
         </div>
 
-        <div id="drawer-body-content" className="flex-1 overflow-y-auto p-6 space-y-5 text-[13px]">
+        <div id="drawer-body-content" className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 text-[13px]">
           {berkas && (
             <>
               {/* Ringkasan Kondisi & Jejak 5 Tahapan OPNAME (dinamis per berkas) */}
@@ -240,7 +256,7 @@ export default function BerkasDetailDrawer({
                   {/* Mini Progress 5 Tahapan OPNAME */}
                   <div
                     id="drawer-tahapan-stepper"
-                    className="grid grid-cols-5 gap-1.5 pt-1"
+                    className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-1.5 pt-1"
                   >
                     {infoKondisi.langkahTahapan.map((step) => {
                       const clsBox =
@@ -258,7 +274,7 @@ export default function BerkasDetailDrawer({
                       return (
                         <div
                           key={step.nomor}
-                          className={`rounded-xl border px-2 py-2 text-center ${clsBox}`}
+                          className={`rounded-xl border px-2 py-2 text-center last:col-span-2 sm:last:col-span-1 ${clsBox}`}
                         >
                           <div className="text-[10px] font-extrabold uppercase tracking-wide flex items-center justify-center gap-1">
                             <span>{ikon}</span>
@@ -378,7 +394,7 @@ export default function BerkasDetailDrawer({
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-1 border-t border-slate-100">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1.5 pt-1 border-t border-slate-100">
                               <div>
                                 <span className="text-[10.5px] text-slate-400 block">
                                   Nama Pemohon
@@ -447,7 +463,7 @@ export default function BerkasDetailDrawer({
                                   </span>
                                 </div>
                               )}
-                              {bolehLihatKet && row.keterangan && (
+                              {tampilKet && row.keterangan && (
                                 <div className="col-span-2 text-[11.5px] text-slate-600">
                                   <span className="text-slate-400">Keterangan: </span>
                                   <span>{row.keterangan}</span>
@@ -476,7 +492,9 @@ export default function BerkasDetailDrawer({
                               <span className="font-bold text-slate-900 tabular-nums">
                                 {lain.berkas}
                               </span>
-                              <span className="text-slate-600">{` — ${lain.nama} (${lain.statusStandar})`}</span>
+                              <span className="text-slate-600">{` — ${lain.nama} (${formatLabelStatus(
+                                lain.statusStandar
+                              )})`}</span>
                             </div>
                             {onPilihBerkasLain && (
                               <button
@@ -608,18 +626,20 @@ export default function BerkasDetailDrawer({
                     </span>
                     <p className="font-semibold text-slate-800 mt-0.5">{berkas.petugas || '-'}</p>
                   </div>
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-400">
-                      Lama di Posisi Terakhir
-                    </span>
-                    <p
-                      className={`font-bold tabular-nums mt-0.5 ${
-                        hari !== null && hari > 14 ? 'text-amber-600' : 'text-slate-900'
-                      }`}
-                    >
-                      {teksHari}
-                    </p>
-                  </div>
+                  {tampilLamaDiPosisi && (
+                    <div>
+                      <span className="text-[11px] font-semibold text-slate-400">
+                        Lama di Posisi Terakhir
+                      </span>
+                      <p
+                        className={`font-bold tabular-nums mt-0.5 ${
+                          hari !== null && hari > 14 ? 'text-amber-600' : 'text-slate-900'
+                        }`}
+                      >
+                        {teksHari}
+                      </p>
+                    </div>
+                  )}
                   <div>
                     <span className="text-[11px] font-semibold text-slate-400">
                       Petugas Ukur (Nama PU)
@@ -635,35 +655,45 @@ export default function BerkasDetailDrawer({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/70">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
-                    Status Standar
-                  </span>
-                  <p className="text-[15px] font-extrabold text-slate-900 mt-1">
-                    {berkas.statusStandar}
-                  </p>
-                  {aturanStatus?.keterangan && (
-                    <p className="text-[11.5px] text-slate-600 mt-1 leading-snug">
-                      {aturanStatus.keterangan}
-                    </p>
+              {(tampilStatusStandar || tampilTulisanAsliPosisi) && (
+                <div
+                  className={`grid grid-cols-1 ${
+                    tampilStatusStandar && tampilTulisanAsliPosisi ? 'sm:grid-cols-2' : ''
+                  } gap-3`}
+                >
+                  {tampilStatusStandar && (
+                    <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/70">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
+                        Status Standar
+                      </span>
+                      <p className="text-[15px] font-extrabold text-slate-900 mt-1">
+                        {formatLabelStatus(berkas.statusStandar)}
+                      </p>
+                      {aturanStatus?.keterangan && (
+                        <p className="text-[11.5px] text-slate-600 mt-1 leading-snug">
+                          {aturanStatus.keterangan}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {tampilTulisanAsliPosisi && (
+                    <div className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/80">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Tulisan Asli Kolom Posisi
+                      </span>
+                      <p className="text-[15px] font-extrabold text-slate-900 mt-1">
+                        {berkas.posisiAsli || '(Kosong)'}
+                      </p>
+                    </div>
                   )}
                 </div>
-                <div className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/80">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Tulisan Asli Kolom Posisi
-                  </span>
-                  <p className="text-[15px] font-extrabold text-slate-900 mt-1">
-                    {berkas.posisiAsli || '(Kosong)'}
-                  </p>
-                </div>
-              </div>
+              )}
 
               <div className="p-4 rounded-2xl bg-white border border-slate-200/80">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   KETERANGAN
                 </span>
-                {bolehLihatKet ? (
+                {tampilKet ? (
                   <p className="text-[13px] text-slate-700 mt-1.5 leading-relaxed">
                     {berkas.keterangan || '-'}
                   </p>
@@ -722,13 +752,13 @@ export default function BerkasDetailDrawer({
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-100 bg-[#F7F9FC] flex justify-end gap-2.5">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-slate-100 bg-[#F7F9FC] flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-2.5">
           {peran === 'ADMIN' && berkas && (
             <button
               id="btn-drawer-edit-admin"
               type="button"
               onClick={() => onEditDariDrawer(berkas.id)}
-              className="px-4 py-2.5 rounded-xl border border-brand-blue/40 bg-blue-50 text-brand-blue hover:bg-blue-100 text-xs font-bold transition-smooth"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-brand-blue/40 bg-blue-50 text-brand-blue hover:bg-blue-100 text-xs font-bold transition-smooth text-center"
             >
               Edit Berkas Ini
             </button>
@@ -736,7 +766,7 @@ export default function BerkasDetailDrawer({
           <button
             type="button"
             onClick={onTutup}
-            className="px-5 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-xs font-semibold shadow-blue-glow transition-smooth"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-xs font-semibold shadow-blue-glow transition-smooth text-center"
           >
             Tutup Rincian
           </button>

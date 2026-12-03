@@ -6,7 +6,7 @@ import { useAppShell } from '@/components/AppShell';
 import BerkasDetailDrawer from '@/components/BerkasDetailDrawer';
 import DataLoadErrorCard from '@/components/DataLoadErrorCard';
 import LandingPageView from '@/components/LandingPageView';
-import { DEFAULT_PEMETAAN_STATUS } from '@/data/constants';
+import { DEFAULT_PEMETAAN_STATUS, DEFAULT_TAMPILAN_KOLOM_USER } from '@/data/constants';
 import {
   ClientFetchError,
   fetchBerkasPayload,
@@ -190,6 +190,7 @@ export default function AdminBerandaPage() {
         daftarBerkas={daftarBerkas}
         peran={peran}
         bolehLihatKet={true}
+        tampilanKolom={DEFAULT_TAMPILAN_KOLOM_USER}
         tabelPemetaanStatus={tabelPemetaanStatus}
         onTutup={() => setDrawerBerkasId(null)}
         onEditDariDrawer={(id) => navigateTo('kelola', `edit=${encodeURIComponent(id)}`)}

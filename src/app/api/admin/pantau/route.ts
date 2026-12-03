@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { DEFAULT_TAMPILAN_KOLOM_USER } from '@/data/constants';
 import { requireAdmin } from '@/lib/auth';
 import {
   getCachedRingkasBerkas,
@@ -24,6 +25,7 @@ export async function GET(request: Request) {
       daftarBerkas,
       stats,
       bolehLihatKet: true,
+      tampilanKolom: DEFAULT_TAMPILAN_KOLOM_USER,
       tabelPemetaanStatus: state.config.tabelPemetaanStatus,
       versiAktifObj,
       totalBerkas: daftarBerkas.length,

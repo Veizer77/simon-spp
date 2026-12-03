@@ -7,14 +7,12 @@ import type {
   PemetaanStatus,
   Peran,
   StatusStandar,
+  TampilanKolomUser,
 } from '@/types/simon';
 
 export const OPNAME_DUPLIKAT: Record<string, KemunculanGandaItem[]> =
   opnameDuplikatJson as unknown as Record<string, KemunculanGandaItem[]>;
 
-export const STORAGE_CONFIG_KEY = 'simon_spp_config_v3';
-export const IDB_NAME = 'simon_spp_db_v3';
-export const IDB_STORE = 'state_store';
 export const UKURAN_HALAMAN = 50;
 export const MAX_SNAPSHOTS = 6;
 
@@ -82,6 +80,13 @@ export const AKUN_PERAN: Record<Peran, AkunPeranInfo> = {
 export const DEFAULT_IZIN_KETERANGAN: IzinKeterangan = {
   ADMIN: true,
   USER: true,
+};
+
+export const DEFAULT_TAMPILAN_KOLOM_USER: TampilanKolomUser = {
+  keterangan: true,
+  lamaDiPosisiTerakhir: true,
+  statusStandar: true,
+  tulisanAsliPosisi: true,
 };
 
 export const DEFAULT_PEMETAAN_STATUS: PemetaanStatus[] = [

@@ -7,10 +7,17 @@ import {
   tanggalHariIniISO,
 } from '@/lib/berkas-engine';
 import {
+  applySheetSyncMeta,
+  isTwoWayAutoPushEnabled,
+  syncDeleteBerkasFromSheets,
+  syncUpsertBerkasToSheets,
+} from '@/lib/google-sheets-bridge';
+import {
   loadServerState,
   logBerkasAudit,
   saveServerState,
 } from '@/lib/server-store';
+import type { SheetSyncStatusResult } from '@/types/simon';
 
 export async function PATCH(
   request: Request,
@@ -120,7 +127,46 @@ export async function PATCH(
       keterangan: String(payload.mode || 'edit_berkas'),
     });
 
-    return NextResponse.json({ ok: true, berkas: updated });
+    let sheetSync: SheetSyncStatusResult = { attempted: false, ok: true };
+    let finalUpdated = updated;
+    if (state.config.googleSheet && isTwoWayAutoPushEnabled(state.config.googleSheet)) {
+      const fields =
+        payload.mode === 'quick_posisi'
+          ? ['posisiAsli', 'tanggalPosisiISO']
+          : payload.mode === 'quick_tanggal'
+          ? ['tanggalPosisiISO']
+          : payload.mode === 'quick_keterangan'
+          ? ['keterangan']
+          : undefined;
+
+      sheetSync = await syncUpsertBerkasToSheets(state.config.googleSheet, updated, {
+        prevBerkas: existing.berkas,
+        fields,
+      });
+      const nextGsCfg = applySheetSyncMeta(
+        state.config.googleSheet,
+        sheetSync,
+        `Edit ${updated.berkas}`
+      );
+      if (sheetSync.ok && typeof sheetSync.rowExcel === 'number' && !updated.rowExcel) {
+        finalUpdated = { ...updated, rowExcel: sheetSync.rowExcel };
+      }
+      const syncedList = state.daftarBerkas.map((b, i) => (i === idx ? finalUpdated : b));
+      await saveServerState(
+        {
+          config: {
+            ...state.config,
+            petugasDikenal: nextPetugasDikenal,
+            googleSheet: nextGsCfg,
+          },
+          daftarBerkas: syncedList,
+          riwayatUnggahan: state.riwayatUnggahan,
+        },
+        { skipSnapshots: true }
+      );
+    }
+
+    return NextResponse.json({ ok: true, berkas: finalUpdated, sheetSync });
   } catch (err) {
     return NextResponse.json(
       { ok: false, message: err instanceof Error ? err.message : 'Gagal memperbarui berkas.' },
@@ -181,9 +227,31 @@ export async function DELETE(
     keterangan: 'Hapus berkas',
   });
 
+  let sheetSync: SheetSyncStatusResult = { attempted: false, ok: true };
+  if (state.config.googleSheet && isTwoWayAutoPushEnabled(state.config.googleSheet)) {
+    sheetSync = await syncDeleteBerkasFromSheets(state.config.googleSheet, target);
+    const nextGsCfg = applySheetSyncMeta(
+      state.config.googleSheet,
+      sheetSync,
+      `Hapus ${target.berkas}`
+    );
+    await saveServerState(
+      {
+        config: {
+          ...state.config,
+          googleSheet: nextGsCfg,
+        },
+        daftarBerkas: nextList,
+        riwayatUnggahan: nextRiwayat,
+      },
+      { skipSnapshots: true }
+    );
+  }
+
   return NextResponse.json({
     ok: true,
     deletedId: id,
     versiUnggahanAktif: state.config.versiUnggahanAktif,
+    sheetSync,
   });
 }

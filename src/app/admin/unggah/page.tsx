@@ -19,6 +19,7 @@ import {
 import type {
   AliasPetugas,
   BerkasRecord,
+  GoogleSheetConfig,
   ModeImpor,
   PemetaanStatus,
   PratinjauImport,
@@ -40,6 +41,7 @@ export default function AdminUnggahPage() {
     () => getCachedBerkasPayload('admin')?.petugasDikenal ?? []
   );
   const [loading, setLoading] = useState(() => !getCachedBerkasPayload('admin'));
+  const [googleSheetConfig, setGoogleSheetConfig] = useState<GoogleSheetConfig | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
   const [reloadTick, setReloadTick] = useState(0);
@@ -107,6 +109,28 @@ export default function AdminUnggahPage() {
       active = false;
     };
   }, [reloadTick, setShellMeta, showToast]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/unggah/sheets', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          googleSheet?: GoogleSheetConfig | null;
+        } | null;
+        if (active && data?.ok) {
+          setGoogleSheetConfig(data.googleSheet ?? null);
+        }
+      } catch {
+        // biarkan kosong jika konfigurasi belum dimuat
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
 
   const aturanCtx = useMemo(
     () => ({
@@ -202,6 +226,8 @@ export default function AdminUnggahPage() {
       peran={peran}
       daftarBerkasLama={daftarBerkas}
       aturanCtx={aturanCtx}
+      initialGoogleSheet={googleSheetConfig}
+      onGoogleSheetSaved={setGoogleSheetConfig}
       onKembaliPantau={() => router.push('/admin/pantau')}
       onResetOpnameBawaan={handleResetOpnameBawaan}
       onTerapkanUnggahan={handleTerapkanUnggahan}
