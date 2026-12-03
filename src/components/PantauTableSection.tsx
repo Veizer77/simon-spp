@@ -18,10 +18,16 @@ import {
   formatTanggalTeks,
   gayaLencanaStatus,
   hitungLamaHari,
+  LABEL_FILTER_KORSUB,
   teksLencanaPosisi,
 } from '@/lib/berkas-engine';
 import { urutkanDenganPin, usePinDaftar } from '@/lib/pin-store';
-import type { BerkasRecord, UrutanBerkas } from '@/types/simon';
+import type {
+  BerkasRecord,
+  FilterVerifikasiKorsub,
+  RingkasanFilterKorsub,
+  UrutanBerkas,
+} from '@/types/simon';
 
 interface PantauTableSectionProps {
   hasil: BerkasRecord[];
@@ -36,6 +42,8 @@ interface PantauTableSectionProps {
   petugas: string;
   namaPUFilter: string;
   namaPGFilter: string;
+  verifikasiKorsubFilter: string;
+  ringkasanKorsub: RingkasanFilterKorsub;
   kondisiKhusus: string;
   modeUrut: UrutanBerkas;
   kartuKpiAktif: string | null;
@@ -62,6 +70,7 @@ interface PantauTableSectionProps {
   onPetugasChange: (val: string) => void;
   onNamaPUChange: (val: string) => void;
   onNamaPGChange: (val: string) => void;
+  onVerifikasiKorsubChange: (val: string) => void;
   onKondisiKhususChange: (val: string) => void;
   onUbahUrutan: (val: UrutanBerkas) => void;
   onPeriodeBulanChange: (dari: string, sampai: string) => void;
@@ -133,6 +142,8 @@ export default function PantauTableSection({
   petugas,
   namaPUFilter,
   namaPGFilter,
+  verifikasiKorsubFilter,
+  ringkasanKorsub,
   kondisiKhusus,
   modeUrut,
   kartuKpiAktif,
@@ -159,6 +170,7 @@ export default function PantauTableSection({
   onPetugasChange,
   onNamaPUChange,
   onNamaPGChange,
+  onVerifikasiKorsubChange,
   onKondisiKhususChange,
   onUbahUrutan,
   onPeriodeBulanChange,
@@ -232,6 +244,14 @@ export default function PantauTableSection({
   if (namaPGFilter !== 'ALL') {
     bagianKet.push(namaPGFilter === 'TANPA_PG' ? 'PG: Belum Ada' : `PG: ${namaPGFilter}`);
   }
+  if (verifikasiKorsubFilter !== 'ALL') {
+    bagianKet.push(
+      `Verifikasi KORSUB: ${
+        LABEL_FILTER_KORSUB[verifikasiKorsubFilter as FilterVerifikasiKorsub] ||
+        verifikasiKorsubFilter
+      }`
+    );
+  }
   const namaKondisiMap: Record<string, string> = {
     SELESAI_LOKET_PHP: 'Selesai (LOKET & PHP)',
     BELUM_SELESAI_NON_LOKET_PHP: 'Belum Selesai (Selain LOKET & PHP)',
@@ -239,9 +259,11 @@ export default function PantauTableSection({
     TIDAK_DI_UNGGAHAN: 'Tidak Ada di Unggahan Terakhir',
     BERKAS_GANDA: 'Berkas Ganda',
     BELUM_SETOR_PU: 'Belum Setor PU',
+    PROSES_PG: 'Pemetaan (PG)',
+    VERIFIKASI_KORSUB: 'Verifikasi KORSUB (Tematik / Survei)',
     ANTRE_KORSUB: 'Antre Korsub',
-    ANTRE_KASI: 'Antre Kasi',
-    KASI_BELUM_SELESAI: 'Sudah Kasi, Belum Serah',
+    ANTRE_KASI: 'Pemeriksaan & Persetujuan Kasi',
+    KASI_BELUM_SELESAI: 'Siap Serah',
   };
   if (kondisiKhusus !== 'ALL') {
     bagianKet.push(namaKondisiMap[kondisiKhusus] || 'Kondisi Khusus');
@@ -543,8 +565,8 @@ export default function PantauTableSection({
 
       {/* Bilah Saring Utama (Ringkas & Cepat) */}
       <div className="space-y-3 pt-1">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
-          <div className="lg:col-span-4 relative flex items-center h-11 bg-[#F4F7FB] rounded-xl px-3.5 border border-slate-200/70 focus-within:border-brand-blue focus-within:bg-white transition-smooth">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(220px,1.55fr)_repeat(4,minmax(0,1fr))_auto] gap-2.5 items-center">
+          <div className="min-w-0 relative flex items-center h-11 bg-[#F4F7FB] rounded-xl px-3.5 border border-slate-200/70 focus-within:border-brand-blue focus-within:bg-white transition-smooth">
             <svg
               className="w-4 h-4 text-slate-400 mr-2.5 shrink-0"
               fill="none"
@@ -565,7 +587,7 @@ export default function PantauTableSection({
             />
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="min-w-0">
             <select
               id="saring-status"
               value={statusFilter}
@@ -582,7 +604,7 @@ export default function PantauTableSection({
             </select>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="min-w-0">
             <select
               id="saring-nama-pu"
               value={namaPUFilter}
@@ -604,7 +626,7 @@ export default function PantauTableSection({
             </select>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="min-w-0">
             <select
               id="saring-nama-pg"
               value={namaPGFilter}
@@ -626,12 +648,45 @@ export default function PantauTableSection({
             </select>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="min-w-0">
+            <select
+              id="saring-verifikasi-korsub"
+              value={verifikasiKorsubFilter}
+              onChange={(e) => onVerifikasiKorsubChange(e.target.value)}
+              aria-label="Saring berdasarkan Verifikasi KORSUB"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+            >
+              <option value="ALL">Semua Verifikasi KORSUB</option>
+              <option value="SUDAH_KORSUB">
+                {`Sudah Verifikasi KORSUB (${ringkasanKorsub.sudahKorsub.toLocaleString('id-ID')})`}
+              </option>
+              <option value="TEMATIK">
+                {`Korsub Tematik (${ringkasanKorsub.tematik.toLocaleString('id-ID')})`}
+              </option>
+              <option value="SURVEI">
+                {`Korsub Survei (${ringkasanKorsub.survei.toLocaleString('id-ID')})`}
+              </option>
+              <option value="HANYA_TEMATIK">
+                {`Hanya Korsub Tematik (${ringkasanKorsub.hanyaTematik.toLocaleString('id-ID')})`}
+              </option>
+              <option value="HANYA_SURVEI">
+                {`Hanya Korsub Survei (${ringkasanKorsub.hanyaSurvei.toLocaleString('id-ID')})`}
+              </option>
+              <option value="KEDUANYA">
+                {`Tematik & Survei (${ringkasanKorsub.keduanya.toLocaleString('id-ID')})`}
+              </option>
+              <option value="BELUM_KORSUB">
+                {`Belum Verifikasi KORSUB (${ringkasanKorsub.belumKorsub.toLocaleString('id-ID')})`}
+              </option>
+            </select>
+          </div>
+
+          <div className="shrink-0">
             <button
               type="button"
               id="btn-toggle-filter-lanjutan"
               onClick={() => setFilterLanjutanTerbuka((v) => !v)}
-              className={`w-full h-11 px-3.5 rounded-xl border text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-smooth ${
+              className={`w-full h-11 px-3.5 rounded-xl border text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-smooth whitespace-nowrap ${
                 filterLanjutanTerbuka || jumlahFilterLanjutan > 0
                   ? 'bg-blue-50 border-brand-blue/40 text-brand-blue'
                   : 'bg-[#F4F7FB] hover:bg-slate-100 border-slate-200/70 text-slate-700'
@@ -750,10 +805,11 @@ export default function PantauTableSection({
                   <option value="BELUM_SELESAI_NON_LOKET_PHP">
                     Belum Selesai (Selain LOKET &amp; PHP)
                   </option>
-                  <option value="BELUM_SETOR_PU">Belum Setor PU (Sudah SPK)</option>
-                  <option value="ANTRE_KORSUB">Antre Korsub (Sudah Setor PU)</option>
-                  <option value="ANTRE_KASI">Antre Kasi (Sudah Korsub)</option>
-                  <option value="KASI_BELUM_SELESAI">Sudah Kasi, Belum Serah</option>
+                  <option value="BELUM_SETOR_PU">1. SPK &amp; Pengukuran (PU)</option>
+                  <option value="PROSES_PG">2. Pemetaan (PG)</option>
+                  <option value="VERIFIKASI_KORSUB">3. Verifikasi KORSUB (Tematik / Survei)</option>
+                  <option value="ANTRE_KASI">4. Pemeriksaan &amp; Persetujuan Kasi</option>
+                  <option value="KASI_BELUM_SELESAI">5. Siap Serah (307 / LOKET / PHP)</option>
                   <option value="DATA_JANGGAL">Tahun / Tanggal Janggal</option>
                   <option value="TIDAK_DI_UNGGAHAN">Tidak Ada di Unggahan Terakhir</option>
                   <option value="BERKAS_GANDA">Berkas Ganda</option>

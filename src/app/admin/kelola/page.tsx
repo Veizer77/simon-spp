@@ -75,6 +75,7 @@ function KelolaContent() {
   const [kelolaStatus, setKelolaStatus] = useState('ALL');
   const [kelolaNamaPU, setKelolaNamaPU] = useState('ALL');
   const [kelolaNamaPG, setKelolaNamaPG] = useState('ALL');
+  const [kelolaVerifikasiKorsub, setKelolaVerifikasiKorsub] = useState('ALL');
   const [kelolaHalaman, setKelolaHalaman] = useState(1);
 
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -642,6 +643,7 @@ function KelolaContent() {
         kelolaStatus={kelolaStatus}
         kelolaNamaPU={kelolaNamaPU}
         kelolaNamaPG={kelolaNamaPG}
+        kelolaVerifikasiKorsub={kelolaVerifikasiKorsub}
         kelolaHalaman={kelolaHalaman}
         onKembaliPantau={() => router.push('/admin/pantau')}
         onSimpanSnapshotManual={handleSimpanSnapshotManual}
@@ -684,6 +686,10 @@ function KelolaContent() {
         }}
         onUbahNamaPGFilter={(val) => {
           setKelolaNamaPG(val);
+          setKelolaHalaman(1);
+        }}
+        onUbahVerifikasiKorsubFilter={(val) => {
+          setKelolaVerifikasiKorsub(val);
           setKelolaHalaman(1);
         }}
         onUbahHalaman={(delta) => setKelolaHalaman((p) => p + delta)}

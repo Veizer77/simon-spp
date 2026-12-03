@@ -3,7 +3,6 @@
 import React, { useMemo } from 'react';
 import { PinRowButton } from '@/components/PinControls';
 import {
-  formatPersen,
   gayaLencanaStatus,
   hitungRekapOpname,
   teksLencanaPosisi,
@@ -92,44 +91,125 @@ export default function LandingPageView({
 
   const alurTahapan = [
     {
-      langkah: '01',
+      langkah: '1',
       judul: 'SPK & Pengukuran (PU)',
       jumlah: rekap.belumSetorPU,
       labelJumlah: 'belum setor PU',
-      deskripsi: 'Berkas ukur yang sudah terbit SPK dan sedang dikerjakan Petugas Ukur di lapangan.',
+      deskripsi: 'Berkas ukur sudah terbit SPK dan sedang dikerjakan Petugas Ukur di lapangan.',
       kode: 'BELUM_SETOR_PU',
       accent: 'from-amber-500 to-orange-500',
       badge: 'bg-amber-50 text-amber-800 border-amber-200',
+      icon: (
+        <svg
+          className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 21s-6-5.33-6-10a6 6 0 1112 0c0 4.67-6 10-6 10z" />
+          <circle cx="12" cy="11" r="2.2" />
+        </svg>
+      ),
     },
     {
-      langkah: '02',
-      judul: 'Penggambaran & Korsub',
-      jumlah: rekap.antreKorsub,
-      labelJumlah: 'antre Korsub',
-      deskripsi: 'Hasil ukur sudah disetor ke PG / Entry SU dan menunggu verifikasi Korsub.',
-      kode: 'ANTRE_KORSUB',
+      langkah: '2',
+      judul: 'Pemetaan (PG)',
+      jumlah: rekap.prosesPG,
+      labelJumlah: 'proses PG',
+      deskripsi: 'Berkas sedang dipetakan bidangnya dan entry Surat Ukur (SU) oleh Petugas Gambar.',
+      kode: 'PROSES_PG',
+      accent: 'from-cyan-500 to-teal-500',
+      badge: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+      icon: (
+        <svg
+          className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z" />
+          <path d="M9 4v13M15 6.5v13" />
+        </svg>
+      ),
+    },
+    {
+      langkah: '3',
+      judul: 'Verifikasi KORSUB',
+      jumlah: rekap.verifikasiKorsub,
+      labelJumlah: 'berkas KORSUB',
+      deskripsi: 'Seluruh berkas yang tercatat pada kolom Korsub Tematik maupun Korsub Survei.',
+      kode: 'VERIFIKASI_KORSUB',
       accent: 'from-sky-500 to-blue-600',
       badge: 'bg-sky-50 text-sky-800 border-sky-200',
+      icon: (
+        <svg
+          className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+          <rect x="9" y="3" width="6" height="4" rx="1" />
+          <path d="M9 14l2 2 4-4" />
+        </svg>
+      ),
     },
     {
-      langkah: '03',
-      judul: 'Pemeriksaan Kasi',
+      langkah: '4',
+      judul: 'Pemeriksaan & Persetujuan Kasi',
       jumlah: rekap.antreKasi,
       labelJumlah: 'antre Kasi',
-      deskripsi: 'Berkas telah lolos pemeriksaan Korsub dan menunggu paraf / peninjauan Kasi.',
+      deskripsi: 'Berkas lolos verifikasi Korsub dan menunggu pemeriksaan serta persetujuan Kasi.',
       kode: 'ANTRE_KASI',
       accent: 'from-indigo-500 to-violet-600',
       badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+      icon: (
+        <svg
+          className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
+          <path d="M9 12l2 2 4-4" />
+        </svg>
+      ),
     },
     {
-      langkah: '04',
-      judul: 'Siap Serah (307 / LOKET / PHP)',
+      langkah: '5',
+      judul: 'Siap Serah',
       jumlah: rekap.kasiBelumSelesai,
-      labelJumlah: 'menunggu serah',
-      deskripsi: 'Sudah diparaf Kasi dan siap diselesaikan menuju LOKET atau PHP.',
+      labelJumlah: 'siap serah',
+      deskripsi: 'Sudah disetujui Kasi dan siap diserahkan menuju 307, LOKET, atau PHP.',
       kode: 'KASI_BELUM_SELESAI',
       accent: 'from-emerald-500 to-teal-600',
       badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      icon: (
+        <svg
+          className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8.5 12.5l2.3 2.3 4.7-5.1" />
+        </svg>
+      ),
     },
   ];
 
@@ -141,15 +221,20 @@ export default function LandingPageView({
       deskripsi:
         'Telusuri seluruh kolom OPNAME, saring berdasarkan status, desa, kecamatan, PU, PG, periode bulan, urutkan terlama tertahan, dan ekspor Excel.',
       cta: 'Buka Pantau Berkas',
-      iconBg: 'bg-blue-50 text-brand-blue',
+      accent: 'from-sky-500 to-blue-600',
+      tagBadge: 'bg-blue-50 text-blue-700 border-blue-200',
       onClick: () => onPindahHalaman('pantau'),
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"
-          />
+        <svg
+          className="w-11 h-11 xl:w-12 xl:h-12 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
         </svg>
       ),
     },
@@ -160,15 +245,20 @@ export default function LandingPageView({
       deskripsi:
         'Pantau otomatis tunggakan PU (>10 hari), PG (>4 hari), antrean Korsub/Kasi, progres per jenis permohonan, salin laporan WhatsApp, dan ekspor Excel multi-sheet.',
       cta: 'Buka Rekap & Tunggakan',
-      iconBg: 'bg-emerald-50 text-emerald-600',
+      accent: 'from-emerald-500 to-teal-600',
+      tagBadge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       onClick: () => onPindahHalaman('rekap'),
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-          />
+        <svg
+          className="w-11 h-11 xl:w-12 xl:h-12 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
         </svg>
       ),
     },
@@ -179,11 +269,20 @@ export default function LandingPageView({
       deskripsi:
         'Lihat pergerakan berkas masuk dan selesai per bulan serta komposisi 9 status standar termasuk SP BA dan 307 dengan filter interaktif 1 klik.',
       cta: 'Lihat Grafik Interaktif',
-      iconBg: 'bg-purple-50 text-purple-600',
+      accent: 'from-indigo-500 to-violet-600',
+      tagBadge: 'bg-violet-50 text-violet-700 border-violet-200',
       onClick: onBukaGrafikPantau,
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v18h18M7 14l4-4 4 4 5-6" />
+        <svg
+          className="w-11 h-11 xl:w-12 xl:h-12 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 3v18h18M7 14l4-4 4 4 5-6" />
         </svg>
       ),
     },
@@ -195,15 +294,20 @@ export default function LandingPageView({
         ? 'Tambah, edit, hapus berkas langsung di lembar kerja, impor file rekap Excel baru, atur pemetaan status, dan pulihkan cadangan versi.'
         : 'Khusus pengelola data: masuk sebagai Admin untuk menambah, mengubah, menghapus berkas, impor rekap Excel, serta mengelola aturan status.',
       cta: adalahAdmin ? 'Buka Kelola Berkas' : 'Login Admin',
-      iconBg: 'bg-amber-50 text-amber-600',
+      accent: 'from-amber-500 to-orange-500',
+      tagBadge: 'bg-amber-50 text-amber-800 border-amber-200',
       onClick: adalahAdmin ? () => onPindahHalaman('kelola') : onBukaLoginAdmin,
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-          />
+        <svg
+          className="w-11 h-11 xl:w-12 xl:h-12 drop-shadow-xs"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
       ),
     },
@@ -600,40 +704,52 @@ export default function LandingPageView({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {alurTahapan.map((step) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-5 gap-3 xl:gap-4">
+          {alurTahapan.map((step, idx) => (
             <button
               key={step.kode}
               type="button"
               onClick={() => onPilihTahapanKePantau(step.kode)}
-              className="group text-left bg-white rounded-[22px] p-5 shadow-card border border-slate-200/70 hover:border-brand-blue/40 hover:-translate-y-1 transition-smooth flex flex-col justify-between gap-4"
+              className={`group text-left bg-white rounded-[22px] overflow-hidden p-0 shadow-card border border-slate-200/70 hover:border-brand-blue/40 hover:-translate-y-1 transition-smooth flex flex-col ${
+                idx === 4 ? 'sm:col-span-2 min-[900px]:col-span-1' : ''
+              }`}
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
+              <div
+                className={`relative w-full h-24 xl:h-28 bg-gradient-to-br ${step.accent} text-white flex items-center justify-center overflow-hidden shrink-0`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-5 -bottom-5 w-24 h-24 rounded-full bg-white/15"
+                />
+                <span className="absolute top-2.5 left-2.5 w-6 h-6 rounded-full bg-black/25 backdrop-blur-xs text-white text-[11px] font-extrabold flex items-center justify-center ring-1 ring-white/30 tabular-nums">
+                  {step.langkah}
+                </span>
+                <span className="relative z-10 group-hover:scale-110 transition-transform duration-200">
+                  {step.icon}
+                </span>
+              </div>
+
+              <div className="p-3.5 xl:p-4 flex-1 flex flex-col justify-between gap-3 w-full">
+                <div className="space-y-2.5">
                   <span
-                    className={`inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br ${step.accent} text-white text-xs font-extrabold shadow-xs`}
-                  >
-                    {step.langkah}
-                  </span>
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border tabular-nums ${step.badge}`}
+                    className={`inline-flex w-fit px-2.5 py-0.5 rounded-full text-[11px] font-bold border tabular-nums ${step.badge}`}
                   >
                     {`${step.jumlah.toLocaleString('id-ID')} ${step.labelJumlah}`}
                   </span>
+                  <div>
+                    <h3 className="text-[13.5px] xl:text-[15px] font-extrabold text-slate-900 leading-snug group-hover:text-brand-blue transition-smooth">
+                      {step.judul}
+                    </h3>
+                    <p className="text-[11.5px] xl:text-[12.5px] text-slate-500 mt-1 leading-relaxed">
+                      {step.deskripsi}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-[15px] font-bold text-slate-900 group-hover:text-brand-blue transition-smooth">
-                    {step.judul}
-                  </h3>
-                  <p className="text-[12.5px] text-slate-500 mt-1 leading-relaxed">
-                    {step.deskripsi}
-                  </p>
-                </div>
+                <span className="text-xs font-bold text-brand-blue inline-flex items-center gap-1">
+                  <span>Periksa berkas</span>
+                  <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+                </span>
               </div>
-              <span className="text-xs font-bold text-brand-blue inline-flex items-center gap-1">
-                <span>Periksa berkas</span>
-                <span className="group-hover:translate-x-0.5 transition-transform">→</span>
-              </span>
             </button>
           ))}
         </div>
@@ -655,28 +771,38 @@ export default function LandingPageView({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 xl:gap-5">
           {fiturKartu.map((f) => (
             <button
               key={f.id}
               id={f.id}
               type="button"
               onClick={f.onClick}
-              className="group text-left bg-white rounded-[24px] p-6 shadow-card border border-slate-200/70 hover:border-brand-blue/40 hover:-translate-y-1 transition-smooth flex items-start gap-4"
+              className="group text-left bg-white rounded-[24px] overflow-hidden p-0 shadow-card border border-slate-200/70 hover:border-brand-blue/40 hover:-translate-y-1 transition-smooth flex flex-col sm:flex-row items-stretch"
             >
               <div
-                className={`w-12 h-12 rounded-2xl ${f.iconBg} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
+                className={`relative w-full h-24 sm:w-28 lg:w-32 sm:h-auto bg-gradient-to-br ${f.accent} text-white flex items-center justify-center overflow-hidden shrink-0`}
               >
-                {f.icon}
-              </div>
-              <div className="min-w-0 flex-1 space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  {f.tag}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-5 -bottom-5 w-24 h-24 rounded-full bg-white/15"
+                />
+                <span className="relative z-10 group-hover:scale-110 transition-transform duration-200">
+                  {f.icon}
                 </span>
-                <h3 className="text-[17px] font-extrabold text-slate-900 group-hover:text-brand-blue transition-smooth">
-                  {f.judul}
-                </h3>
-                <p className="text-[13px] text-slate-500 leading-relaxed">{f.deskripsi}</p>
+              </div>
+              <div className="min-w-0 flex-1 p-5 flex flex-col justify-between gap-2.5">
+                <div className="space-y-2">
+                  <span
+                    className={`inline-flex w-fit px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider border ${f.tagBadge}`}
+                  >
+                    {f.tag}
+                  </span>
+                  <h3 className="text-[16.5px] font-extrabold text-slate-900 leading-snug group-hover:text-brand-blue transition-smooth">
+                    {f.judul}
+                  </h3>
+                  <p className="text-[12.5px] text-slate-500 leading-relaxed">{f.deskripsi}</p>
+                </div>
                 <div className="pt-1">
                   <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-brand-blue">
                     <span>{f.cta}</span>
@@ -686,49 +812,6 @@ export default function LandingPageView({
               </div>
             </button>
           ))}
-        </div>
-      </section>
-
-      {/* SECTION 4: CTA RINGKAS BAWAH */}
-      <section className="rounded-[26px] bg-white border border-slate-200/80 shadow-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div className="space-y-1">
-          <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-brand-blue">
-            Akses Cepat Data OPNAME
-          </p>
-          <h3 className="font-wordmark text-[20px] font-extrabold text-slate-900">
-            Ingin memeriksa seluruh {stats.total.toLocaleString('id-ID')} berkas atau mengekspor
-            laporan?
-          </h3>
-          <p className="text-[13px] text-slate-500">
-            Seluruh data ({formatPersen(selesaiCount, stats.total)} tuntas) siap dicari, diurutkan,
-            dan diekspor ke format Excel kapan saja.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onPindahHalaman('pantau')}
-            className="h-11 px-5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-[13px] font-bold shadow-blue-glow transition-smooth"
-          >
-            Buka Pantau Berkas
-          </button>
-          {adalahAdmin ? (
-            <button
-              type="button"
-              onClick={() => onPindahHalaman('atur')}
-              className="h-11 px-4 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold transition-smooth"
-            >
-              Lihat Arti Status
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onPindahHalaman('rekap')}
-              className="h-11 px-4 rounded-xl bg-[#F4F7FB] hover:bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold transition-smooth"
-            >
-              Lihat Rekap &amp; Tunggakan
-            </button>
-          )}
         </div>
       </section>
     </div>

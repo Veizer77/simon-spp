@@ -216,7 +216,7 @@ export default function RekapView({
   const bottleneckCards = [
     {
       kode: 'BELUM_SETOR_PU',
-      judul: 'Belum Setor PU',
+      judul: '1. SPK & Pengukuran (PU)',
       nilai: rekap.belumSetorPU,
       sub: 'Sudah terbit SPK, belum setor hasil ukur',
       toneBg: 'bg-amber-50 border-amber-200/80 hover:border-amber-400',
@@ -224,31 +224,40 @@ export default function RekapView({
       toneDot: 'bg-amber-500',
     },
     {
-      kode: 'ANTRE_KORSUB',
-      judul: 'Antre Korsub',
-      nilai: rekap.antreKorsub,
-      sub: 'Sudah setor PU, belum masuk Korsub',
+      kode: 'PROSES_PG',
+      judul: '2. Pemetaan (PG)',
+      nilai: rekap.prosesPG,
+      sub: 'Proses pemetaan bidang & entry SU oleh PG',
+      toneBg: 'bg-cyan-50 border-cyan-200/80 hover:border-cyan-400',
+      toneVal: 'text-cyan-700',
+      toneDot: 'bg-cyan-500',
+    },
+    {
+      kode: 'VERIFIKASI_KORSUB',
+      judul: '3. Verifikasi KORSUB',
+      nilai: rekap.verifikasiKorsub,
+      sub: 'Semua berkas tercatat di kolom Korsub Tematik / Survei',
       toneBg: 'bg-sky-50 border-sky-200/80 hover:border-sky-400',
       toneVal: 'text-sky-700',
       toneDot: 'bg-sky-500',
     },
     {
       kode: 'ANTRE_KASI',
-      judul: 'Antre Kasi',
+      judul: '4. Pemeriksaan & Persetujuan Kasi',
       nilai: rekap.antreKasi,
-      sub: 'Sudah diperiksa Korsub, belum tanggal Kasi',
+      sub: 'Sudah diperiksa Korsub, menunggu persetujuan Kasi',
       toneBg: 'bg-indigo-50 border-indigo-200/80 hover:border-indigo-400',
       toneVal: 'text-indigo-700',
       toneDot: 'bg-indigo-500',
     },
     {
       kode: 'KASI_BELUM_SELESAI',
-      judul: 'Sudah Kasi, Belum Serah',
+      judul: '5. Siap Serah',
       nilai: rekap.kasiBelumSelesai,
-      sub: 'Sudah tanggal Kasi, belum SELESAI / LOKET',
-      toneBg: 'bg-rose-50 border-rose-200/80 hover:border-rose-400',
-      toneVal: 'text-rose-700',
-      toneDot: 'bg-rose-500',
+      sub: 'Sudah disetujui Kasi, siap ke 307 / LOKET / PHP',
+      toneBg: 'bg-emerald-50 border-emerald-200/80 hover:border-emerald-400',
+      toneVal: 'text-emerald-700',
+      toneDot: 'bg-emerald-500',
     },
   ];
 
@@ -341,7 +350,7 @@ export default function RekapView({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
           {bottleneckCards.map((card) => (
             <button
               key={card.kode}

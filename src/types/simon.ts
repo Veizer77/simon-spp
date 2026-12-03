@@ -32,6 +32,26 @@ export type UrutanBerkas =
   | 'NO_BERKAS_ASC'
   | 'NO_BERKAS_DESC';
 
+export type FilterVerifikasiKorsub =
+  | 'ALL'
+  | 'SUDAH_KORSUB'
+  | 'TEMATIK'
+  | 'SURVEI'
+  | 'HANYA_TEMATIK'
+  | 'HANYA_SURVEI'
+  | 'KEDUANYA'
+  | 'BELUM_KORSUB';
+
+export interface RingkasanFilterKorsub {
+  sudahKorsub: number;
+  tematik: number;
+  survei: number;
+  hanyaTematik: number;
+  hanyaSurvei: number;
+  keduanya: number;
+  belumKorsub: number;
+}
+
 export interface TahapanBerkas {
   judul: string;
   tanggal: string;
@@ -62,6 +82,7 @@ export interface KondisiBerkasDetail {
     | 'BELUM_SELESAI_NON_LOKET_PHP'
     | 'LEBIH_14_HARI'
     | 'BELUM_SETOR_PU'
+    | 'PROSES_PG'
     | 'ANTRE_KORSUB'
     | 'ANTRE_KASI'
     | 'KASI_BELUM_SELESAI'

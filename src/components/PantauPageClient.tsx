@@ -27,12 +27,16 @@ import {
   adalahAntreKorsub,
   adalahBelumSetorPU,
   adalahKasiBelumSelesai,
+  adalahProsesPG,
   adalahStatusTuntas,
   adalahTanggalISOValid,
+  adalahVerifikasiKorsub,
+  cocokFilterVerifikasiKorsub,
   cocokRentangBulan,
   eksporKeExcelOpname,
   formatLabelStatus,
   formatRentangBulanTeks,
+  hitungRingkasanFilterKorsub,
   normalisasiNamaTeks,
   normalisasiRentangBulan,
   urutkanDaftarBerkas,
@@ -124,6 +128,9 @@ function PantauContent({ apiBase }: { apiBase: string }) {
   const [namaPGFilter, setNamaPGFilter] = useState(
     () => searchParams.get('pg') || 'ALL'
   );
+  const [verifikasiKorsubFilter, setVerifikasiKorsubFilter] = useState(
+    () => searchParams.get('korsub') || 'ALL'
+  );
   const [kondisiKhusus, setKondisiKhusus] = useState(
     () => normalisasiKondisiParam(searchParams.get('kondisi'))
   );
@@ -165,6 +172,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     setIrisanDonatAktif(searchParams.get('donat') || null);
     setNamaPUFilter(searchParams.get('pu') || 'ALL');
     setNamaPGFilter(searchParams.get('pg') || 'ALL');
+    setVerifikasiKorsubFilter(searchParams.get('korsub') || 'ALL');
     setPermohonan(searchParams.get('permohonan') || 'ALL');
     setKecamatan(searchParams.get('kecamatan') || 'ALL');
     setDesaFilter(searchParams.get('desa') || 'ALL');
@@ -339,6 +347,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     setPetugas('ALL');
     setNamaPUFilter('ALL');
     setNamaPGFilter('ALL');
+    setVerifikasiKorsubFilter('ALL');
     setKondisiKhusus('ALL');
     setModeUrutPantau('DEFAULT');
     setHalamanTabel(1);
@@ -408,6 +417,11 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     };
   }, [daftarBerkas, kecamatan]);
 
+  const ringkasanKorsub = useMemo(
+    () => hitungRingkasanFilterKorsub(daftarBerkas),
+    [daftarBerkas]
+  );
+
   const filterDataPantau = useCallback(
     (abaikanBulan: boolean) => {
       const q = kataKunci.trim().toLowerCase();
@@ -469,6 +483,8 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           cocokPG = namaPGFilter === 'TANPA_PG' ? !pgNorm : pgNorm === namaPGFilter;
         }
 
+        const cocokKorsub = cocokFilterVerifikasiKorsub(b, verifikasiKorsubFilter);
+
         const cocokPeriode = cocokRentangBulan(
           b.tanggalPosisiISO,
           periodeBulanDari,
@@ -487,6 +503,10 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           cocokKhusus = b.statusStandar !== 'LOKET' && b.statusStandar !== 'PHP';
         } else if (kondisiKhusus === 'BELUM_SETOR_PU') {
           cocokKhusus = adalahBelumSetorPU(b);
+        } else if (kondisiKhusus === 'PROSES_PG') {
+          cocokKhusus = adalahProsesPG(b);
+        } else if (kondisiKhusus === 'VERIFIKASI_KORSUB') {
+          cocokKhusus = adalahVerifikasiKorsub(b);
         } else if (kondisiKhusus === 'ANTRE_KORSUB') {
           cocokKhusus = adalahAntreKorsub(b);
         } else if (kondisiKhusus === 'ANTRE_KASI') {
@@ -512,6 +532,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           cocokPet &&
           cocokPU &&
           cocokPG &&
+          cocokKorsub &&
           cocokPeriode &&
           cocokBulan &&
           cocokKhusus
@@ -530,6 +551,7 @@ function PantauContent({ apiBase }: { apiBase: string }) {
       petugas,
       namaPUFilter,
       namaPGFilter,
+      verifikasiKorsubFilter,
       periodeBulanDari,
       periodeBulanSampai,
       bulanPosisiFilter,
@@ -639,6 +661,8 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           petugas={petugas}
           namaPUFilter={namaPUFilter}
           namaPGFilter={namaPGFilter}
+          verifikasiKorsubFilter={verifikasiKorsubFilter}
+          ringkasanKorsub={ringkasanKorsub}
           kondisiKhusus={kondisiKhusus}
           modeUrut={modeUrutPantau}
           kartuKpiAktif={kartuKpiAktif}
@@ -705,6 +729,10 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           }}
           onNamaPGChange={(val) => {
             setNamaPGFilter(val);
+            setHalamanTabel(1);
+          }}
+          onVerifikasiKorsubChange={(val) => {
+            setVerifikasiKorsubFilter(val);
             setHalamanTabel(1);
           }}
           onKondisiKhususChange={(val) => {

@@ -10,9 +10,11 @@ import { STATUS_STANDAR_LIST, UKURAN_HALAMAN } from '@/data/constants';
 import {
   adalahStatusTuntas,
   adalahTanggalISOValid,
+  cocokFilterVerifikasiKorsub,
   formatLabelStatus,
   formatTanggalTeks,
   gayaLencanaStatus,
+  hitungRingkasanFilterKorsub,
   isoKeDdMmYyyy,
   normalisasiNamaTeks,
   parseInputTanggalFleksibel,
@@ -38,6 +40,7 @@ interface KelolaViewProps {
   kelolaStatus: string;
   kelolaNamaPU: string;
   kelolaNamaPG: string;
+  kelolaVerifikasiKorsub: string;
   kelolaHalaman: number;
   onKembaliPantau: () => void;
   onSimpanSnapshotManual: () => void;
@@ -50,6 +53,7 @@ interface KelolaViewProps {
   onUbahStatusFilter: (val: string) => void;
   onUbahNamaPUFilter: (val: string) => void;
   onUbahNamaPGFilter: (val: string) => void;
+  onUbahVerifikasiKorsubFilter: (val: string) => void;
   onUbahHalaman: (delta: number) => void;
   onQuickUpdatePosisi: (idBerkas: string, posisiBaru: string) => void;
   onQuickUpdateTanggalPosisi: (idBerkas: string, iso: string) => void;
@@ -205,6 +209,7 @@ export default function KelolaView({
   kelolaStatus,
   kelolaNamaPU,
   kelolaNamaPG,
+  kelolaVerifikasiKorsub,
   kelolaHalaman,
   onKembaliPantau,
   onSimpanSnapshotManual,
@@ -217,6 +222,7 @@ export default function KelolaView({
   onUbahStatusFilter,
   onUbahNamaPUFilter,
   onUbahNamaPGFilter,
+  onUbahVerifikasiKorsubFilter,
   onUbahHalaman,
   onQuickUpdatePosisi,
   onQuickUpdateTanggalPosisi,
@@ -253,6 +259,10 @@ export default function KelolaView({
   });
   const opsiNamaPU = Array.from(jumlahPerPU.entries()).sort((a, b) => a[0].localeCompare(b[0], 'id'));
   const opsiNamaPG = Array.from(jumlahPerPG.entries()).sort((a, b) => a[0].localeCompare(b[0], 'id'));
+  const ringkasanKorsub = useMemo(
+    () => hitungRingkasanFilterKorsub(daftarBerkas),
+    [daftarBerkas]
+  );
 
   const q = kelolaKataKunci.trim().toLowerCase();
   const hasil = daftarBerkas.filter((b) => {
@@ -287,13 +297,15 @@ export default function KelolaView({
         ? !pgNorm
         : pgNorm === kelolaNamaPG;
 
+    const cocokKorsub = cocokFilterVerifikasiKorsub(b, kelolaVerifikasiKorsub);
+
     let cocokTab = true;
     if (kelolaTab === 'AKTIF') cocokTab = !adalahStatusTuntas(b.statusStandar);
     else if (kelolaTab === 'JANGGAL') {
       cocokTab = b.tahunJanggal || b.tanggalJanggal || b.berkasGanda;
     }
 
-    return cocokCari && cocokStatus && cocokPU && cocokPG && cocokTab;
+    return cocokCari && cocokStatus && cocokPU && cocokPG && cocokKorsub && cocokTab;
   });
 
   // Ringkasan beban berkas saat filter Nama PU dan/atau Nama PG aktif
@@ -608,6 +620,37 @@ export default function KelolaView({
                   {`Belum Ada Nama PG (${jumlahTanpaPG.toLocaleString('id-ID')})`}
                 </option>
               )}
+            </select>
+
+            <select
+              id="kelola-filter-korsub"
+              value={kelolaVerifikasiKorsub}
+              onChange={(e) => onUbahVerifikasiKorsubFilter(e.target.value)}
+              aria-label="Filter Berdasarkan Verifikasi KORSUB"
+              className="select-clean w-full sm:w-auto sm:max-w-[235px] py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer"
+            >
+              <option value="ALL">Semua Verifikasi KORSUB</option>
+              <option value="SUDAH_KORSUB">
+                {`Sudah Verifikasi KORSUB (${ringkasanKorsub.sudahKorsub.toLocaleString('id-ID')})`}
+              </option>
+              <option value="TEMATIK">
+                {`Korsub Tematik (${ringkasanKorsub.tematik.toLocaleString('id-ID')})`}
+              </option>
+              <option value="SURVEI">
+                {`Korsub Survei (${ringkasanKorsub.survei.toLocaleString('id-ID')})`}
+              </option>
+              <option value="HANYA_TEMATIK">
+                {`Hanya Korsub Tematik (${ringkasanKorsub.hanyaTematik.toLocaleString('id-ID')})`}
+              </option>
+              <option value="HANYA_SURVEI">
+                {`Hanya Korsub Survei (${ringkasanKorsub.hanyaSurvei.toLocaleString('id-ID')})`}
+              </option>
+              <option value="KEDUANYA">
+                {`Tematik & Survei (${ringkasanKorsub.keduanya.toLocaleString('id-ID')})`}
+              </option>
+              <option value="BELUM_KORSUB">
+                {`Belum Verifikasi KORSUB (${ringkasanKorsub.belumKorsub.toLocaleString('id-ID')})`}
+              </option>
             </select>
 
             <select

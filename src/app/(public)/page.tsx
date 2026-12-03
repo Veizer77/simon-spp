@@ -186,9 +186,13 @@ export default function BerandaPage() {
           }
         }}
         onPilihTahapanKePantau={(kodeTahapan) => {
-          router.push(
-            `/pantau?kondisi=${encodeURIComponent(kodeTahapan)}&urut=TERLAMA_POSISI`
-          );
+          if (kodeTahapan === 'VERIFIKASI_KORSUB') {
+            router.push('/pantau?korsub=SUDAH_KORSUB&urut=TERLAMA_POSISI');
+          } else {
+            router.push(
+              `/pantau?kondisi=${encodeURIComponent(kodeTahapan)}&urut=TERLAMA_POSISI`
+            );
+          }
         }}
         onBukaGrafikPantau={() => {
           router.push('/pantau?grafik=1');

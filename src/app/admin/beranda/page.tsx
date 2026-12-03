@@ -175,9 +175,13 @@ export default function AdminBerandaPage() {
           }
         }}
         onPilihTahapanKePantau={(kodeTahapan) => {
-          router.push(
-            `/admin/pantau?kondisi=${encodeURIComponent(kodeTahapan)}&urut=TERLAMA_POSISI`
-          );
+          if (kodeTahapan === 'VERIFIKASI_KORSUB') {
+            router.push('/admin/pantau?korsub=SUDAH_KORSUB&urut=TERLAMA_POSISI');
+          } else {
+            router.push(
+              `/admin/pantau?kondisi=${encodeURIComponent(kodeTahapan)}&urut=TERLAMA_POSISI`
+            );
+          }
         }}
         onBukaGrafikPantau={() => {
           router.push('/admin/pantau?grafik=1');

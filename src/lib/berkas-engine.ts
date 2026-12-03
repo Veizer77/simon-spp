@@ -14,6 +14,7 @@ import type {
   AnomaliJanggalTemuan,
   BerkasRecord,
   DuplikatTemuan,
+  FilterVerifikasiKorsub,
   KemunculanGandaItem,
   KondisiBerkasDetail,
   KondisiFaktaItem,
@@ -21,6 +22,7 @@ import type {
   LangkahTahapOpname,
   PemetaanStatus,
   PratinjauImport,
+  RingkasanFilterKorsub,
   StatistikData,
   TahapanBerkas,
   UrutanBerkas,
@@ -48,12 +50,29 @@ export function adalahBelumSetorPU(b: BerkasRecord): boolean {
   return Boolean(b.tglSPKISO) && !b.tglSetorPUISO && !adalahTuntasSpp(b.statusStandar);
 }
 
+export function adalahProsesPG(b: BerkasRecord): boolean {
+  return (
+    Boolean(normalisasiNamaTeks(b.namaPG || '')) &&
+    !b.tglSetorPUISO &&
+    !b.korsubTematikISO &&
+    !b.korsubSurveiISO &&
+    !b.kasiISO &&
+    !adalahTuntasSpp(b.statusStandar)
+  );
+}
+
 export function adalahAntreKorsub(b: BerkasRecord): boolean {
   return (
     Boolean(b.tglSetorPUISO) &&
     !b.korsubTematikISO &&
     !b.korsubSurveiISO &&
     !adalahTuntasSpp(b.statusStandar)
+  );
+}
+
+export function adalahVerifikasiKorsub(b: BerkasRecord): boolean {
+  return Boolean(
+    String(b.korsubTematikISO || '').trim() || String(b.korsubSurveiISO || '').trim()
   );
 }
 
@@ -67,6 +86,78 @@ export function adalahAntreKasi(b: BerkasRecord): boolean {
 
 export function adalahKasiBelumSelesai(b: BerkasRecord): boolean {
   return Boolean(b.kasiISO) && !adalahTuntasSpp(b.statusStandar);
+}
+
+export const LABEL_FILTER_KORSUB: Record<FilterVerifikasiKorsub, string> = {
+  ALL: 'Semua Verifikasi KORSUB',
+  SUDAH_KORSUB: 'Sudah Verifikasi KORSUB',
+  TEMATIK: 'Korsub Tematik',
+  SURVEI: 'Korsub Survei',
+  HANYA_TEMATIK: 'Hanya Korsub Tematik',
+  HANYA_SURVEI: 'Hanya Korsub Survei',
+  KEDUANYA: 'Tematik & Survei',
+  BELUM_KORSUB: 'Belum Verifikasi KORSUB',
+};
+
+export function cocokFilterVerifikasiKorsub(b: BerkasRecord, filter: string): boolean {
+  if (!filter || filter === 'ALL') return true;
+  const adaTematik = Boolean(String(b.korsubTematikISO || '').trim());
+  const adaSurvei = Boolean(String(b.korsubSurveiISO || '').trim());
+  switch (filter) {
+    case 'SUDAH_KORSUB':
+      return adaTematik || adaSurvei;
+    case 'TEMATIK':
+      return adaTematik;
+    case 'SURVEI':
+      return adaSurvei;
+    case 'HANYA_TEMATIK':
+      return adaTematik && !adaSurvei;
+    case 'HANYA_SURVEI':
+      return !adaTematik && adaSurvei;
+    case 'KEDUANYA':
+      return adaTematik && adaSurvei;
+    case 'BELUM_KORSUB':
+      return !adaTematik && !adaSurvei;
+    default:
+      return true;
+  }
+}
+
+export function hitungRingkasanFilterKorsub(
+  daftarBerkas: BerkasRecord[]
+): RingkasanFilterKorsub {
+  let sudahKorsub = 0;
+  let tematik = 0;
+  let survei = 0;
+  let hanyaTematik = 0;
+  let hanyaSurvei = 0;
+  let keduanya = 0;
+  let belumKorsub = 0;
+
+  for (const b of daftarBerkas) {
+    const adaTematik = Boolean(String(b.korsubTematikISO || '').trim());
+    const adaSurvei = Boolean(String(b.korsubSurveiISO || '').trim());
+    if (adaTematik) tematik += 1;
+    if (adaSurvei) survei += 1;
+    if (adaTematik || adaSurvei) {
+      sudahKorsub += 1;
+      if (adaTematik && adaSurvei) keduanya += 1;
+      else if (adaTematik) hanyaTematik += 1;
+      else hanyaSurvei += 1;
+    } else {
+      belumKorsub += 1;
+    }
+  }
+
+  return {
+    sudahKorsub,
+    tematik,
+    survei,
+    hanyaTematik,
+    hanyaSurvei,
+    keduanya,
+    belumKorsub,
+  };
 }
 
 export function bersihkanNilaiExcel(val: unknown): string {
@@ -394,7 +485,7 @@ export function bangunTahapanDariFieldTanggal(
   );
   cekTambah('Pemeriksaan Korsub Tematik', rec.korsubTematikISO, 'Verifikasi peta tematik');
   cekTambah('Pemeriksaan Korsub Survei', rec.korsubSurveiISO, 'Verifikasi survei & pengukuran');
-  cekTambah('Pemeriksaan Kasi', rec.kasiISO, 'Peninjauan / paraf Kasi');
+  cekTambah('Pemeriksaan & Persetujuan Kasi', rec.kasiISO, 'Pemeriksaan & persetujuan / paraf Kasi');
 
   tahapan.sort((a, b) => (a.iso || '').localeCompare(b.iso || ''));
 
@@ -809,6 +900,7 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
 
   const hariPosisi = hitungLamaHari(berkas.tanggalPosisiISO);
   const kondisiBelumSetorPU = adalahBelumSetorPU(berkas);
+  const kondisiProsesPG = adalahProsesPG(berkas);
   const kondisiAntreKorsub = adalahAntreKorsub(berkas);
   const kondisiAntreKasi = adalahAntreKasi(berkas);
   const kondisiKasiBelumSerah = adalahKasiBelumSelesai(berkas);
@@ -910,6 +1002,34 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
     });
   }
 
+  if (kondisiProsesPG) {
+    daftarTagKondisi.push({
+      kode: 'PROSES_PG',
+      label: 'Pemetaan (PG)',
+      tone: 'sky',
+    });
+    rincianKondisi.push({
+      kode: 'PROSES_PG',
+      judul: 'Antrean Tahap 2 — Pemetaan (PG)',
+      lencana: 'Proses PG / Entry SU',
+      tone: 'sky',
+      penjelasan: `Berkas telah ditetapkan ke Petugas Gambar (${
+        berkas.namaPG || '-'
+      }) untuk proses pemetaan bidang dan entry Surat Ukur (SU), dan belum masuk tahap Verifikasi KORSUB.`,
+      fakta: [
+        { label: 'Petugas Gambar (PG)', nilai: berkas.namaPG || '-' },
+        {
+          label: 'Tanggal SPK',
+          nilai: berkas.tglSPKISO ? formatTanggalTeks(berkas.tglSPKISO) : '-',
+        },
+        { label: 'Tgl Setor PU/PG', nilai: 'Belum diisi (Kosong)', sorot: 'amber' },
+      ],
+      saran: `Pantau progres pemetaan & entry SU pada PG ${
+        berkas.namaPG || '-'
+      } agar segera disetor untuk Verifikasi KORSUB.`,
+    });
+  }
+
   if (kondisiAntreKorsub) {
     const hariSetor = hitungLamaHari(berkas.tglSetorPUISO);
     const lewatBatasPG = hariSetor !== null && hariSetor > 4;
@@ -935,7 +1055,7 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
     ];
     rincianKondisi.push({
       kode: 'ANTRE_KORSUB',
-      judul: 'Antrean Tahap 2 — Menunggu Pemeriksaan Korsub',
+      judul: 'Antrean Tahap 3 — Menunggu Verifikasi KORSUB',
       lencana: lewatBatasPG ? `Tunggakan PG > 4 Hari (${hariSetor} hr)` : 'Sudah Setor PU',
       tone: lewatBatasPG ? 'rose' : 'sky',
       penjelasan: `Hasil pengukuran sudah disetor pada ${formatTanggalTeks(
@@ -973,7 +1093,7 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
     ];
     rincianKondisi.push({
       kode: 'ANTRE_KASI',
-      judul: 'Antrean Tahap 3 — Menunggu Pemeriksaan / Paraf Kasi',
+      judul: 'Antrean Tahap 4 — Menunggu Pemeriksaan & Persetujuan Kasi',
       lencana: hariKorsub !== null ? `Antre ${hariKorsub} hari` : 'Sudah Korsub',
       tone: 'indigo',
       penjelasan: `Berkas sudah melewati pemeriksaan Korsub (${formatTanggalTeks(
@@ -982,7 +1102,7 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
       fakta,
       saran: `Konfirmasi kelengkapan berkas pada posisi ${
         berkas.posisiAsli || berkas.petugas || '-'
-      } untuk dilanjutkan ke peninjauan/paraf Kasi.`,
+      } untuk dilanjutkan ke pemeriksaan & persetujuan / paraf Kasi.`,
     });
   }
 
@@ -1005,7 +1125,7 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
     ];
     rincianKondisi.push({
       kode: 'KASI_BELUM_SELESAI',
-      judul: 'Antrean Tahap 4 — Sudah Kasi, Belum Serah ke LOKET / PHP',
+      judul: 'Antrean Tahap 5 — Siap Serah ke LOKET / PHP',
       lencana: hariKasi !== null ? `Tertunda ${hariKasi} hari` : 'Siap Serah',
       tone: 'rose',
       penjelasan: `Semua tahap teknis hingga Kasi sudah selesai pada ${formatTanggalTeks(
@@ -1026,10 +1146,12 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
     });
     const saranTertahan = kondisiBelumSetorPU
       ? `Prioritaskan tindak lanjut ke PU ${berkas.namaPU || '-'} untuk penyetoran hasil ukur.`
+      : kondisiProsesPG
+      ? `Prioritaskan tindak lanjut pemetaan & entry SU pada PG ${berkas.namaPG || '-'}.`
       : kondisiAntreKorsub
       ? `Prioritaskan tindak lanjut ke PG ${berkas.namaPG || '-'} dan Korsub.`
       : kondisiAntreKasi
-      ? 'Koordinasikan jadwal peninjauan / paraf Kasi agar antrean tidak menumpuk.'
+      ? 'Koordinasikan jadwal pemeriksaan & persetujuan / paraf Kasi agar antrean tidak menumpuk.'
       : kondisiKasiBelumSerah
       ? `Berkas sudah diparaf Kasi — segera serahkan ke ${tujuanAkhirDisarankan}.`
       : `Periksa hambatan berkas di posisi ${berkas.posisiAsli || berkas.petugas || '-'} (${
@@ -2000,7 +2122,9 @@ export interface RekapKecamatanItem {
 
 export interface RekapOpnameRingkasan {
   belumSetorPU: number;
+  prosesPG: number;
   antreKorsub: number;
+  verifikasiKorsub: number;
   antreKasi: number;
   kasiBelumSelesai: number;
   rekapPU: RekapPetugasItem[];
@@ -2022,7 +2146,9 @@ export function hitungRekapOpname(daftarBerkas: BerkasRecord[]): RekapOpnameRing
   >();
 
   let belumSetorPU = 0;
+  let prosesPG = 0;
   let antreKorsub = 0;
+  let verifikasiKorsub = 0;
   let antreKasi = 0;
   let kasiBelumSelesai = 0;
 
@@ -2031,7 +2157,9 @@ export function hitungRekapOpname(daftarBerkas: BerkasRecord[]): RekapOpnameRing
     const adalahUkur = Boolean(b.noBerkasUkur || !b.nonUkur);
 
     if (adalahBelumSetorPU(b)) belumSetorPU += 1;
+    if (adalahProsesPG(b)) prosesPG += 1;
     if (adalahAntreKorsub(b)) antreKorsub += 1;
+    if (adalahVerifikasiKorsub(b)) verifikasiKorsub += 1;
     if (adalahAntreKasi(b)) antreKasi += 1;
     if (adalahKasiBelumSelesai(b)) kasiBelumSelesai += 1;
 
@@ -2221,7 +2349,9 @@ export function hitungRekapOpname(daftarBerkas: BerkasRecord[]): RekapOpnameRing
 
   return {
     belumSetorPU,
+    prosesPG,
     antreKorsub,
+    verifikasiKorsub,
     antreKasi,
     kasiBelumSelesai,
     rekapPU,
@@ -2313,10 +2443,11 @@ export async function eksporRekapMultiSheet(daftarBerkas: BerkasRecord[]): Promi
   // Sheet 4: Ringkasan Bottleneck Tahapan
   const aoaTahap = [
     ['Tahapan / Kondisi Antrean', 'Jumlah Berkas Belum Tuntas'],
-    ['Sudah SPK, Belum Setor PU', rekap.belumSetorPU],
-    ['Sudah Setor PU, Belum Korsub', rekap.antreKorsub],
-    ['Sudah Korsub, Belum Kasi', rekap.antreKasi],
-    ['Sudah Kasi, Belum Selesai / LOKET', rekap.kasiBelumSelesai],
+    ['1. SPK & Pengukuran (PU) — Belum Setor PU', rekap.belumSetorPU],
+    ['2. Pemetaan (PG) — Proses PG / Entry SU', rekap.prosesPG],
+    ['3. Verifikasi KORSUB — Kolom Korsub Tematik / Survei', rekap.verifikasiKorsub],
+    ['4. Pemeriksaan & Persetujuan Kasi — Sudah Korsub, Belum Kasi', rekap.antreKasi],
+    ['5. Siap Serah — Sudah Kasi, Belum LOKET / PHP', rekap.kasiBelumSelesai],
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaTahap), 'Antrean Tahapan');
 
