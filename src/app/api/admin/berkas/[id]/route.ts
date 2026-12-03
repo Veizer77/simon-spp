@@ -13,9 +13,11 @@ import {
   syncUpsertBerkasToSheets,
 } from '@/lib/google-sheets-bridge';
 import {
+  deleteSingleBerkas,
   loadServerState,
   logBerkasAudit,
-  saveServerState,
+  saveConfigOnly,
+  upsertSingleBerkas,
 } from '@/lib/server-store';
 import type { SheetSyncStatusResult } from '@/types/simon';
 
@@ -107,14 +109,8 @@ export async function PATCH(
     }
 
     const nextList = state.daftarBerkas.map((b, i) => (i === idx ? updated : b));
-    await saveServerState(
-      {
-        config: { ...state.config, petugasDikenal: nextPetugasDikenal },
-        daftarBerkas: nextList,
-        riwayatUnggahan: state.riwayatUnggahan,
-      },
-      { skipSnapshots: true }
-    );
+    const nextConfig = { ...state.config, petugasDikenal: nextPetugasDikenal };
+    await upsertSingleBerkas(state, updated, nextConfig, nextList);
 
     await logBerkasAudit({
       berkasId: updated.id,
@@ -148,22 +144,18 @@ export async function PATCH(
         sheetSync,
         `Edit ${updated.berkas}`
       );
+      const syncedConfig = {
+        ...nextConfig,
+        googleSheet: nextGsCfg,
+      };
+      const updatedState = { ...state, config: nextConfig, daftarBerkas: nextList };
       if (sheetSync.ok && typeof sheetSync.rowExcel === 'number' && !updated.rowExcel) {
         finalUpdated = { ...updated, rowExcel: sheetSync.rowExcel };
+        const syncedList = state.daftarBerkas.map((b, i) => (i === idx ? finalUpdated : b));
+        await upsertSingleBerkas(updatedState, finalUpdated, syncedConfig, syncedList);
+      } else {
+        await saveConfigOnly(updatedState, syncedConfig);
       }
-      const syncedList = state.daftarBerkas.map((b, i) => (i === idx ? finalUpdated : b));
-      await saveServerState(
-        {
-          config: {
-            ...state.config,
-            petugasDikenal: nextPetugasDikenal,
-            googleSheet: nextGsCfg,
-          },
-          daftarBerkas: syncedList,
-          riwayatUnggahan: state.riwayatUnggahan,
-        },
-        { skipSnapshots: true }
-      );
     }
 
     return NextResponse.json({ ok: true, berkas: finalUpdated, sheetSync });
@@ -212,11 +204,7 @@ export async function DELETE(
   ].slice(0, MAX_SNAPSHOTS);
 
   const nextList = state.daftarBerkas.filter((b) => b.id !== id);
-  await saveServerState({
-    config: state.config,
-    daftarBerkas: nextList,
-    riwayatUnggahan: nextRiwayat,
-  });
+  await deleteSingleBerkas(state, id, state.config, nextList, nextRiwayat);
 
   await logBerkasAudit({
     berkasId: target.id,
@@ -235,16 +223,12 @@ export async function DELETE(
       sheetSync,
       `Hapus ${target.berkas}`
     );
-    await saveServerState(
+    await saveConfigOnly(
+      { ...state, daftarBerkas: nextList, riwayatUnggahan: nextRiwayat },
       {
-        config: {
-          ...state.config,
-          googleSheet: nextGsCfg,
-        },
-        daftarBerkas: nextList,
-        riwayatUnggahan: nextRiwayat,
-      },
-      { skipSnapshots: true }
+        ...state.config,
+        googleSheet: nextGsCfg,
+      }
     );
   }
 

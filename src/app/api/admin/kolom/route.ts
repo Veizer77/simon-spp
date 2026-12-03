@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { buildShellMeta, loadServerState, saveServerState } from '@/lib/server-store';
+import { buildShellMeta, loadServerState, saveConfigOnly } from '@/lib/server-store';
 import { migrasiTampilanKolomUser } from '@/lib/storage';
 import type { TampilanKolomUser } from '@/types/simon';
 
@@ -83,18 +83,11 @@ export async function PATCH(request: Request) {
       USER: nextTampilan.keterangan,
     };
 
-    await saveServerState(
-      {
-        config: {
-          ...state.config,
-          izinKeterangan: nextIzin,
-          tampilanKolomUser: nextTampilan,
-        },
-        daftarBerkas: state.daftarBerkas,
-        riwayatUnggahan: state.riwayatUnggahan,
-      },
-      { skipSnapshots: true }
-    );
+    await saveConfigOnly(state, {
+      ...state.config,
+      izinKeterangan: nextIzin,
+      tampilanKolomUser: nextTampilan,
+    });
 
     return NextResponse.json({
       ok: true,

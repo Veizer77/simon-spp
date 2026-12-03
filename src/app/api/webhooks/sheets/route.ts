@@ -7,7 +7,7 @@ import { formatWaktuWib } from '@/lib/google-sheets-bridge';
 import {
   loadServerState,
   logBerkasAudit,
-  saveServerState,
+  upsertSingleBerkas,
 } from '@/lib/server-store';
 
 async function safeEqualToken(a: string, b: string): Promise<boolean> {
@@ -208,14 +208,7 @@ export async function POST(request: Request) {
         : {}),
     };
 
-    await saveServerState(
-      {
-        config: nextConfig,
-        daftarBerkas: nextList,
-        riwayatUnggahan: state.riwayatUnggahan,
-      },
-      { skipSnapshots: true }
-    );
+    await upsertSingleBerkas(state, evaluated, nextConfig, nextList);
 
     await logBerkasAudit({
       berkasId: evaluated.id,

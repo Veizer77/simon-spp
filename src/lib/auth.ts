@@ -25,30 +25,13 @@ export interface ServerSession {
   } | null;
 }
 
-let cfWorkersChecked = false;
-let cfWorkersEnvCache: Record<string, unknown> | null = null;
-
-async function readEnvSecret(name: string): Promise<string> {
-  if (!cfWorkersChecked) {
-    cfWorkersChecked = true;
-    try {
-      const modName = 'cloudflare:workers';
-      const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
-        env?: Record<string, unknown>;
-      };
-      cfWorkersEnvCache = cfMod.env ?? null;
-    } catch {
-      cfWorkersEnvCache = null;
-    }
-  }
-  const cfVal = cfWorkersEnvCache?.[name];
-  if (typeof cfVal === 'string' && cfVal.trim()) return cfVal.trim();
+function readEnvSecret(name: string): string {
   const nodeVal = process.env[name];
   return typeof nodeVal === 'string' ? nodeVal.trim() : '';
 }
 
-async function getSessionSecret(): Promise<string> {
-  const envSecret = await readEnvSecret('SESSION_SECRET');
+function getSessionSecret(): string {
+  const envSecret = readEnvSecret('SESSION_SECRET');
   if (envSecret.length >= 16) return envSecret;
   if (process.env.NODE_ENV !== 'production') {
     return 'simon-spp-dev-secret-jombang-2026-change-in-prod';
@@ -56,12 +39,10 @@ async function getSessionSecret(): Promise<string> {
   throw new Error('SESSION_SECRET wajib dikonfigurasi di environment production.');
 }
 
-async function getAdminCredentials(): Promise<{ username: string; password: string }> {
-  const [rawUser, rawPassword, rawPin] = await Promise.all([
-    readEnvSecret('ADMIN_USERNAME'),
-    readEnvSecret('ADMIN_PASSWORD'),
-    readEnvSecret('ADMIN_PIN'),
-  ]);
+function getAdminCredentials(): { username: string; password: string } {
+  const rawUser = readEnvSecret('ADMIN_USERNAME');
+  const rawPassword = readEnvSecret('ADMIN_PASSWORD');
+  const rawPin = readEnvSecret('ADMIN_PIN');
   const username = (rawUser || 'admin').toLowerCase();
   const password =
     rawPassword ||
@@ -104,7 +85,7 @@ async function safeEqualStr(a: string, b: string): Promise<boolean> {
 }
 
 async function signPayload(encodedPayload: string): Promise<string> {
-  const secret = await getSessionSecret();
+  const secret = getSessionSecret();
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
@@ -121,7 +102,7 @@ export async function verifyAdminCredentials(
   usernameRaw: string,
   passwordRaw: string
 ): Promise<boolean> {
-  const { username, password } = await getAdminCredentials();
+  const { username, password } = getAdminCredentials();
   if (!password) return false;
   const u = String(usernameRaw || '').trim().toLowerCase();
   const p = String(passwordRaw || '').trim();

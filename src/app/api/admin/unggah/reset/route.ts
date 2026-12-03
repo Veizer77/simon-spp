@@ -9,6 +9,8 @@ import { hidrasiDataOpname } from '@/lib/opname-seed-loader';
 import { buildShellMeta, loadServerState, saveServerState } from '@/lib/server-store';
 import type { RiwayatUnggahanItem } from '@/types/simon';
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return auth.response;

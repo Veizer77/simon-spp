@@ -10,8 +10,10 @@ import {
   parseAppsScriptWebAppUrl,
   parseGoogleSheetsUrl,
 } from '@/lib/google-sheets-url';
-import { loadServerState, saveServerState } from '@/lib/server-store';
+import { loadServerState, saveConfigOnly } from '@/lib/server-store';
 import type { GoogleSheetConfig } from '@/types/simon';
+
+export const maxDuration = 60;
 
 const MAX_SHEET_BYTES = 15 * 1024 * 1024; // 15 MB
 const FETCH_TIMEOUT_MS = 25_000;
@@ -98,14 +100,7 @@ export async function PUT(request: Request) {
     if (body.clear === true) {
       const nextConfig = { ...state.config };
       delete nextConfig.googleSheet;
-      await saveServerState(
-        {
-          config: nextConfig,
-          daftarBerkas: state.daftarBerkas,
-          riwayatUnggahan: state.riwayatUnggahan,
-        },
-        { skipSnapshots: true }
-      );
+      await saveConfigOnly(state, nextConfig);
       return NextResponse.json(
         { ok: true, googleSheet: null },
         { headers: { 'Cache-Control': 'no-store' } }
@@ -125,14 +120,7 @@ export async function PUT(request: Request) {
       if (!rawScriptUrl) {
         const nextConfig = { ...state.config };
         delete nextConfig.googleSheet;
-        await saveServerState(
-          {
-            config: nextConfig,
-            daftarBerkas: state.daftarBerkas,
-            riwayatUnggahan: state.riwayatUnggahan,
-          },
-          { skipSnapshots: true }
-        );
+        await saveConfigOnly(state, nextConfig);
         return NextResponse.json(
           { ok: true, googleSheet: null },
           { headers: { 'Cache-Control': 'no-store' } }
@@ -179,17 +167,10 @@ export async function PUT(request: Request) {
           : {}),
       };
 
-      await saveServerState(
-        {
-          config: {
-            ...state.config,
-            googleSheet: nextGoogleSheet,
-          },
-          daftarBerkas: state.daftarBerkas,
-          riwayatUnggahan: state.riwayatUnggahan,
-        },
-        { skipSnapshots: true }
-      );
+      await saveConfigOnly(state, {
+        ...state.config,
+        googleSheet: nextGoogleSheet,
+      });
 
       return NextResponse.json(
         { ok: true, googleSheet: nextGoogleSheet },
@@ -201,14 +182,7 @@ export async function PUT(request: Request) {
     if (!url) {
       const nextConfig = { ...state.config };
       delete nextConfig.googleSheet;
-      await saveServerState(
-        {
-          config: nextConfig,
-          daftarBerkas: state.daftarBerkas,
-          riwayatUnggahan: state.riwayatUnggahan,
-        },
-        { skipSnapshots: true }
-      );
+      await saveConfigOnly(state, nextConfig);
       return NextResponse.json(
         { ok: true, googleSheet: null },
         { headers: { 'Cache-Control': 'no-store' } }
@@ -234,17 +208,10 @@ export async function PUT(request: Request) {
         : {}),
     };
 
-    await saveServerState(
-      {
-        config: {
-          ...state.config,
-          googleSheet: nextGoogleSheet,
-        },
-        daftarBerkas: state.daftarBerkas,
-        riwayatUnggahan: state.riwayatUnggahan,
-      },
-      { skipSnapshots: true }
-    );
+    await saveConfigOnly(state, {
+      ...state.config,
+      googleSheet: nextGoogleSheet,
+    });
 
     return NextResponse.json(
       { ok: true, googleSheet: nextGoogleSheet },
@@ -380,17 +347,10 @@ export async function POST(request: Request) {
             ...(prevCfg?.terakhirKirim ? { terakhirKirim: prevCfg.terakhirKirim } : {}),
             statusSinkronTerakhir: `Tarik pratinjau dari "${resPull.sheetName}" (${syncedAt})`,
           };
-          await saveServerState(
-            {
-              config: {
-                ...state.config,
-                googleSheet: savedCfg,
-              },
-              daftarBerkas: state.daftarBerkas,
-              riwayatUnggahan: state.riwayatUnggahan,
-            },
-            { skipSnapshots: true }
-          );
+          await saveConfigOnly(state, {
+            ...state.config,
+            googleSheet: savedCfg,
+          });
         }
 
         return NextResponse.json(
@@ -412,20 +372,13 @@ export async function POST(request: Request) {
 
       if (!resPush.ok) {
         if (prevCfg && prevCfg.mode === 'TWO_WAY_APPS_SCRIPT') {
-          await saveServerState(
-            {
-              config: {
-                ...state.config,
-                googleSheet: {
-                  ...prevCfg,
-                  statusSinkronTerakhir: `Gagal kirim massal: ${resPush.message} (${syncedAt})`,
-                },
-              },
-              daftarBerkas: state.daftarBerkas,
-              riwayatUnggahan: state.riwayatUnggahan,
+          await saveConfigOnly(state, {
+            ...state.config,
+            googleSheet: {
+              ...prevCfg,
+              statusSinkronTerakhir: `Gagal kirim massal: ${resPush.message} (${syncedAt})`,
             },
-            { skipSnapshots: true }
-          );
+          });
         }
         return NextResponse.json(
           { ok: false, message: resPush.message },
@@ -448,17 +401,10 @@ export async function POST(request: Request) {
         statusSinkronTerakhir: `Terkirim: ${resPush.updated} diperbarui, ${resPush.inserted} ditambah (${syncedAt})`,
       };
 
-      await saveServerState(
-        {
-          config: {
-            ...state.config,
-            googleSheet: nextGoogleSheet,
-          },
-          daftarBerkas: state.daftarBerkas,
-          riwayatUnggahan: state.riwayatUnggahan,
-        },
-        { skipSnapshots: true }
-      );
+      await saveConfigOnly(state, {
+        ...state.config,
+        googleSheet: nextGoogleSheet,
+      });
 
       return NextResponse.json(
         {
@@ -631,17 +577,10 @@ export async function POST(request: Request) {
         mode: 'ONE_WAY_URL',
         terakhirTarik,
       };
-      await saveServerState(
-        {
-          config: {
-            ...state.config,
-            googleSheet: nextGoogleSheet,
-          },
-          daftarBerkas: state.daftarBerkas,
-          riwayatUnggahan: state.riwayatUnggahan,
-        },
-        { skipSnapshots: true }
-      );
+      await saveConfigOnly(state, {
+        ...state.config,
+        googleSheet: nextGoogleSheet,
+      });
     }
 
     return new NextResponse(buf, {

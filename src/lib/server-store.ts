@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { berkas, berkasRiwayat, pengaturanAplikasi, riwayatSnapshots } from '@/db/schema';
 import { evaluasiSemuaBerkas, hitungStatistikData } from '@/lib/berkas-engine';
@@ -22,45 +23,149 @@ import type {
 const DATA_DIR = path.join(process.cwd(), 'data');
 const STATE_FILE = path.join(DATA_DIR, 'simon-spp-state.json');
 
-const KV_KEY_CONFIG = 'simon:config';
-const KV_KEY_BERKAS = 'simon:berkas';
-const KV_KEY_RIWAYAT = 'simon:riwayat';
+const CONFIG_KEY = 'simon_config';
+const REV_CONFIG_KEY = 'simon_rev';
+const FALLBACK_CACHE_TTL_MS = 5_000;
 
-interface SimonKvNamespace {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
-}
-
-let cfKvChecked = false;
-let cfKvCache: SimonKvNamespace | null = null;
-
-async function getCloudflareKv(): Promise<SimonKvNamespace | null> {
-  if (cfKvChecked) return cfKvCache;
-  cfKvChecked = true;
-  try {
-    const modName = 'cloudflare:workers';
-    const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
-      env?: { SIMON_STATE_KV?: SimonKvNamespace };
-    };
-    cfKvCache = cfMod.env?.SIMON_STATE_KV ?? null;
-  } catch {
-    cfKvCache = null;
-  }
-  return cfKvCache;
-}
+type PgDb = NonNullable<ReturnType<typeof getDb>>;
 
 export interface LoadedServerState extends PersistedAppState {
-  source: 'postgresql' | 'cloudflare-kv' | 'local-file' | 'default';
+  source: 'postgresql' | 'local-file' | 'default';
   snapshotsLoaded?: boolean;
+  dbRev?: string | null;
+  cachedAt?: number;
 }
 
-// ponytail: cache in-memory per instance; diperbarui setiap saveServerState()
+// Cache in-memory per instance; divalidasi lintas-instance Vercel lewat key `simon_rev` di PostgreSQL
 const globalForCache = globalThis as unknown as {
   __simonServerStateCache?: LoadedServerState;
 };
 
 const statsWeakCache = new WeakMap<BerkasRecord[], StatistikData>();
 const ringkasWeakCache = new WeakMap<BerkasRecord[], BerkasRecord[]>();
+
+function createRevisionToken(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function toBerkasRow(b: BerkasRecord) {
+  return {
+    id: b.id,
+    rowExcel: b.rowExcel ?? null,
+    noBerkas: b.noBerkas,
+    tahun: b.tahun,
+    berkas: b.berkas,
+    noBerkasUkur: b.noBerkasUkur || '',
+    nonUkur: b.nonUkur || '',
+    nama: b.nama,
+    desa: b.desa || '',
+    kecamatanAsli: b.kecamatanAsli || '',
+    kecamatan: b.kecamatan || '-',
+    permohonan: b.permohonan || '-',
+    namaPU: b.namaPU || '',
+    tglSPKISO: b.tglSPKISO || '',
+    tglSetorPUISO: b.tglSetorPUISO || '',
+    namaPG: b.namaPG || '',
+    korsubTematikISO: b.korsubTematikISO || '',
+    korsubSurveiISO: b.korsubSurveiISO || '',
+    kasiISO: b.kasiISO || '',
+    posisiAsli: b.posisiAsli || '',
+    statusStandar: b.statusStandar || 'Lainnya',
+    petugas: b.petugas || '-',
+    tanggalPosisiISO: b.tanggalPosisiISO || null,
+    tanggalPosisiTeks: b.tanggalPosisiTeks || '-',
+    keterangan: b.keterangan || '',
+    alihmediaSU: b.alihmediaSU || '',
+    tahunJanggal: Boolean(b.tahunJanggal),
+    catatanTahunJanggal: b.catatanTahunJanggal || '',
+    tanggalJanggal: Boolean(b.tanggalJanggal),
+    catatanTanggalJanggal: b.catatanTanggalJanggal || '',
+    berkasGanda: Boolean(b.berkasGanda),
+    catatanGanda: b.catatanGanda || '',
+    tidakDiUnggahanTerakhir: Boolean(b.tidakDiUnggahanTerakhir),
+    tahapan: b.tahapan || [],
+  };
+}
+
+function buildConfigUpsertOp(db: PgDb, config: SimonConfig) {
+  return db
+    .insert(pengaturanAplikasi)
+    .values({
+      key: CONFIG_KEY,
+      value: config,
+    })
+    .onConflictDoUpdate({
+      target: pengaturanAplikasi.key,
+      set: { value: config, updatedAt: new Date() },
+    });
+}
+
+function buildRevUpsertOp(db: PgDb, rev: string) {
+  return db
+    .insert(pengaturanAplikasi)
+    .values({
+      key: REV_CONFIG_KEY,
+      value: { rev },
+    })
+    .onConflictDoUpdate({
+      target: pengaturanAplikasi.key,
+      set: { value: { rev }, updatedAt: new Date() },
+    });
+}
+
+async function readRemoteDbRev(db: PgDb): Promise<string | null> {
+  const rows = await db
+    .select({ value: pengaturanAplikasi.value })
+    .from(pengaturanAplikasi)
+    .where(eq(pengaturanAplikasi.key, REV_CONFIG_KEY));
+  const raw = rows[0]?.value as { rev?: unknown } | undefined;
+  return typeof raw?.rev === 'string' ? raw.rev : null;
+}
+
+/**
+ * Sinkronisasi snapshot secara inkremental (1 HTTP request per snapshot baru)
+ * agar tidak melewati batas 10 MB body request pada Neon HTTP API.
+ */
+async function prepareSnapshotsInsert(
+  db: PgDb,
+  riwayatUnggahan: RiwayatUnggahanItem[]
+): Promise<Set<string>> {
+  const existingRows = await db
+    .select({ id: riwayatSnapshots.id })
+    .from(riwayatSnapshots);
+  const existingIds = new Set(existingRows.map((r) => r.id));
+
+  for (const s of riwayatUnggahan) {
+    if (!existingIds.has(s.id)) {
+      await db
+        .insert(riwayatSnapshots)
+        .values({
+          id: s.id,
+          waktu: s.waktu,
+          namaFile: s.namaFile,
+          pengunggah: s.pengunggah,
+          jumlahValid: s.jumlahValid,
+          daftarBerkasSnapshot: s.daftarBerkasSnapshot || [],
+        })
+        .onConflictDoNothing();
+    }
+  }
+
+  return existingIds;
+}
+
+async function pruneRemovedSnapshots(
+  db: PgDb,
+  existingIds: Set<string>,
+  riwayatUnggahan: RiwayatUnggahanItem[]
+): Promise<void> {
+  const keepIds = new Set(riwayatUnggahan.map((s) => s.id));
+  for (const oldId of existingIds) {
+    if (!keepIds.has(oldId)) {
+      await db.delete(riwayatSnapshots).where(eq(riwayatSnapshots.id, oldId));
+    }
+  }
+}
 
 export function ringkasDaftarBerkasUntukList(list: BerkasRecord[]): BerkasRecord[] {
   const cached = ringkasWeakCache.get(list);
@@ -129,10 +234,18 @@ function sortRiwayatUnggahan(items: RiwayatUnggahanItem[]): RiwayatUnggahanItem[
 
 export async function loadServerState(options?: {
   includeSnapshots?: boolean;
+  forceFresh?: boolean;
 }): Promise<LoadedServerState> {
   const includeSnapshots = options?.includeSnapshots !== false;
+  const forceFresh = Boolean(options?.forceFresh);
   const existingCache = globalForCache.__simonServerStateCache;
-  if (existingCache && (!includeSnapshots || existingCache.snapshotsLoaded !== false)) {
+
+  if (
+    existingCache &&
+    !forceFresh &&
+    existingCache.source !== 'postgresql' &&
+    (!includeSnapshots || existingCache.snapshotsLoaded !== false)
+  ) {
     if (!existingCache.config?.tampilanKolomUser) {
       existingCache.config = normalizeConfig(existingCache.config);
     }
@@ -142,28 +255,45 @@ export async function loadServerState(options?: {
   try {
     const db = getDb();
     if (db) {
-      if (existingCache && existingCache.source === 'postgresql' && includeSnapshots) {
-        const snapRows = await db.select().from(riwayatSnapshots);
-        const riwayatUnggahan = sortRiwayatUnggahan(
-          snapRows.map((s) => ({
-            id: s.id,
-            waktu: s.waktu,
-            namaFile: s.namaFile,
-            pengunggah: s.pengunggah,
-            jumlahValid: s.jumlahValid,
-            daftarBerkasSnapshot: Array.isArray(s.daftarBerkasSnapshot)
-              ? (s.daftarBerkasSnapshot as BerkasRecord[])
-              : [],
-          }))
-        );
-        const upgraded: LoadedServerState = {
-          ...existingCache,
-          config: normalizeConfig(existingCache.config),
-          riwayatUnggahan,
-          snapshotsLoaded: true,
-        };
-        globalForCache.__simonServerStateCache = upgraded;
-        return upgraded;
+      if (existingCache && existingCache.source === 'postgresql' && !forceFresh) {
+        const remoteRev = await readRemoteDbRev(db);
+        const revMatches =
+          remoteRev !== null
+            ? remoteRev === existingCache.dbRev
+            : Date.now() - (existingCache.cachedAt ?? 0) < FALLBACK_CACHE_TTL_MS;
+
+        if (revMatches) {
+          if (!includeSnapshots || existingCache.snapshotsLoaded !== false) {
+            if (!existingCache.config?.tampilanKolomUser) {
+              existingCache.config = normalizeConfig(existingCache.config);
+            }
+            return existingCache;
+          }
+
+          const snapRows = await db.select().from(riwayatSnapshots);
+          const riwayatUnggahan = sortRiwayatUnggahan(
+            snapRows.map((s) => ({
+              id: s.id,
+              waktu: s.waktu,
+              namaFile: s.namaFile,
+              pengunggah: s.pengunggah,
+              jumlahValid: s.jumlahValid,
+              daftarBerkasSnapshot: Array.isArray(s.daftarBerkasSnapshot)
+                ? (s.daftarBerkasSnapshot as BerkasRecord[])
+                : [],
+            }))
+          );
+          const upgraded: LoadedServerState = {
+            ...existingCache,
+            config: normalizeConfig(existingCache.config),
+            riwayatUnggahan,
+            snapshotsLoaded: true,
+            dbRev: remoteRev ?? existingCache.dbRev,
+            cachedAt: Date.now(),
+          };
+          globalForCache.__simonServerStateCache = upgraded;
+          return upgraded;
+        }
       }
 
       const [cfgRows, berkasRows, snapRows] = await Promise.all([
@@ -184,7 +314,9 @@ export async function loadServerState(options?: {
 
       if (berkasRows.length > 0) {
         const cfgMap = new Map(cfgRows.map((r) => [r.key, r.value]));
-        const config = normalizeConfig(cfgMap.get('simon_config') as Partial<SimonConfig> | undefined);
+        const config = normalizeConfig(cfgMap.get(CONFIG_KEY) as Partial<SimonConfig> | undefined);
+        const revObj = cfgMap.get(REV_CONFIG_KEY) as { rev?: unknown } | undefined;
+        const dbRev = typeof revObj?.rev === 'string' ? revObj.rev : null;
         const ctx = {
           tabelPemetaanStatus: config.tabelPemetaanStatus,
           tabelNamaPetugas: config.tabelNamaPetugas,
@@ -246,51 +378,15 @@ export async function loadServerState(options?: {
           riwayatUnggahan,
           source: 'postgresql',
           snapshotsLoaded: includeSnapshots,
+          dbRev,
+          cachedAt: Date.now(),
         };
         globalForCache.__simonServerStateCache = result;
         return result;
       }
     }
-  } catch {
-    // fallback ke local file
-  }
-
-  const kv = await getCloudflareKv();
-  if (kv) {
-    try {
-      const [cfgRaw, berkasRaw, riwayatRaw] = await Promise.all([
-        kv.get(KV_KEY_CONFIG),
-        kv.get(KV_KEY_BERKAS),
-        kv.get(KV_KEY_RIWAYAT),
-      ]);
-      if (berkasRaw) {
-        const parsedBerkas = JSON.parse(berkasRaw) as BerkasRecord[];
-        if (Array.isArray(parsedBerkas) && parsedBerkas.length > 0) {
-          const parsedCfg = cfgRaw ? (JSON.parse(cfgRaw) as Partial<SimonConfig>) : undefined;
-          const config = normalizeConfig(parsedCfg);
-          const ctx = {
-            tabelPemetaanStatus: config.tabelPemetaanStatus,
-            tabelNamaPetugas: config.tabelNamaPetugas,
-            petugasDikenal: new Set(config.petugasDikenal),
-          };
-          const daftarBerkas = evaluasiSemuaBerkas(parsedBerkas, ctx);
-          const riwayatUnggahan = riwayatRaw
-            ? (JSON.parse(riwayatRaw) as RiwayatUnggahanItem[])
-            : [];
-          const result: LoadedServerState = {
-            config,
-            daftarBerkas,
-            riwayatUnggahan,
-            source: 'cloudflare-kv',
-            snapshotsLoaded: true,
-          };
-          globalForCache.__simonServerStateCache = result;
-          return result;
-        }
-      }
-    } catch {
-      // fallback ke local file / default opname
-    }
+  } catch (err) {
+    console.error('[simon-spp] loadServerState PostgreSQL error, fallback ke storage lokal:', err);
   }
 
   try {
@@ -313,6 +409,7 @@ export async function loadServerState(options?: {
         riwayatUnggahan,
         source: 'local-file',
         snapshotsLoaded: true,
+        cachedAt: Date.now(),
       };
       globalForCache.__simonServerStateCache = result;
       return result;
@@ -322,7 +419,12 @@ export async function loadServerState(options?: {
   }
 
   const def = buatDefaultState();
-  const result: LoadedServerState = { ...def, source: 'default', snapshotsLoaded: true };
+  const result: LoadedServerState = {
+    ...def,
+    source: 'default',
+    snapshotsLoaded: true,
+    cachedAt: Date.now(),
+  };
   globalForCache.__simonServerStateCache = result;
   return result;
 }
@@ -330,115 +432,51 @@ export async function loadServerState(options?: {
 export async function saveServerState(
   state: PersistedAppState,
   options?: { skipSnapshots?: boolean }
-): Promise<'postgresql' | 'cloudflare-kv' | 'local-file'> {
+): Promise<'postgresql' | 'local-file'> {
   const prevCache = globalForCache.__simonServerStateCache;
   invalidateServerStateCache();
   const db = getDb();
   if (db) {
+    const newRev = createRevisionToken();
+    const shouldSyncSnapshots =
+      !options?.skipSnapshots && Array.isArray(state.riwayatUnggahan);
+
+    // 1. Insert snapshot baru satu per satu agar aman dari limit 10 MB Neon HTTP
+    const existingSnapIds = shouldSyncSnapshots
+      ? await prepareSnapshotsInsert(db, state.riwayatUnggahan)
+      : null;
+
+    // 2. Replace tabel berkas + config + revision token secara atomik
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ops: any[] = [];
 
     if (state.config) {
-      ops.push(
-        db
-          .insert(pengaturanAplikasi)
-          .values({
-            key: 'simon_config',
-            value: state.config,
-          })
-          .onConflictDoUpdate({
-            target: pengaturanAplikasi.key,
-            set: { value: state.config, updatedAt: new Date() },
-          })
-      );
+      ops.push(buildConfigUpsertOp(db, state.config));
     }
+    ops.push(buildRevUpsertOp(db, newRev));
 
     ops.push(db.delete(berkas));
     const chunkSize = 250;
     for (let i = 0; i < state.daftarBerkas.length; i += chunkSize) {
-      const chunk = state.daftarBerkas.slice(i, i + chunkSize).map((b) => ({
-        id: b.id,
-        rowExcel: b.rowExcel ?? null,
-        noBerkas: b.noBerkas,
-        tahun: b.tahun,
-        berkas: b.berkas,
-        noBerkasUkur: b.noBerkasUkur || '',
-        nonUkur: b.nonUkur || '',
-        nama: b.nama,
-        desa: b.desa || '',
-        kecamatanAsli: b.kecamatanAsli || '',
-        kecamatan: b.kecamatan || '-',
-        permohonan: b.permohonan || '-',
-        namaPU: b.namaPU || '',
-        tglSPKISO: b.tglSPKISO || '',
-        tglSetorPUISO: b.tglSetorPUISO || '',
-        namaPG: b.namaPG || '',
-        korsubTematikISO: b.korsubTematikISO || '',
-        korsubSurveiISO: b.korsubSurveiISO || '',
-        kasiISO: b.kasiISO || '',
-        posisiAsli: b.posisiAsli || '',
-        statusStandar: b.statusStandar || 'Lainnya',
-        petugas: b.petugas || '-',
-        tanggalPosisiISO: b.tanggalPosisiISO || null,
-        tanggalPosisiTeks: b.tanggalPosisiTeks || '-',
-        keterangan: b.keterangan || '',
-        alihmediaSU: b.alihmediaSU || '',
-        tahunJanggal: Boolean(b.tahunJanggal),
-        catatanTahunJanggal: b.catatanTahunJanggal || '',
-        tanggalJanggal: Boolean(b.tanggalJanggal),
-        catatanTanggalJanggal: b.catatanTanggalJanggal || '',
-        berkasGanda: Boolean(b.berkasGanda),
-        catatanGanda: b.catatanGanda || '',
-        tidakDiUnggahanTerakhir: Boolean(b.tidakDiUnggahanTerakhir),
-        tahapan: b.tahapan || [],
-      }));
+      const chunk = state.daftarBerkas.slice(i, i + chunkSize).map(toBerkasRow);
       if (chunk.length > 0) ops.push(db.insert(berkas).values(chunk));
     }
 
-    if (!options?.skipSnapshots && Array.isArray(state.riwayatUnggahan)) {
-      ops.push(db.delete(riwayatSnapshots));
-      for (const s of state.riwayatUnggahan) {
-        ops.push(
-          db.insert(riwayatSnapshots).values({
-            id: s.id,
-            waktu: s.waktu,
-            namaFile: s.namaFile,
-            pengunggah: s.pengunggah,
-            jumlahValid: s.jumlahValid,
-            daftarBerkasSnapshot: s.daftarBerkasSnapshot || [],
-          })
-        );
-      }
-    }
+    await db.batch(ops as [typeof ops[0], ...typeof ops]);
 
-    if (ops.length > 0) {
-      await db.batch(ops as [typeof ops[0], ...typeof ops]);
+    // 3. Hapus snapshot lama yang sudah keluar dari batas MAX_SNAPSHOTS
+    if (existingSnapIds && shouldSyncSnapshots) {
+      await pruneRemovedSnapshots(db, existingSnapIds, state.riwayatUnggahan);
     }
 
     globalForCache.__simonServerStateCache = {
       ...state,
       source: 'postgresql',
       snapshotsLoaded: options?.skipSnapshots ? Boolean(prevCache?.snapshotsLoaded) : true,
+      dbRev: newRev,
+      cachedAt: Date.now(),
     };
     return 'postgresql';
-  }
-
-  const kv = await getCloudflareKv();
-  if (kv) {
-    const writes: Promise<void>[] = [kv.put(KV_KEY_BERKAS, JSON.stringify(state.daftarBerkas))];
-    if (state.config) {
-      writes.push(kv.put(KV_KEY_CONFIG, JSON.stringify(state.config)));
-    }
-    if (!options?.skipSnapshots && Array.isArray(state.riwayatUnggahan)) {
-      writes.push(kv.put(KV_KEY_RIWAYAT, JSON.stringify(state.riwayatUnggahan)));
-    }
-    await Promise.all(writes);
-    globalForCache.__simonServerStateCache = {
-      ...state,
-      source: 'cloudflare-kv',
-      snapshotsLoaded: true,
-    };
-    return 'cloudflare-kv';
   }
 
   await fs.mkdir(DATA_DIR, { recursive: true });
@@ -449,8 +487,154 @@ export async function saveServerState(
     ...state,
     source: 'local-file',
     snapshotsLoaded: true,
+    cachedAt: Date.now(),
   };
   return 'local-file';
+}
+
+/**
+ * Simpan perubahan konfigurasi saja tanpa menulis ulang tabel berkas.
+ */
+export async function saveConfigOnly(
+  state: LoadedServerState,
+  nextConfig: SimonConfig
+): Promise<'postgresql' | 'local-file'> {
+  const db = getDb();
+  if (db) {
+    const newRev = createRevisionToken();
+    await db.batch([buildConfigUpsertOp(db, nextConfig), buildRevUpsertOp(db, newRev)]);
+    globalForCache.__simonServerStateCache = {
+      ...state,
+      config: nextConfig,
+      source: 'postgresql',
+      dbRev: newRev,
+      cachedAt: Date.now(),
+    };
+    return 'postgresql';
+  }
+  return saveServerState(
+    {
+      config: nextConfig,
+      daftarBerkas: state.daftarBerkas,
+      riwayatUnggahan: state.riwayatUnggahan,
+    },
+    { skipSnapshots: true }
+  );
+}
+
+/**
+ * Tambah atau perbarui 1 baris berkas (UPSERT per id) + config tanpa rewrite seluruh tabel.
+ */
+export async function upsertSingleBerkas(
+  state: LoadedServerState,
+  record: BerkasRecord,
+  nextConfig: SimonConfig,
+  nextList: BerkasRecord[]
+): Promise<'postgresql' | 'local-file'> {
+  const db = getDb();
+  if (db) {
+    const newRev = createRevisionToken();
+    const row = toBerkasRow(record);
+    await db.batch([
+      db
+        .insert(berkas)
+        .values(row)
+        .onConflictDoUpdate({
+          target: berkas.id,
+          set: { ...row, updatedAt: new Date() },
+        }),
+      buildConfigUpsertOp(db, nextConfig),
+      buildRevUpsertOp(db, newRev),
+    ]);
+    globalForCache.__simonServerStateCache = {
+      ...state,
+      config: nextConfig,
+      daftarBerkas: nextList,
+      source: 'postgresql',
+      dbRev: newRev,
+      cachedAt: Date.now(),
+    };
+    return 'postgresql';
+  }
+  return saveServerState(
+    {
+      config: nextConfig,
+      daftarBerkas: nextList,
+      riwayatUnggahan: state.riwayatUnggahan,
+    },
+    { skipSnapshots: true }
+  );
+}
+
+/**
+ * Hapus 1 baris berkas + simpan snapshot cadangan baru tanpa rewrite seluruh tabel berkas.
+ */
+export async function deleteSingleBerkas(
+  state: LoadedServerState,
+  targetId: string,
+  nextConfig: SimonConfig,
+  nextList: BerkasRecord[],
+  nextRiwayat: RiwayatUnggahanItem[]
+): Promise<'postgresql' | 'local-file'> {
+  const db = getDb();
+  if (db) {
+    const newRev = createRevisionToken();
+    const existingSnapIds = await prepareSnapshotsInsert(db, nextRiwayat);
+    await db.batch([
+      db.delete(berkas).where(eq(berkas.id, targetId)),
+      buildConfigUpsertOp(db, nextConfig),
+      buildRevUpsertOp(db, newRev),
+    ]);
+    await pruneRemovedSnapshots(db, existingSnapIds, nextRiwayat);
+    globalForCache.__simonServerStateCache = {
+      ...state,
+      config: nextConfig,
+      daftarBerkas: nextList,
+      riwayatUnggahan: nextRiwayat,
+      source: 'postgresql',
+      snapshotsLoaded: true,
+      dbRev: newRev,
+      cachedAt: Date.now(),
+    };
+    return 'postgresql';
+  }
+  return saveServerState({
+    config: nextConfig,
+    daftarBerkas: nextList,
+    riwayatUnggahan: nextRiwayat,
+  });
+}
+
+/**
+ * Simpan snapshot cadangan manual + config tanpa rewrite tabel berkas.
+ */
+export async function saveSnapshotsAndConfig(
+  state: LoadedServerState,
+  nextConfig: SimonConfig,
+  nextRiwayat: RiwayatUnggahanItem[]
+): Promise<'postgresql' | 'local-file'> {
+  const db = getDb();
+  if (db) {
+    const newRev = createRevisionToken();
+    const existingSnapIds = await prepareSnapshotsInsert(db, nextRiwayat);
+    await db.batch([buildConfigUpsertOp(db, nextConfig), buildRevUpsertOp(db, newRev)]);
+    await pruneRemovedSnapshots(db, existingSnapIds, nextRiwayat);
+    globalForCache.__simonServerStateCache = {
+      ...state,
+      config: nextConfig,
+      riwayatUnggahan: nextRiwayat,
+      source: 'postgresql',
+      snapshotsLoaded: true,
+      dbRev: newRev,
+      cachedAt: Date.now(),
+    };
+    return 'postgresql';
+  }
+  return saveServerState({
+    config: nextConfig,
+    daftarBerkas: state.daftarBerkas,
+    riwayatUnggahan: nextRiwayat,
+  });
 }
 
 export async function logBerkasAudit(entry: {

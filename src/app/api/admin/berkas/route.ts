@@ -15,7 +15,8 @@ import {
   getVersiAktifMeta,
   loadServerState,
   logBerkasAudit,
-  saveServerState,
+  saveConfigOnly,
+  upsertSingleBerkas,
 } from '@/lib/server-store';
 import type { SheetSyncStatusResult } from '@/types/simon';
 
@@ -108,14 +109,8 @@ export async function POST(request: Request) {
     }
 
     const nextList = [recordBaru, ...state.daftarBerkas];
-    await saveServerState(
-      {
-        config: { ...state.config, petugasDikenal: nextPetugasDikenal },
-        daftarBerkas: nextList,
-        riwayatUnggahan: state.riwayatUnggahan,
-      },
-      { skipSnapshots: true }
-    );
+    const nextConfig = { ...state.config, petugasDikenal: nextPetugasDikenal };
+    await upsertSingleBerkas(state, recordBaru, nextConfig, nextList);
 
     await logBerkasAudit({
       berkasId: recordBaru.id,
@@ -135,22 +130,18 @@ export async function POST(request: Request) {
         sheetSync,
         `Tambah ${recordBaru.berkas}`
       );
+      const syncedConfig = {
+        ...nextConfig,
+        googleSheet: nextGsCfg,
+      };
+      const updatedState = { ...state, config: nextConfig, daftarBerkas: nextList };
       if (sheetSync.ok && typeof sheetSync.rowExcel === 'number') {
         finalRecord = { ...recordBaru, rowExcel: sheetSync.rowExcel };
+        const syncedList = [finalRecord, ...state.daftarBerkas];
+        await upsertSingleBerkas(updatedState, finalRecord, syncedConfig, syncedList);
+      } else {
+        await saveConfigOnly(updatedState, syncedConfig);
       }
-      const syncedList = [finalRecord, ...state.daftarBerkas];
-      await saveServerState(
-        {
-          config: {
-            ...state.config,
-            petugasDikenal: nextPetugasDikenal,
-            googleSheet: nextGsCfg,
-          },
-          daftarBerkas: syncedList,
-          riwayatUnggahan: state.riwayatUnggahan,
-        },
-        { skipSnapshots: true }
-      );
     }
 
     return NextResponse.json({

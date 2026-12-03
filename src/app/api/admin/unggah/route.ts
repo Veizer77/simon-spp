@@ -5,6 +5,8 @@ import { evaluasiSemuaBerkas, normalisasiNamaTeks } from '@/lib/berkas-engine';
 import { buildShellMeta, loadServerState, saveServerState } from '@/lib/server-store';
 import type { BerkasRecord, ModeImpor } from '@/types/simon';
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return auth.response;

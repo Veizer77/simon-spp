@@ -3,26 +3,7 @@ import type { NextRequest } from 'next/server';
 
 const SESSION_COOKIE_NAME = 'simon_spp_session';
 
-let cfWorkersChecked = false;
-let cfWorkersEnvCache: Record<string, unknown> | null = null;
-
-async function getSecret(): Promise<string> {
-  if (!cfWorkersChecked) {
-    cfWorkersChecked = true;
-    try {
-      const modName = 'cloudflare:workers';
-      const cfMod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ modName)) as {
-        env?: Record<string, unknown>;
-      };
-      cfWorkersEnvCache = cfMod.env ?? null;
-    } catch {
-      cfWorkersEnvCache = null;
-    }
-  }
-  const cfSecret = cfWorkersEnvCache?.SESSION_SECRET;
-  if (typeof cfSecret === 'string' && cfSecret.trim().length >= 16) {
-    return cfSecret.trim();
-  }
+function getSecret(): string {
   const envSecret = process.env.SESSION_SECRET;
   if (envSecret && envSecret.length >= 16) return envSecret;
   if (process.env.NODE_ENV !== 'production') {
@@ -42,7 +23,7 @@ function base64UrlToUint8Array(b64url: string): Uint8Array {
 
 async function verifyTokenEdge(token: string | undefined): Promise<boolean> {
   if (!token) return false;
-  const secret = await getSecret();
+  const secret = getSecret();
   if (!secret) return false;
   const parts = token.split('.');
   if (parts.length !== 2) return false;
