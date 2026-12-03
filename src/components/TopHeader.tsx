@@ -92,6 +92,7 @@ export default function TopHeader({
     { id: 'beranda', label: 'Beranda' },
     { id: 'pantau', label: 'Pantau Berkas' },
     { id: 'rekap', label: 'Rekap & Tunggakan' },
+    { id: 'grafik', label: 'Grafik & Tren' },
   ];
   const activeDropdownItem = ADMIN_DROPDOWN_ITEMS.find((item) => item.id === halamanAktif);
 
@@ -195,8 +196,8 @@ export default function TopHeader({
                 onClick={() => onPindahHalaman(item.id)}
                 className={
                   aktif
-                    ? 'px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap'
-                    : 'px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap'
+                    ? 'px-2.5 xl:px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap'
+                    : 'px-2.5 xl:px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap'
                 }
               >
                 {item.label}
@@ -212,8 +213,8 @@ export default function TopHeader({
                 onClick={() => onPindahHalaman('kelola')}
                 className={
                   halamanAktif === 'kelola'
-                    ? 'px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap'
-                    : 'px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap'
+                    ? 'px-2.5 xl:px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap'
+                    : 'px-2.5 xl:px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap'
                 }
               >
                 Kelola Berkas
@@ -233,8 +234,8 @@ export default function TopHeader({
                   }}
                   className={
                     activeDropdownItem || adminMenuOpen
-                      ? 'px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap inline-flex items-center gap-1.5'
-                      : 'px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap inline-flex items-center gap-1.5'
+                      ? 'px-2.5 xl:px-3 py-1.5 rounded-xl text-[12px] font-bold bg-white text-brand-blue shadow-xs transition-smooth whitespace-nowrap inline-flex items-center gap-1.5'
+                      : 'px-2.5 xl:px-3 py-1.5 rounded-xl text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-smooth whitespace-nowrap inline-flex items-center gap-1.5'
                   }
                 >
                   <span>{activeDropdownItem ? activeDropdownItem.shortLabel : 'Menu Admin'}</span>

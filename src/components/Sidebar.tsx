@@ -147,6 +147,30 @@ export default function Sidebar({
                   <span>Rekap &amp; Tunggakan</span>
                 </span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => onPindahHalaman('grafik')}
+                id="nav-grafik"
+                className={getBtnClass('grafik')}
+              >
+                <span className="flex items-center gap-3.5">
+                  <svg
+                    className="w-[18px] h-[18px] opacity-85"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M3 3v18h18M7 14l4-4 4 4 5-6"
+                    />
+                  </svg>
+                  <span>Grafik &amp; Tren</span>
+                </span>
+              </button>
             </nav>
 
             {peran === 'ADMIN' && (

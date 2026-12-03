@@ -15,6 +15,7 @@ interface ChartsSectionProps {
   stats: StatistikData;
   dataUntukTren: BerkasRecord[];
   grafikTampil: boolean;
+  tampilkanHeaderToggle?: boolean;
   statusFilter: string;
   kartuKpiAktif: string | null;
   irisanDonatAktif: string | null;
@@ -26,7 +27,7 @@ interface ChartsSectionProps {
   garisTotalTampil: boolean;
   garisSelesaiTampil: boolean;
   garisAktifTampil: boolean;
-  onToggleGrafik: () => void;
+  onToggleGrafik?: () => void;
   onPilihStatusStrip: (status: string) => void;
   onUbahRentangTren: (rentang: RentangGrafik) => void;
   onToggleGarisTren: (jenis: 'total' | 'selesai' | 'aktif') => void;
@@ -117,6 +118,7 @@ export default function ChartsSection({
   stats,
   dataUntukTren,
   grafikTampil,
+  tampilkanHeaderToggle = true,
   statusFilter,
   kartuKpiAktif,
   irisanDonatAktif,
@@ -352,8 +354,12 @@ export default function ChartsSection({
     titik.length === 0
       ? 'Ubah filter untuk melihat tren bulanan'
       : bulanPosisiFilter && titikFokus && titik.some((t) => t.ym === bulanPosisiFilter)
-      ? `Tabel disaring ke ${titikFokus.namaPanjang} (klik lagi untuk lepas)`
-      : 'Klik bulan pada grafik untuk menyaring tabel';
+      ? tampilkanHeaderToggle
+        ? `Tabel disaring ke ${titikFokus.namaPanjang} (klik lagi untuk lepas)`
+        : `Fokus pada ${titikFokus.namaPanjang} (klik lagi untuk lepas)`
+      : tampilkanHeaderToggle
+      ? 'Klik bulan pada grafik untuk menyaring tabel'
+      : 'Klik bulan pada grafik untuk menyorot & saring';
 
   // Cincin Komposisi Status (Activity Rings)
   const ringsUtama: RingItemConfig[] = [
@@ -462,7 +468,9 @@ export default function ChartsSection({
     stats.total === 0
       ? 'Belum ada data berkas OPNAME yang tersedia untuk ditampilkan.'
       : activeFilterRing
-      ? `Menyaring tabel ke ${activeFilterRing.label} (${activeFilterRing.jumlah.toLocaleString('id-ID')} berkas). Klik lagi untuk lepas.`
+      ? tampilkanHeaderToggle
+        ? `Menyaring tabel ke ${activeFilterRing.label} (${activeFilterRing.jumlah.toLocaleString('id-ID')} berkas). Klik lagi untuk lepas.`
+        : `Menyaring grafik ke ${activeFilterRing.label} (${activeFilterRing.jumlah.toLocaleString('id-ID')} berkas). Klik lagi untuk lepas.`
       : modeRing === 'UTAMA'
       ? 'Proporsi berkas Proses SPP, selesai PHP, dan selesai LOKET dari total berkas. Klik ring untuk saring.'
       : 'Kelompok status tambahan: Disurati & Ditutup, SP BA & 307, serta Bermasalah. Klik ring untuk saring.';
@@ -491,37 +499,39 @@ export default function ChartsSection({
 
   return (
     <>
-      <div id="bar-kontrol-grafik" className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <span className="w-1.5 h-4 rounded-full bg-brand-blue" />
-          <span id="lbl-status-seksi-grafik">
-            {grafikTampil
-              ? 'Grafik & Filter Cepat Status'
-              : 'Grafik & filter cepat status disembunyikan'}
-          </span>
-        </div>
-        <button
-          type="button"
-          id="btn-toggle-grafik"
-          onClick={onToggleGrafik}
-          className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/80 shadow-xs text-[12px] font-semibold text-slate-700 flex items-center gap-2 shrink-0 w-fit transition-smooth"
-        >
-          <svg
-            className="w-4 h-4 text-brand-blue"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
+      {tampilkanHeaderToggle && (
+        <div id="bar-kontrol-grafik" className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+            <span className="w-1.5 h-4 rounded-full bg-brand-blue" />
+            <span id="lbl-status-seksi-grafik">
+              {grafikTampil
+                ? 'Grafik & Filter Cepat Status'
+                : 'Grafik & filter cepat status disembunyikan'}
+            </span>
+          </div>
+          <button
+            type="button"
+            id="btn-toggle-grafik"
+            onClick={onToggleGrafik}
+            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/80 shadow-xs text-[12px] font-semibold text-slate-700 flex items-center gap-2 shrink-0 w-fit transition-smooth"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v18h18M7 14l4-4 4 4 5-6" />
-          </svg>
-          <span id="lbl-toggle-grafik">
-            {grafikTampil ? 'Sembunyikan Grafik' : 'Tampilkan Grafik'}
-          </span>
-        </button>
-      </div>
+            <svg
+              className="w-4 h-4 text-brand-blue"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v18h18M7 14l4-4 4 4 5-6" />
+            </svg>
+            <span id="lbl-toggle-grafik">
+              {grafikTampil ? 'Sembunyikan Grafik' : 'Tampilkan Grafik'}
+            </span>
+          </button>
+        </div>
+      )}
 
-      {grafikTampil && (
+      {(!tampilkanHeaderToggle || grafikTampil) && (
         <div id="grafik-collapsible-area" className="space-y-6">
           {/* Strip Filter Status */}
           <section
@@ -553,7 +563,9 @@ export default function ChartsSection({
                 })}
               </div>
               <span className="text-[11.5px] font-medium text-slate-400 hidden xl:inline shrink-0">
-                Klik status untuk saring grafik &amp; tabel
+                {tampilkanHeaderToggle
+                  ? 'Klik status untuk saring grafik & tabel'
+                  : 'Klik status untuk menyaring grafik'}
               </span>
             </div>
           </section>

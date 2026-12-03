@@ -4,13 +4,11 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { useSearchParams } from 'next/navigation';
 import { useAppShell } from '@/components/AppShell';
 import BerkasDetailDrawer from '@/components/BerkasDetailDrawer';
-import ChartsSection from '@/components/ChartsSection';
 import DataLoadErrorCard from '@/components/DataLoadErrorCard';
 import KpiCardsSection from '@/components/KpiCardsSection';
 import KpiListModal from '@/components/KpiListModal';
 import PantauTableSection from '@/components/PantauTableSection';
 import {
-  BULAN_PANJANG,
   DEFAULT_PEMETAAN_STATUS,
   DEFAULT_TAMPILAN_KOLOM_USER,
   STATUS_STANDAR_LIST,
@@ -44,7 +42,6 @@ import {
 import type {
   BerkasRecord,
   PemetaanStatus,
-  RentangGrafik,
   RiwayatUnggahanItem,
   StatistikData,
   TampilanKolomUser,
@@ -77,6 +74,10 @@ function normalisasiKondisiParam(raw: string | null, korsubRaw?: string | null):
   return raw;
 }
 
+function normalisasiBulanParam(raw: string | null): string | null {
+  return raw && /^\d{4}-\d{2}$/.test(raw) ? raw : null;
+}
+
 function PantauContent({ apiBase }: { apiBase: string }) {
   const searchParams = useSearchParams();
   const { peran, showToast, setShellMeta, navigateTo } = useAppShell();
@@ -106,16 +107,12 @@ function PantauContent({ apiBase }: { apiBase: string }) {
   const [irisanDonatAktif, setIrisanDonatAktif] = useState<string | null>(
     () => searchParams.get('donat') || null
   );
-  const [donatSegmenDipilih, setDonatSegmenDipilih] = useState<string>('SPP');
   const [statusFilter, setStatusFilter] = useState<string>(
     () => normalisasiStatusParam(searchParams.get('status'))
   );
-  const [grafikTampil, setGrafikTampil] = useState(true);
-  const [garisTotalTampil, setGarisTotalTampil] = useState(true);
-  const [garisSelesaiTampil, setGarisSelesaiTampil] = useState(true);
-  const [garisAktifTampil, setGarisAktifTampil] = useState(true);
-  const [rentangGrafikTren, setRentangGrafikTren] = useState<RentangGrafik>('6B');
-  const [bulanPosisiFilter, setBulanPosisiFilter] = useState<string | null>(null);
+  const [bulanPosisiFilter, setBulanPosisiFilter] = useState<string | null>(
+    () => normalisasiBulanParam(searchParams.get('bulan'))
+  );
   const [periodeBulanDari, setPeriodeBulanDari] = useState<string>('');
   const [periodeBulanSampai, setPeriodeBulanSampai] = useState<string>('');
   const [kataKunci, setKataKunci] = useState(() => searchParams.get('q') || '');
@@ -159,20 +156,11 @@ function PantauContent({ apiBase }: { apiBase: string }) {
   useEffect(() => {
     if (isFirstSearchEffectRef.current) {
       isFirstSearchEffectRef.current = false;
-      if (searchParams.get('grafik') === '1') {
-        setGrafikTampil(true);
-        setTimeout(() => {
-          const el = document.getElementById('bar-kontrol-grafik');
-          if (el && el.scrollIntoView) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 150);
-      }
       return;
     }
 
     setKartuKpiAktif(null);
-    setBulanPosisiFilter(null);
+    setBulanPosisiFilter(normalisasiBulanParam(searchParams.get('bulan')));
     setKataKunci(searchParams.get('q') || '');
     setKondisiKhusus(
       normalisasiKondisiParam(searchParams.get('kondisi'), searchParams.get('korsub'))
@@ -187,16 +175,6 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     setDesaFilter(searchParams.get('desa') || 'ALL');
     setModeUrutPantau((searchParams.get('urut') as UrutanBerkas) || 'DEFAULT');
     setHalamanTabel(1);
-
-    if (searchParams.get('grafik') === '1') {
-      setGrafikTampil(true);
-      setTimeout(() => {
-        const el = document.getElementById('bar-kontrol-grafik');
-        if (el && el.scrollIntoView) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 150);
-    }
   }, [searchParams]);
 
   useEffect(() => {
@@ -431,79 +409,77 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     [daftarBerkas]
   );
 
-  const filterDataPantau = useCallback(
-    (abaikanBulan: boolean) => {
-      const q = kataKunci.trim().toLowerCase();
-      return daftarBerkas.filter((b) => {
-        const nomorGabung = `${b.noBerkas}/${b.tahun}`.toLowerCase();
-        const cocokCari =
-          !q ||
-          nomorGabung.includes(q) ||
-          String(b.noBerkas).toLowerCase().includes(q) ||
-          String(b.noBerkasUkur || '').toLowerCase().includes(q) ||
-          String(b.nonUkur || '').toLowerCase().includes(q) ||
-          String(b.nama).toLowerCase().includes(q) ||
-          String(b.namaPU || '').toLowerCase().includes(q) ||
-          String(b.namaPG || '').toLowerCase().includes(q) ||
-          String(b.desa || '').toLowerCase().includes(q) ||
-          String(b.statusStandar || '').toLowerCase().includes(q) ||
-          formatLabelStatus(b.statusStandar).toLowerCase().includes(q);
+  const filterDataPantau = useCallback(() => {
+    const q = kataKunci.trim().toLowerCase();
+    return daftarBerkas.filter((b) => {
+      const nomorGabung = `${b.noBerkas}/${b.tahun}`.toLowerCase();
+      const cocokCari =
+        !q ||
+        nomorGabung.includes(q) ||
+        String(b.noBerkas).toLowerCase().includes(q) ||
+        String(b.noBerkasUkur || '').toLowerCase().includes(q) ||
+        String(b.nonUkur || '').toLowerCase().includes(q) ||
+        String(b.nama).toLowerCase().includes(q) ||
+        String(b.namaPU || '').toLowerCase().includes(q) ||
+        String(b.namaPG || '').toLowerCase().includes(q) ||
+        String(b.desa || '').toLowerCase().includes(q) ||
+        String(b.statusStandar || '').toLowerCase().includes(q) ||
+        formatLabelStatus(b.statusStandar).toLowerCase().includes(q);
 
-        let cocokKpi = true;
-        if (kartuKpiAktif === 'SPP') cocokKpi = b.statusStandar === 'Diproses SPP';
-        else if (kartuKpiAktif === 'DISURATI_TUTUP') {
-          cocokKpi = b.statusStandar === 'Disurati' || b.statusStandar === 'Ditutup';
-        } else if (kartuKpiAktif === 'SELESAI_GROUP') {
-          cocokKpi = b.statusStandar === 'LOKET' || b.statusStandar === 'PHP';
-        } else if (kartuKpiAktif === 'BELUM_SELESAI') {
-          cocokKpi = !adalahStatusTuntas(b.statusStandar);
-        }
+      let cocokKpi = true;
+      if (kartuKpiAktif === 'SPP') cocokKpi = b.statusStandar === 'Diproses SPP';
+      else if (kartuKpiAktif === 'DISURATI_TUTUP') {
+        cocokKpi = b.statusStandar === 'Disurati' || b.statusStandar === 'Ditutup';
+      } else if (kartuKpiAktif === 'SELESAI_GROUP') {
+        cocokKpi = b.statusStandar === 'LOKET' || b.statusStandar === 'PHP';
+      } else if (kartuKpiAktif === 'BELUM_SELESAI') {
+        cocokKpi = !adalahStatusTuntas(b.statusStandar);
+      }
 
-        let cocokDonat = true;
-        if (irisanDonatAktif === 'SPP') cocokDonat = b.statusStandar === 'Diproses SPP';
-        else if (irisanDonatAktif === 'PHP') cocokDonat = b.statusStandar === 'PHP';
-        else if (irisanDonatAktif === 'LOKET') cocokDonat = b.statusStandar === 'LOKET';
-        else if (irisanDonatAktif === 'DISURATI_TUTUP') {
-          cocokDonat = b.statusStandar === 'Disurati' || b.statusStandar === 'Ditutup';
-        } else if (irisanDonatAktif === 'SP_BA_307') {
-          cocokDonat = b.statusStandar === 'SP BA' || b.statusStandar === '307';
-        } else if (irisanDonatAktif === 'MASALAH_LAIN') {
-          cocokDonat = b.statusStandar === 'Bermasalah' || b.statusStandar === 'Lainnya';
-        }
+      let cocokDonat = true;
+      if (irisanDonatAktif === 'SPP') cocokDonat = b.statusStandar === 'Diproses SPP';
+      else if (irisanDonatAktif === 'PHP') cocokDonat = b.statusStandar === 'PHP';
+      else if (irisanDonatAktif === 'LOKET') cocokDonat = b.statusStandar === 'LOKET';
+      else if (irisanDonatAktif === 'DISURATI_TUTUP') {
+        cocokDonat = b.statusStandar === 'Disurati' || b.statusStandar === 'Ditutup';
+      } else if (irisanDonatAktif === 'SP_BA_307') {
+        cocokDonat = b.statusStandar === 'SP BA' || b.statusStandar === '307';
+      } else if (irisanDonatAktif === 'MASALAH_LAIN') {
+        cocokDonat = b.statusStandar === 'Bermasalah' || b.statusStandar === 'Lainnya';
+      }
 
-        const cocokStatus = statusFilter === 'ALL' || b.statusStandar === statusFilter;
-        const cocokKec = kecamatan === 'ALL' || b.kecamatan === kecamatan;
-        const cocokDesa =
-          desaFilter === 'ALL' || normalisasiNamaTeks(b.desa || '') === desaFilter;
-        const cocokPerm = permohonan === 'ALL' || b.permohonan === permohonan;
-        const cocokPet = petugas === 'ALL' || b.petugas === petugas;
+      const cocokStatus = statusFilter === 'ALL' || b.statusStandar === statusFilter;
+      const cocokKec = kecamatan === 'ALL' || b.kecamatan === kecamatan;
+      const cocokDesa =
+        desaFilter === 'ALL' || normalisasiNamaTeks(b.desa || '') === desaFilter;
+      const cocokPerm = permohonan === 'ALL' || b.permohonan === permohonan;
+      const cocokPet = petugas === 'ALL' || b.petugas === petugas;
 
-        let cocokPU = true;
-        if (namaPUFilter !== 'ALL') {
-          const puNorm = normalisasiNamaTeks(b.namaPU || '');
-          const adalahBerkasUkur = Boolean(b.noBerkasUkur || !b.nonUkur);
-          cocokPU =
-            namaPUFilter === 'TANPA_PU' ? !puNorm : adalahBerkasUkur && puNorm === namaPUFilter;
-        }
+      let cocokPU = true;
+      if (namaPUFilter !== 'ALL') {
+        const puNorm = normalisasiNamaTeks(b.namaPU || '');
+        const adalahBerkasUkur = Boolean(b.noBerkasUkur || !b.nonUkur);
+        cocokPU =
+          namaPUFilter === 'TANPA_PU' ? !puNorm : adalahBerkasUkur && puNorm === namaPUFilter;
+      }
 
-        let cocokPG = true;
-        if (namaPGFilter !== 'ALL') {
-          const pgNorm = normalisasiNamaTeks(b.namaPG || '');
-          cocokPG = namaPGFilter === 'TANPA_PG' ? !pgNorm : pgNorm === namaPGFilter;
-        }
+      let cocokPG = true;
+      if (namaPGFilter !== 'ALL') {
+        const pgNorm = normalisasiNamaTeks(b.namaPG || '');
+        cocokPG = namaPGFilter === 'TANPA_PG' ? !pgNorm : pgNorm === namaPGFilter;
+      }
 
-        const cocokKorsub = cocokFilterVerifikasiKorsub(b, verifikasiKorsubFilter);
+      const cocokKorsub = cocokFilterVerifikasiKorsub(b, verifikasiKorsubFilter);
 
-        const cocokPeriode = cocokRentangBulan(
-          b.tanggalPosisiISO,
-          periodeBulanDari,
-          periodeBulanSampai
-        );
-        const cocokBulan =
-          abaikanBulan ||
-          !bulanPosisiFilter ||
-          (adalahTanggalISOValid(b.tanggalPosisiISO) &&
-            b.tanggalPosisiISO.slice(0, 7) === bulanPosisiFilter);
+      const cocokPeriode = cocokRentangBulan(
+        b.tanggalPosisiISO,
+        periodeBulanDari,
+        periodeBulanSampai
+      );
+      const cocokBulan =
+        !bulanPosisiFilter ||
+        (adalahTanggalISOValid(b.tanggalPosisiISO) &&
+          b.tanggalPosisiISO.slice(0, 7) === bulanPosisiFilter);
 
         let cocokKhusus = true;
         if (kondisiKhusus === 'SELESAI_LOKET_PHP') {
@@ -545,34 +521,28 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           cocokPeriode &&
           cocokBulan &&
           cocokKhusus
-        );
-      });
-    },
-    [
-      daftarBerkas,
-      kataKunci,
-      kartuKpiAktif,
-      irisanDonatAktif,
-      statusFilter,
-      kecamatan,
-      desaFilter,
-      permohonan,
-      petugas,
-      namaPUFilter,
-      namaPGFilter,
-      verifikasiKorsubFilter,
-      periodeBulanDari,
-      periodeBulanSampai,
-      bulanPosisiFilter,
-      kondisiKhusus,
-    ]
-  );
+      );
+    });
+  }, [
+    daftarBerkas,
+    kataKunci,
+    kartuKpiAktif,
+    irisanDonatAktif,
+    statusFilter,
+    kecamatan,
+    desaFilter,
+    permohonan,
+    petugas,
+    namaPUFilter,
+    namaPGFilter,
+    verifikasiKorsubFilter,
+    periodeBulanDari,
+    periodeBulanSampai,
+    bulanPosisiFilter,
+    kondisiKhusus,
+  ]);
 
-  const dataTersaringTanpaBulan = useMemo(() => filterDataPantau(true), [filterDataPantau]);
-  const dataTersaringPenuh = useMemo(
-    () => (bulanPosisiFilter ? filterDataPantau(false) : dataTersaringTanpaBulan),
-    [bulanPosisiFilter, dataTersaringTanpaBulan, filterDataPantau]
-  );
+  const dataTersaringPenuh = useMemo(() => filterDataPantau(), [filterDataPantau]);
   const dataTersaringTerurut = useMemo(
     () => urutkanDaftarBerkas(dataTersaringPenuh, modeUrutPantau),
     [dataTersaringPenuh, modeUrutPantau]
@@ -767,81 +737,6 @@ function PantauContent({ apiBase }: { apiBase: string }) {
           }}
           onUbahHalaman={(delta) => setHalamanTabel((p) => p + delta)}
           onBukaRincian={bukaRincianBerkas}
-        />
-
-        <ChartsSection
-          stats={stats}
-          dataUntukTren={dataTersaringTanpaBulan}
-          grafikTampil={grafikTampil}
-          statusFilter={statusFilter}
-          kartuKpiAktif={kartuKpiAktif}
-          irisanDonatAktif={irisanDonatAktif}
-          donatSegmenDipilih={donatSegmenDipilih}
-          bulanPosisiFilter={bulanPosisiFilter}
-          periodeBulanDari={periodeBulanDari}
-          periodeBulanSampai={periodeBulanSampai}
-          rentangGrafikTren={rentangGrafikTren}
-          garisTotalTampil={garisTotalTampil}
-          garisSelesaiTampil={garisSelesaiTampil}
-          garisAktifTampil={garisAktifTampil}
-          onToggleGrafik={() => setGrafikTampil((g) => !g)}
-          onPilihStatusStrip={(st) => {
-            setKartuKpiAktif(null);
-            setIrisanDonatAktif(null);
-            setStatusFilter((prev) => (prev === st ? 'ALL' : st));
-            setHalamanTabel(1);
-          }}
-          onUbahRentangTren={(r) => setRentangGrafikTren(r)}
-          onToggleGarisTren={(jenis) => {
-            if (jenis === 'total') {
-              const next = !garisTotalTampil;
-              if (!next && !garisSelesaiTampil && !garisAktifTampil) return;
-              setGarisTotalTampil(next);
-            } else if (jenis === 'selesai') {
-              const next = !garisSelesaiTampil;
-              if (!garisTotalTampil && !next && !garisAktifTampil) {
-                setGarisTotalTampil(true);
-              }
-              setGarisSelesaiTampil(next);
-            } else {
-              const next = !garisAktifTampil;
-              if (!garisTotalTampil && !garisSelesaiTampil && !next) {
-                setGarisTotalTampil(true);
-              }
-              setGarisAktifTampil(next);
-            }
-          }}
-          onKlikBulanTren={(ym) => {
-            const next = bulanPosisiFilter === ym ? null : ym;
-            setBulanPosisiFilter(next);
-            setHalamanTabel(1);
-            if (next) {
-              const [th, bl] = ym.split('-');
-              const nm = `${BULAN_PANJANG[Number(bl) - 1] || bl} ${th}`;
-              showToast(`Menampilkan berkas dengan TGL POSISI bulan ${nm}.`);
-            } else {
-              showToast('Filter bulan grafik dihapus.');
-            }
-          }}
-          onHapusFocusTren={() => {
-            if (bulanPosisiFilter) setBulanPosisiFilter(null);
-            else if (periodeBulanDari || periodeBulanSampai) {
-              setPeriodeBulanDari('');
-              setPeriodeBulanSampai('');
-            } else {
-              setKartuKpiAktif(null);
-              setIrisanDonatAktif(null);
-              setStatusFilter('ALL');
-            }
-            setHalamanTabel(1);
-          }}
-          onPilihIrisanDonat={(kode) => {
-            setDonatSegmenDipilih(kode);
-            setIrisanDonatAktif((prev) => (prev === kode ? null : kode));
-            setKartuKpiAktif(null);
-            setStatusFilter('ALL');
-            setHalamanTabel(1);
-          }}
         />
       </div>
 

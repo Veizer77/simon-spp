@@ -15,6 +15,7 @@ export type HalamanAktif =
   | 'beranda'
   | 'pantau'
   | 'rekap'
+  | 'grafik'
   | 'kelola'
   | 'unggah'
   | 'riwayat'

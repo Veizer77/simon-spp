@@ -25,6 +25,7 @@ const ROUTE_MAP: Record<HalamanAktif, string> = {
   beranda: '/',
   pantau: '/pantau',
   rekap: '/rekap',
+  grafik: '/grafik',
   kelola: '/admin/kelola',
   unggah: '/admin/unggah',
   riwayat: '/admin/riwayat',
@@ -36,8 +37,10 @@ function pathnameToHalaman(pathname: string): HalamanAktif {
   if (pathname.startsWith('/admin/beranda')) return 'beranda';
   if (pathname.startsWith('/admin/pantau')) return 'pantau';
   if (pathname.startsWith('/admin/rekap')) return 'rekap';
+  if (pathname.startsWith('/admin/grafik')) return 'grafik';
   if (pathname.startsWith('/pantau')) return 'pantau';
   if (pathname.startsWith('/rekap')) return 'rekap';
+  if (pathname.startsWith('/grafik')) return 'grafik';
   if (pathname.startsWith('/admin/kelola')) return 'kelola';
   if (pathname.startsWith('/admin/unggah')) return 'unggah';
   if (pathname.startsWith('/admin/riwayat')) return 'riwayat';
@@ -143,7 +146,10 @@ export default function AppShell({
       }
       const base =
         peran === 'ADMIN' &&
-        (halaman === 'beranda' || halaman === 'pantau' || halaman === 'rekap')
+        (halaman === 'beranda' ||
+          halaman === 'pantau' ||
+          halaman === 'rekap' ||
+          halaman === 'grafik')
           ? `/admin/${halaman}`
           : ROUTE_MAP[halaman] || '/';
       router.push(query ? `${base}?${query}` : base);
