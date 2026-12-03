@@ -90,13 +90,8 @@ export function adalahKasiBelumSelesai(b: BerkasRecord): boolean {
 
 export const LABEL_FILTER_KORSUB: Record<FilterVerifikasiKorsub, string> = {
   ALL: 'Semua Verifikasi KORSUB',
-  SUDAH_KORSUB: 'Sudah Verifikasi KORSUB',
   TEMATIK: 'Korsub Tematik',
   SURVEI: 'Korsub Survei',
-  HANYA_TEMATIK: 'Hanya Korsub Tematik',
-  HANYA_SURVEI: 'Hanya Korsub Survei',
-  KEDUANYA: 'Tematik & Survei',
-  BELUM_KORSUB: 'Belum Verifikasi KORSUB',
 };
 
 export function cocokFilterVerifikasiKorsub(b: BerkasRecord, filter: string): boolean {
@@ -104,20 +99,10 @@ export function cocokFilterVerifikasiKorsub(b: BerkasRecord, filter: string): bo
   const adaTematik = Boolean(String(b.korsubTematikISO || '').trim());
   const adaSurvei = Boolean(String(b.korsubSurveiISO || '').trim());
   switch (filter) {
-    case 'SUDAH_KORSUB':
-      return adaTematik || adaSurvei;
     case 'TEMATIK':
       return adaTematik;
     case 'SURVEI':
       return adaSurvei;
-    case 'HANYA_TEMATIK':
-      return adaTematik && !adaSurvei;
-    case 'HANYA_SURVEI':
-      return !adaTematik && adaSurvei;
-    case 'KEDUANYA':
-      return adaTematik && adaSurvei;
-    case 'BELUM_KORSUB':
-      return !adaTematik && !adaSurvei;
     default:
       return true;
   }
@@ -126,37 +111,17 @@ export function cocokFilterVerifikasiKorsub(b: BerkasRecord, filter: string): bo
 export function hitungRingkasanFilterKorsub(
   daftarBerkas: BerkasRecord[]
 ): RingkasanFilterKorsub {
-  let sudahKorsub = 0;
   let tematik = 0;
   let survei = 0;
-  let hanyaTematik = 0;
-  let hanyaSurvei = 0;
-  let keduanya = 0;
-  let belumKorsub = 0;
 
   for (const b of daftarBerkas) {
-    const adaTematik = Boolean(String(b.korsubTematikISO || '').trim());
-    const adaSurvei = Boolean(String(b.korsubSurveiISO || '').trim());
-    if (adaTematik) tematik += 1;
-    if (adaSurvei) survei += 1;
-    if (adaTematik || adaSurvei) {
-      sudahKorsub += 1;
-      if (adaTematik && adaSurvei) keduanya += 1;
-      else if (adaTematik) hanyaTematik += 1;
-      else hanyaSurvei += 1;
-    } else {
-      belumKorsub += 1;
-    }
+    if (String(b.korsubTematikISO || '').trim()) tematik += 1;
+    if (String(b.korsubSurveiISO || '').trim()) survei += 1;
   }
 
   return {
-    sudahKorsub,
     tematik,
     survei,
-    hanyaTematik,
-    hanyaSurvei,
-    keduanya,
-    belumKorsub,
   };
 }
 

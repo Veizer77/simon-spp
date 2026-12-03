@@ -133,13 +133,9 @@ export default function RekapPageClient({
         router.push(`${pantauBase}?${params.toString()}`);
       }}
       onLihatTahapan={(kodeTahapan) => {
-        if (kodeTahapan === 'VERIFIKASI_KORSUB') {
-          router.push(`${pantauBase}?korsub=SUDAH_KORSUB&urut=TERLAMA_POSISI`);
-        } else {
-          router.push(
-            `${pantauBase}?kondisi=${encodeURIComponent(kodeTahapan)}&urut=TERLAMA_POSISI`
-          );
-        }
+        router.push(
+          `${pantauBase}?kondisi=${encodeURIComponent(kodeTahapan)}&urut=TERLAMA_POSISI`
+        );
       }}
       onToast={showToast}
     />

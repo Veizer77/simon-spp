@@ -65,8 +65,15 @@ function normalisasiStatusParam(raw: string | null): string {
   return raw === 'Proses SPP' ? 'Diproses SPP' : raw;
 }
 
-function normalisasiKondisiParam(raw: string | null): string {
-  if (!raw || raw === 'LEBIH_14_HARI') return 'ALL';
+function normalisasiKorsubParam(raw: string | null): string {
+  if (raw === 'TEMATIK' || raw === 'SURVEI') return raw;
+  return 'ALL';
+}
+
+function normalisasiKondisiParam(raw: string | null, korsubRaw?: string | null): string {
+  if (!raw || raw === 'LEBIH_14_HARI') {
+    return korsubRaw === 'SUDAH_KORSUB' ? 'VERIFIKASI_KORSUB' : 'ALL';
+  }
   return raw;
 }
 
@@ -129,10 +136,10 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     () => searchParams.get('pg') || 'ALL'
   );
   const [verifikasiKorsubFilter, setVerifikasiKorsubFilter] = useState(
-    () => searchParams.get('korsub') || 'ALL'
+    () => normalisasiKorsubParam(searchParams.get('korsub'))
   );
   const [kondisiKhusus, setKondisiKhusus] = useState(
-    () => normalisasiKondisiParam(searchParams.get('kondisi'))
+    () => normalisasiKondisiParam(searchParams.get('kondisi'), searchParams.get('korsub'))
   );
   const [modeUrutPantau, setModeUrutPantau] = useState<UrutanBerkas>(
     () => (searchParams.get('urut') as UrutanBerkas) || 'DEFAULT'
@@ -167,12 +174,14 @@ function PantauContent({ apiBase }: { apiBase: string }) {
     setKartuKpiAktif(null);
     setBulanPosisiFilter(null);
     setKataKunci(searchParams.get('q') || '');
-    setKondisiKhusus(normalisasiKondisiParam(searchParams.get('kondisi')));
+    setKondisiKhusus(
+      normalisasiKondisiParam(searchParams.get('kondisi'), searchParams.get('korsub'))
+    );
     setStatusFilter(normalisasiStatusParam(searchParams.get('status')));
     setIrisanDonatAktif(searchParams.get('donat') || null);
     setNamaPUFilter(searchParams.get('pu') || 'ALL');
     setNamaPGFilter(searchParams.get('pg') || 'ALL');
-    setVerifikasiKorsubFilter(searchParams.get('korsub') || 'ALL');
+    setVerifikasiKorsubFilter(normalisasiKorsubParam(searchParams.get('korsub')));
     setPermohonan(searchParams.get('permohonan') || 'ALL');
     setKecamatan(searchParams.get('kecamatan') || 'ALL');
     setDesaFilter(searchParams.get('desa') || 'ALL');

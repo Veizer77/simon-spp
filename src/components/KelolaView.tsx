@@ -630,26 +630,11 @@ export default function KelolaView({
               className="select-clean w-full sm:w-auto sm:max-w-[235px] py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200/70 text-xs leading-4 font-semibold text-slate-700 focus:outline-none focus:border-brand-blue cursor-pointer"
             >
               <option value="ALL">Semua Verifikasi KORSUB</option>
-              <option value="SUDAH_KORSUB">
-                {`Sudah Verifikasi KORSUB (${ringkasanKorsub.sudahKorsub.toLocaleString('id-ID')})`}
-              </option>
               <option value="TEMATIK">
                 {`Korsub Tematik (${ringkasanKorsub.tematik.toLocaleString('id-ID')})`}
               </option>
               <option value="SURVEI">
                 {`Korsub Survei (${ringkasanKorsub.survei.toLocaleString('id-ID')})`}
-              </option>
-              <option value="HANYA_TEMATIK">
-                {`Hanya Korsub Tematik (${ringkasanKorsub.hanyaTematik.toLocaleString('id-ID')})`}
-              </option>
-              <option value="HANYA_SURVEI">
-                {`Hanya Korsub Survei (${ringkasanKorsub.hanyaSurvei.toLocaleString('id-ID')})`}
-              </option>
-              <option value="KEDUANYA">
-                {`Tematik & Survei (${ringkasanKorsub.keduanya.toLocaleString('id-ID')})`}
-              </option>
-              <option value="BELUM_KORSUB">
-                {`Belum Verifikasi KORSUB (${ringkasanKorsub.belumKorsub.toLocaleString('id-ID')})`}
               </option>
             </select>
 

@@ -32,24 +32,11 @@ export type UrutanBerkas =
   | 'NO_BERKAS_ASC'
   | 'NO_BERKAS_DESC';
 
-export type FilterVerifikasiKorsub =
-  | 'ALL'
-  | 'SUDAH_KORSUB'
-  | 'TEMATIK'
-  | 'SURVEI'
-  | 'HANYA_TEMATIK'
-  | 'HANYA_SURVEI'
-  | 'KEDUANYA'
-  | 'BELUM_KORSUB';
+export type FilterVerifikasiKorsub = 'ALL' | 'TEMATIK' | 'SURVEI';
 
 export interface RingkasanFilterKorsub {
-  sudahKorsub: number;
   tematik: number;
   survei: number;
-  hanyaTematik: number;
-  hanyaSurvei: number;
-  keduanya: number;
-  belumKorsub: number;
 }
 
 export interface TahapanBerkas {
