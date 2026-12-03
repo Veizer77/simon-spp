@@ -184,7 +184,6 @@ export default function PantauTableSection({
     startScrollLeft: 0,
     dragged: false,
   });
-  const [filterLanjutanTerbuka, setFilterLanjutanTerbuka] = useState(false);
   const [scrollLeft, setScrollLeft] = useState(0);
   const [maxScrollX, setMaxScrollX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -195,14 +194,6 @@ export default function PantauTableSection({
   } | null>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
   const { pinnedIds, isPinned, togglePin, clearPins } = usePinDaftar('berkas');
-
-  const jumlahFilterLanjutan =
-    (kecamatan !== 'ALL' ? 1 : 0) +
-    (desaFilter !== 'ALL' ? 1 : 0) +
-    (permohonan !== 'ALL' ? 1 : 0) +
-    (petugas !== 'ALL' ? 1 : 0) +
-    (kondisiKhusus !== 'ALL' ? 1 : 0) +
-    (periodeBulanDari || periodeBulanSampai ? 1 : 0);
 
   const bagianKet: string[] = [];
   const namaKpiMap: Record<string, string> = {
@@ -563,9 +554,9 @@ export default function PantauTableSection({
         </div>
       </div>
 
-      {/* Bilah Saring Utama (Ringkas & Cepat) */}
-      <div className="space-y-3 pt-1">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(220px,1.55fr)_repeat(4,minmax(0,1fr))_auto] gap-2.5 items-center">
+      {/* Bilah Saring Lengkap (Semua Filter Langsung Terbuka) */}
+      <div className="space-y-2.5 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-[minmax(200px,1.45fr)_repeat(4,minmax(0,1fr))] gap-2.5 items-center">
           <div className="min-w-0 relative flex items-center h-11 bg-[#F4F7FB] rounded-xl px-3.5 border border-slate-200/70 focus-within:border-brand-blue focus-within:bg-white transition-smooth">
             <svg
               className="w-4 h-4 text-slate-400 mr-2.5 shrink-0"
@@ -680,153 +671,112 @@ export default function PantauTableSection({
               </option>
             </select>
           </div>
+        </div>
 
-          <div className="shrink-0">
-            <button
-              type="button"
-              id="btn-toggle-filter-lanjutan"
-              onClick={() => setFilterLanjutanTerbuka((v) => !v)}
-              className={`w-full h-11 px-3.5 rounded-xl border text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-smooth whitespace-nowrap ${
-                filterLanjutanTerbuka || jumlahFilterLanjutan > 0
-                  ? 'bg-blue-50 border-brand-blue/40 text-brand-blue'
-                  : 'bg-[#F4F7FB] hover:bg-slate-100 border-slate-200/70 text-slate-700'
-              }`}
+        <div className="grid grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-5 gap-2.5 items-center">
+          <div className="min-w-0">
+            <select
+              id="saring-kecamatan"
+              value={kecamatan}
+              onChange={(e) => onKecamatanChange(e.target.value)}
+              aria-label="Saring berdasarkan Kecamatan"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
             >
-              <svg
-                className="w-4 h-4 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
-                />
-              </svg>
-              <span>Filter Lanjutan</span>
-              {jumlahFilterLanjutan > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-brand-blue text-white text-[10.5px] font-bold leading-none tabular-nums">
-                  {jumlahFilterLanjutan}
-                </span>
-              )}
-            </button>
+              <option value="ALL">Semua Kecamatan</option>
+              {opsiKecamatan.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0">
+            <select
+              id="saring-desa"
+              value={desaFilter}
+              onChange={(e) => onDesaChange(e.target.value)}
+              aria-label="Saring berdasarkan Nama Desa"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+            >
+              <option value="ALL">
+                {kecamatan !== 'ALL' ? `Semua Desa (${kecamatan})` : 'Semua Desa'}
+              </option>
+              {opsiDesa.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0">
+            <select
+              id="saring-permohonan"
+              value={permohonan}
+              onChange={(e) => onPermohonanChange(e.target.value)}
+              aria-label="Saring berdasarkan Jenis Permohonan"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+            >
+              <option value="ALL">Semua Jenis Permohonan</option>
+              {opsiPermohonan.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0">
+            <select
+              id="saring-petugas"
+              value={petugas}
+              onChange={(e) => onPetugasChange(e.target.value)}
+              aria-label="Saring berdasarkan Nama Petugas"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+            >
+              <option value="ALL">Semua Petugas</option>
+              {opsiPetugas.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0">
+            <select
+              id="saring-khusus"
+              value={kondisiKhusus}
+              onChange={(e) => onKondisiKhususChange(e.target.value)}
+              aria-label="Saring berdasarkan Kondisi Khusus"
+              className="select-clean w-full py-[11px] px-3 rounded-xl bg-[#F4F7FB] border border-slate-200/70 text-[13px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white transition-smooth cursor-pointer"
+            >
+              <option value="ALL">Semua Kondisi</option>
+              <option value="SELESAI_LOKET_PHP">Selesai (LOKET &amp; PHP)</option>
+              <option value="BELUM_SELESAI_NON_LOKET_PHP">
+                Belum Selesai (Selain LOKET &amp; PHP)
+              </option>
+              <option value="BELUM_SETOR_PU">1. SPK &amp; Pengukuran (PU)</option>
+              <option value="PROSES_PG">2. Pemetaan (PG)</option>
+              <option value="VERIFIKASI_KORSUB">3. Verifikasi KORSUB (Tematik / Survei)</option>
+              <option value="ANTRE_KASI">4. Pemeriksaan &amp; Persetujuan Kasi</option>
+              <option value="KASI_BELUM_SELESAI">5. Siap Serah (307 / LOKET / PHP)</option>
+              <option value="DATA_JANGGAL">Tahun / Tanggal Janggal</option>
+              <option value="TIDAK_DI_UNGGAHAN">Tidak Ada di Unggahan Terakhir</option>
+              <option value="BERKAS_GANDA">Berkas Ganda</option>
+            </select>
           </div>
         </div>
 
-        {/* Panel Filter Lanjutan (Collapsible agar tampilan tetap ringkas) */}
-        {filterLanjutanTerbuka && (
-          <div
-            id="panel-filter-lanjutan"
-            className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-              <div>
-                <select
-                  id="saring-kecamatan"
-                  value={kecamatan}
-                  onChange={(e) => onKecamatanChange(e.target.value)}
-                  aria-label="Saring berdasarkan Kecamatan"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
-                >
-                  <option value="ALL">Semua Kecamatan</option>
-                  {opsiKecamatan.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <select
-                  id="saring-desa"
-                  value={desaFilter}
-                  onChange={(e) => onDesaChange(e.target.value)}
-                  aria-label="Saring berdasarkan Nama Desa"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
-                >
-                  <option value="ALL">
-                    {kecamatan !== 'ALL' ? `Semua Desa (${kecamatan})` : 'Semua Desa'}
-                  </option>
-                  {opsiDesa.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <select
-                  id="saring-permohonan"
-                  value={permohonan}
-                  onChange={(e) => onPermohonanChange(e.target.value)}
-                  aria-label="Saring berdasarkan Jenis Permohonan"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
-                >
-                  <option value="ALL">Semua Jenis Permohonan</option>
-                  {opsiPermohonan.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <select
-                  id="saring-petugas"
-                  value={petugas}
-                  onChange={(e) => onPetugasChange(e.target.value)}
-                  aria-label="Saring berdasarkan Nama Petugas"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
-                >
-                  <option value="ALL">Semua Petugas</option>
-                  {opsiPetugas.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <select
-                  id="saring-khusus"
-                  value={kondisiKhusus}
-                  onChange={(e) => onKondisiKhususChange(e.target.value)}
-                  aria-label="Saring berdasarkan Kondisi Khusus"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
-                >
-                  <option value="ALL">Semua Kondisi</option>
-                  <option value="SELESAI_LOKET_PHP">Selesai (LOKET &amp; PHP)</option>
-                  <option value="BELUM_SELESAI_NON_LOKET_PHP">
-                    Belum Selesai (Selain LOKET &amp; PHP)
-                  </option>
-                  <option value="BELUM_SETOR_PU">1. SPK &amp; Pengukuran (PU)</option>
-                  <option value="PROSES_PG">2. Pemetaan (PG)</option>
-                  <option value="VERIFIKASI_KORSUB">3. Verifikasi KORSUB (Tematik / Survei)</option>
-                  <option value="ANTRE_KASI">4. Pemeriksaan &amp; Persetujuan Kasi</option>
-                  <option value="KASI_BELUM_SELESAI">5. Siap Serah (307 / LOKET / PHP)</option>
-                  <option value="DATA_JANGGAL">Tahun / Tanggal Janggal</option>
-                  <option value="TIDAK_DI_UNGGAHAN">Tidak Ada di Unggahan Terakhir</option>
-                  <option value="BERKAS_GANDA">Berkas Ganda</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="pt-2.5 border-t border-slate-200/70">
-              <PeriodeBulanFilter
-                bulanDari={periodeBulanDari}
-                bulanSampai={periodeBulanSampai}
-                tahunTersedia={tahunTersedia}
-                onChangePeriode={onPeriodeBulanChange}
-              />
-            </div>
-          </div>
-        )}
+        <div className="px-3.5 py-2.5 rounded-xl bg-[#F7F9FC] border border-slate-200/70">
+          <PeriodeBulanFilter
+            bulanDari={periodeBulanDari}
+            bulanSampai={periodeBulanSampai}
+            tahunTersedia={tahunTersedia}
+            onChangePeriode={onPeriodeBulanChange}
+          />
+        </div>
 
         {/* Strip chip filter aktif agar mudah dipantau dan di-reset */}
         {bagianKet.length > 0 && (
