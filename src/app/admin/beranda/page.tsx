@@ -130,7 +130,7 @@ export default function AdminBerandaPage() {
 
   if (loading && daftarBerkas.length === 0) {
     return (
-      <div className="bg-white rounded-[20px] p-8 shadow-card text-sm text-slate-500">
+      <div className="bg-white dark:bg-[#10172A] dark:border dark:border-slate-700/60 rounded-[20px] p-8 shadow-card text-sm text-slate-500 dark:text-slate-400">
         Memuat Beranda Admin SIMON SPP...
       </div>
     );

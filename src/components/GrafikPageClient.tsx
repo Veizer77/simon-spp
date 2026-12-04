@@ -171,7 +171,7 @@ export default function GrafikPageClient({
 
   if (loading && daftarBerkas.length === 0) {
     return (
-      <div className="bg-white rounded-[20px] p-8 shadow-card text-sm text-slate-500">
+      <div className="bg-white dark:bg-[#10172A] dark:border dark:border-slate-700/60 rounded-[20px] p-8 shadow-card text-sm text-slate-500 dark:text-slate-400">
         Memuat data Grafik &amp; Tren...
       </div>
     );
@@ -194,12 +194,12 @@ export default function GrafikPageClient({
 
   return (
     <div id="view-grafik" className="space-y-5">
-      <div className="bg-white rounded-[22px] p-4 sm:px-6 sm:py-5 shadow-card border border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#10172A] rounded-[22px] p-4 sm:px-6 sm:py-5 shadow-card border border-slate-200/60 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-[19px] sm:text-[21px] font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-[19px] sm:text-[21px] font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
             Grafik Tren &amp; Komposisi Status
           </h1>
-          <p className="text-[12.5px] sm:text-[13px] text-slate-500 mt-0.5">
+          <p className="text-[12.5px] sm:text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
             Visualisasi pergerakan berkas OPNAME per bulan (Tgl Posisi) dan komposisi status
             secara langsung.
           </p>
@@ -212,7 +212,7 @@ export default function GrafikPageClient({
                 type="button"
                 id="btn-reset-filter-grafik"
                 onClick={handleResetFilter}
-                className="h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-smooth"
+                className="h-10 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-smooth"
               >
                 Reset Filter
               </button>
@@ -229,7 +229,7 @@ export default function GrafikPageClient({
             <button
               type="button"
               onClick={() => router.push(pantauBase)}
-              className="text-[13px] font-semibold text-brand-blue hover:underline"
+              className="text-[13px] font-semibold text-brand-blue dark:text-sky-400 hover:underline"
             >
               Buka Pantau Berkas →
             </button>

@@ -96,7 +96,8 @@ export default function LandingPageView({
       deskripsi: 'Berkas ukur sudah terbit SPK dan sedang dikerjakan Petugas Ukur di lapangan.',
       kode: 'BELUM_SETOR_PU',
       accent: 'from-amber-500 to-orange-500',
-      badge: 'bg-amber-50 text-amber-800 border-amber-200',
+      badge:
+        'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/30',
       icon: (
         <svg
           className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
@@ -120,7 +121,8 @@ export default function LandingPageView({
       deskripsi: 'Berkas sedang dipetakan bidangnya dan entry Surat Ukur (SU) oleh Petugas Gambar.',
       kode: 'PROSES_PG',
       accent: 'from-cyan-500 to-teal-500',
-      badge: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+      badge:
+        'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-400/30',
       icon: (
         <svg
           className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
@@ -144,7 +146,8 @@ export default function LandingPageView({
       deskripsi: 'Seluruh berkas yang tercatat pada kolom Korsub Tematik maupun Korsub Survei.',
       kode: 'VERIFIKASI_KORSUB',
       accent: 'from-sky-500 to-blue-600',
-      badge: 'bg-sky-50 text-sky-800 border-sky-200',
+      badge:
+        'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-400/30',
       icon: (
         <svg
           className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
@@ -169,7 +172,8 @@ export default function LandingPageView({
       deskripsi: 'Berkas lolos verifikasi Korsub dan menunggu pemeriksaan serta persetujuan Kasi.',
       kode: 'ANTRE_KASI',
       accent: 'from-indigo-500 to-violet-600',
-      badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+      badge:
+        'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-400/30',
       icon: (
         <svg
           className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
@@ -187,13 +191,14 @@ export default function LandingPageView({
     },
     {
       langkah: '05',
-      judul: 'Siap Serah',
+      judul: 'Siap Kirim',
       jumlah: rekap.kasiBelumSelesai,
-      labelJumlah: 'siap serah',
-      deskripsi: 'Sudah disetujui Kasi dan siap diserahkan menuju 307, LOKET, atau PHP.',
+      labelJumlah: 'siap kirim',
+      deskripsi: 'Berkas dipegang Pak Hari Purwanto, status SP BA, dan 307 yang siap dikirim.',
       kode: 'KASI_BELUM_SELESAI',
       accent: 'from-emerald-500 to-teal-600',
-      badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      badge:
+        'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/30',
       icon: (
         <svg
           className="w-12 h-12 xl:w-14 xl:h-14 drop-shadow-xs"
@@ -298,7 +303,7 @@ export default function LandingPageView({
                   onCariKePantau();
                 }}
               >
-                <div className="flex items-center gap-2 p-2 rounded-2xl bg-white shadow-[0_20px_48px_-12px_rgba(8,19,46,0.55)] border border-white focus-within:ring-4 focus-within:ring-sky-300/35 transition-smooth">
+                <div className="flex items-center gap-2 p-2 rounded-2xl bg-white dark:bg-[#0F172A]/95 shadow-[0_20px_48px_-12px_rgba(8,19,46,0.55)] border border-white dark:border-slate-700/80 focus-within:ring-4 focus-within:ring-sky-300/35 transition-smooth">
                   <div className="flex items-center flex-1 min-w-0 pl-3">
                     <svg
                       className="w-5 h-5 text-slate-400 mr-2.5 shrink-0"
@@ -317,14 +322,14 @@ export default function LandingPageView({
                       value={kataKunci}
                       onChange={(e) => onKataKunciChange(e.target.value)}
                       placeholder="Ketik no. berkas, nama pemohon, desa, PU, atau PG..."
-                      className="w-full min-w-0 py-2.5 bg-transparent text-[14px] font-medium text-slate-800 placeholder-slate-400 focus:outline-none"
+                      className="w-full min-w-0 py-2.5 bg-transparent text-[14px] font-medium text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 focus:outline-none"
                     />
                     {kataKunci && (
                       <button
                         type="button"
                         onClick={() => onKataKunciChange('')}
                         aria-label="Hapus pencarian"
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-smooth"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-smooth"
                       >
                         <svg
                           className="w-4 h-4"
@@ -342,7 +347,7 @@ export default function LandingPageView({
                       </button>
                     )}
                   </div>
-                  <span className="hidden sm:inline-flex px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-[10.5px] font-bold border border-slate-200/70 shrink-0">
+                  <span className="hidden sm:inline-flex px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[10.5px] font-bold border border-slate-200/70 dark:border-slate-700 shrink-0">
                     Ctrl K
                   </span>
                   <button
@@ -360,10 +365,10 @@ export default function LandingPageView({
               {kataKunci.trim() && (
                 <div
                   id="landing-instant-results"
-                  className="mt-2.5 rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200/90 overflow-hidden"
+                  className="mt-2.5 rounded-2xl bg-white dark:bg-[#131C33] text-slate-800 dark:text-slate-100 shadow-2xl border border-slate-200/90 dark:border-slate-700/70 overflow-hidden"
                 >
-                  <div className="px-4 py-2.5 bg-[#F7F9FC] border-b border-slate-100 flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-slate-700 tabular-nums">
+                  <div className="px-4 py-2.5 bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-slate-700 dark:text-slate-200 tabular-nums">
                       {hasilInstan.total > 0
                         ? `Ditemukan ${hasilInstan.total.toLocaleString('id-ID')} berkas cocok`
                         : 'Tidak ada berkas yang cocok'}
@@ -372,7 +377,7 @@ export default function LandingPageView({
                       <button
                         type="button"
                         onClick={onCariKePantau}
-                        className="font-bold text-brand-blue hover:underline"
+                        className="font-bold text-brand-blue dark:text-sky-400 hover:underline"
                       >
                         Lihat semua di tabel →
                       </button>
@@ -380,7 +385,7 @@ export default function LandingPageView({
                   </div>
 
                   {hasilInstan.items.length > 0 ? (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
                       {hasilInstan.items.map((b) => {
                         const disematkan = isPinned(b.id);
                         const noTampil = b.noBerkasUkur || b.nonUkur || b.berkas;
@@ -389,8 +394,8 @@ export default function LandingPageView({
                             key={b.id}
                             className={`px-3 py-2.5 flex items-center gap-2.5 transition-smooth ${
                               disematkan
-                                ? 'bg-amber-50/75 hover:bg-amber-100/60'
-                                : 'hover:bg-blue-50/50'
+                                ? 'bg-amber-50/75 dark:bg-amber-500/15 hover:bg-amber-100/60 dark:hover:bg-amber-500/20'
+                                : 'hover:bg-blue-50/50 dark:hover:bg-white/5'
                             }`}
                           >
                             <PinRowButton
@@ -407,14 +412,14 @@ export default function LandingPageView({
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-extrabold text-slate-900 text-[13px] tabular-nums">
+                                  <span className="font-extrabold text-slate-900 dark:text-slate-100 text-[13px] tabular-nums">
                                     {noTampil}
                                   </span>
-                                  <span className="font-bold text-slate-700 text-[13px] truncate">
+                                  <span className="font-bold text-slate-700 dark:text-slate-200 text-[13px] truncate">
                                     {b.nama}
                                   </span>
                                 </div>
-                                <p className="text-[11.5px] text-slate-500 truncate mt-0.5">
+                                <p className="text-[11.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                   {`${b.permohonan} • ${b.desa ? `${b.desa}, ` : ''}Kec. ${b.kecamatan}`}
                                   {b.namaPU ? ` • PU: ${b.namaPU}` : ''}
                                 </p>
@@ -432,7 +437,7 @@ export default function LandingPageView({
                       })}
                     </div>
                   ) : (
-                    <div className="px-4 py-5 text-center text-xs text-slate-500">
+                    <div className="px-4 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
                       Coba kata kunci lain seperti nomor berkas, nama pemohon, desa, atau nama PU.
                     </div>
                   )}
@@ -710,21 +715,21 @@ export default function LandingPageView({
       <section aria-label="Alur Tahapan Berkas OPNAME" className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-[0.12em] text-brand-blue">
-              <span className="w-2 h-2 rounded-full bg-brand-blue" />
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-[0.12em] text-brand-blue dark:text-sky-400">
+              <span className="w-2 h-2 rounded-full bg-brand-blue dark:bg-sky-400" />
               <span>Alur Pemantauan Langsung</span>
             </span>
-            <h2 className="font-wordmark text-[22px] sm:text-[26px] font-extrabold text-slate-900 mt-1">
+            <h2 className="font-wordmark text-[22px] sm:text-[26px] font-extrabold text-slate-900 dark:text-slate-100 mt-1">
               Pantau Antrean di Setiap Tahapan SPP
             </h2>
-            <p className="text-[12.5px] sm:text-[13px] text-slate-500 mt-0.5">
+            <p className="text-[12.5px] sm:text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
               Pilih salah satu tahapan untuk langsung memantau daftar berkas terkait.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onPindahHalaman('rekap')}
-            className="px-4 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200/80 shadow-2xs text-[12.5px] font-bold text-brand-blue transition-smooth w-fit shrink-0"
+            className="px-4 py-2 rounded-xl bg-white dark:bg-[#10172A] hover:bg-blue-50 dark:hover:bg-[#162038] border border-slate-200/80 dark:border-slate-700/70 shadow-2xs text-[12.5px] font-bold text-brand-blue dark:text-sky-400 transition-smooth w-fit shrink-0"
           >
             Lihat Rekap Lengkap PU &amp; PG →
           </button>
@@ -736,7 +741,7 @@ export default function LandingPageView({
               key={step.kode}
               type="button"
               onClick={() => onPilihTahapanKePantau(step.kode)}
-              className={`group text-left bg-white rounded-[22px] overflow-hidden p-0 shadow-card border border-slate-200/70 hover:border-brand-blue/40 hover:shadow-[0_18px_40px_-16px_rgba(25,103,229,0.22)] hover:-translate-y-1.5 transition-smooth flex flex-col ${
+              className={`group text-left bg-white dark:bg-[#10172A] rounded-[22px] overflow-hidden p-0 shadow-card border border-slate-200/70 dark:border-slate-700/60 hover:border-brand-blue/40 dark:hover:border-sky-400/50 hover:shadow-[0_18px_40px_-16px_rgba(25,103,229,0.22)] hover:-translate-y-1.5 transition-smooth flex flex-col ${
                 idx === 4 ? 'sm:col-span-2 min-[900px]:col-span-1' : ''
               }`}
             >
@@ -762,7 +767,7 @@ export default function LandingPageView({
               <div className="p-4 flex-1 flex flex-col justify-between gap-3.5 w-full">
                 <div className="space-y-3">
                   <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                    <span className="text-[26px] xl:text-[28px] font-black leading-none tracking-tight text-slate-900 tabular-nums">
+                    <span className="text-[26px] xl:text-[28px] font-black leading-none tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                       {step.jumlah.toLocaleString('id-ID')}
                     </span>
                     <span
@@ -772,17 +777,17 @@ export default function LandingPageView({
                     </span>
                   </div>
                   <div>
-                    <h3 className="text-[13.5px] xl:text-[15px] font-extrabold text-slate-900 leading-snug group-hover:text-brand-blue transition-smooth">
+                    <h3 className="text-[13.5px] xl:text-[15px] font-extrabold text-slate-900 dark:text-slate-100 leading-snug group-hover:text-brand-blue dark:group-hover:text-sky-400 transition-smooth">
                       {step.judul}
                     </h3>
-                    <p className="text-[11.5px] xl:text-[12.5px] text-slate-500 mt-1.5 leading-relaxed">
+                    <p className="text-[11.5px] xl:text-[12.5px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
                       {step.deskripsi}
                     </p>
                   </div>
                 </div>
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-brand-blue">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-brand-blue dark:text-sky-400">
                   <span>Periksa berkas</span>
-                  <span className="w-6 h-6 rounded-full bg-blue-50 text-brand-blue group-hover:bg-brand-blue group-hover:text-white flex items-center justify-center transition-smooth">
+                  <span className="w-6 h-6 rounded-full bg-blue-50 dark:bg-blue-500/15 text-brand-blue dark:text-sky-400 group-hover:bg-brand-blue group-hover:text-white flex items-center justify-center transition-smooth">
                     →
                   </span>
                 </div>

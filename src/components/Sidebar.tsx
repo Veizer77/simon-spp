@@ -2,6 +2,8 @@
 
 import React from 'react';
 import SimonLogoMark from '@/components/SimonLogoMark';
+import { useTheme } from '@/components/ThemeProvider';
+import ThemeToggleButton from '@/components/ThemeToggleButton';
 import { AKUN_PERAN } from '@/data/constants';
 import type { HalamanAktif, Peran } from '@/types/simon';
 
@@ -29,6 +31,7 @@ export default function Sidebar({
   onKeluarSesi,
 }: SidebarProps) {
   const info = AKUN_PERAN[peran];
+  const { isDark } = useTheme();
 
   const getBtnClass = (halaman: HalamanAktif) =>
     halamanAktif === halaman
@@ -304,6 +307,17 @@ export default function Sidebar({
         </div>
 
         <div className="shrink-0 p-3.5 border-t border-white/[0.07] space-y-2 bg-navy-950">
+          <div className="px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Tema Tampilan
+              </p>
+              <p className="text-[12px] font-semibold text-white truncate">
+                {isDark ? 'Mode Gelap' : 'Mode Terang'}
+              </p>
+            </div>
+            <ThemeToggleButton size="sm" />
+          </div>
           <div className="p-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-3">
             <div className="relative shrink-0">
               <div

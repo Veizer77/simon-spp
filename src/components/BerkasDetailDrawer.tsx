@@ -75,69 +75,69 @@ export default function BerkasDetailDrawer({
     { card: string; badge: string; title: string; dot: string; tag: string }
   > = {
     emerald: {
-      card: 'bg-emerald-50/70 border-emerald-200',
-      badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      title: 'text-emerald-800',
+      card: 'bg-emerald-50/70 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-400/30',
+      badge: 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/30',
+      title: 'text-emerald-800 dark:text-emerald-300',
       dot: 'bg-emerald-500',
-      tag: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      tag: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/30',
     },
     blue: {
-      card: 'bg-blue-50/75 border-blue-200',
-      badge: 'bg-blue-100 text-brand-blue border-blue-200',
+      card: 'bg-blue-50/75 dark:bg-blue-500/15 border-blue-200 dark:border-blue-400/30',
+      badge: 'bg-blue-100 dark:bg-blue-500/20 text-brand-blue border-blue-200 dark:border-blue-400/30',
       title: 'text-brand-blue',
       dot: 'bg-brand-blue',
-      tag: 'bg-blue-50 text-brand-blue border-blue-200',
+      tag: 'bg-blue-50 dark:bg-blue-500/15 text-brand-blue border-blue-200 dark:border-blue-400/30',
     },
     amber: {
-      card: 'bg-amber-50/80 border-amber-200',
-      badge: 'bg-amber-100 text-amber-800 border-amber-300',
-      title: 'text-amber-800',
+      card: 'bg-amber-50/80 dark:bg-amber-500/15 border-amber-200 dark:border-amber-400/30',
+      badge: 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-400/40',
+      title: 'text-amber-800 dark:text-amber-300',
       dot: 'bg-amber-500',
-      tag: 'bg-amber-50 text-amber-800 border-amber-200',
+      tag: 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-400/30',
     },
     sky: {
-      card: 'bg-sky-50/80 border-sky-200',
-      badge: 'bg-sky-100 text-sky-800 border-sky-200',
-      title: 'text-sky-800',
+      card: 'bg-sky-50/80 dark:bg-sky-500/15 border-sky-200 dark:border-sky-400/30',
+      badge: 'bg-sky-100 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-400/30',
+      title: 'text-sky-800 dark:text-sky-300',
       dot: 'bg-sky-500',
-      tag: 'bg-sky-50 text-sky-800 border-sky-200',
+      tag: 'bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-400/30',
     },
     indigo: {
-      card: 'bg-indigo-50/80 border-indigo-200',
-      badge: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-      title: 'text-indigo-800',
+      card: 'bg-indigo-50/80 dark:bg-indigo-500/15 border-indigo-200 dark:border-indigo-400/30',
+      badge: 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-400/30',
+      title: 'text-indigo-800 dark:text-indigo-300',
       dot: 'bg-indigo-500',
-      tag: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+      tag: 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-400/30',
     },
     rose: {
-      card: 'bg-rose-50/75 border-rose-200',
-      badge: 'bg-rose-100 text-rose-700 border-rose-200',
-      title: 'text-rose-700',
+      card: 'bg-rose-50/75 dark:bg-rose-500/15 border-rose-200 dark:border-rose-400/30',
+      badge: 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-400/30',
+      title: 'text-rose-700 dark:text-rose-300',
       dot: 'bg-rose-500',
-      tag: 'bg-rose-50 text-rose-700 border-rose-200',
+      tag: 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-400/30',
     },
     orange: {
-      card: 'bg-orange-50/80 border-orange-200',
-      badge: 'bg-orange-100 text-orange-800 border-orange-200',
-      title: 'text-orange-800',
+      card: 'bg-orange-50/80 dark:bg-orange-500/15 border-orange-200 dark:border-orange-400/30',
+      badge: 'bg-orange-100 dark:bg-orange-500/20 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-400/30',
+      title: 'text-orange-800 dark:text-orange-300',
       dot: 'bg-orange-500',
-      tag: 'bg-orange-50 text-orange-800 border-orange-200',
+      tag: 'bg-orange-50 dark:bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-400/30',
     },
     slate: {
-      card: 'bg-slate-100/90 border-slate-200',
-      badge: 'bg-white text-slate-700 border-slate-300',
-      title: 'text-slate-700',
+      card: 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/70',
+      badge: 'bg-white dark:bg-[#10172A] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600',
+      title: 'text-slate-700 dark:text-slate-200',
       dot: 'bg-slate-500',
-      tag: 'bg-slate-100 text-slate-700 border-slate-200',
+      tag: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/70',
     },
   };
 
   const gayaSorotFakta = (sorot?: 'rose' | 'amber' | 'emerald' | 'blue') => {
-    if (sorot === 'rose') return 'text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded font-bold';
-    if (sorot === 'amber') return 'text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded font-bold';
-    if (sorot === 'emerald') return 'text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-bold';
-    if (sorot === 'blue') return 'text-brand-blue bg-blue-50 px-1.5 py-0.5 rounded font-bold';
-    return 'text-slate-800 font-semibold';
+    if (sorot === 'rose') return 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/15 px-1.5 py-0.5 rounded font-bold';
+    if (sorot === 'amber') return 'text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 rounded font-bold';
+    if (sorot === 'emerald') return 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 rounded font-bold';
+    if (sorot === 'blue') return 'text-brand-blue bg-blue-50 dark:bg-blue-500/15 px-1.5 py-0.5 rounded font-bold';
+    return 'text-slate-800 dark:text-slate-100 font-semibold';
   };
   const hari = berkas ? hitungLamaHari(berkas.tanggalPosisiISO) : null;
   const aturanStatus = berkas
@@ -169,18 +169,18 @@ export default function BerkasDetailDrawer({
         id="detail-drawer"
         aria-label="Rincian Berkas"
         aria-hidden={!terbuka}
-        className={`fixed top-0 right-0 h-screen w-full max-w-xl bg-white shadow-2xl z-[60] transition-smooth flex flex-col border-l border-slate-100 ${
+        className={`fixed top-0 right-0 h-screen w-full max-w-xl bg-white dark:bg-[#10172A] shadow-2xl z-[60] transition-smooth flex flex-col border-l border-slate-100 dark:border-slate-800 ${
           terbuka ? 'translate-x-0' : 'translate-x-full invisible pointer-events-none'
         }`}
       >
-        <div className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-100 flex items-center justify-between gap-3 sm:gap-4 bg-[#F7F9FC]">
+        <div className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 sm:gap-4 bg-[#F7F9FC] dark:bg-[#162038]">
           <div className="min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
               Rincian Informasi Berkas
             </span>
             <h3
               id="drawer-nomor-berkas"
-              className="text-[17px] sm:text-[20px] font-extrabold text-slate-900 tabular-nums mt-0.5 truncate"
+              className="text-[17px] sm:text-[20px] font-extrabold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5 truncate"
             >
               {berkas ? `Berkas No. ${berkas.berkas}` : '-'}
             </h3>
@@ -194,8 +194,8 @@ export default function BerkasDetailDrawer({
                 onClick={() => togglePin(berkas.id)}
                 className={`h-10 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-smooth ${
                   disematkan
-                    ? 'bg-amber-100 border-amber-300 text-amber-800 hover:bg-amber-200/80'
-                    : 'bg-white border-slate-200 text-slate-600 hover:border-amber-300 hover:text-amber-700 hover:bg-amber-50'
+                    ? 'bg-amber-100 dark:bg-amber-500/20 border-amber-300 dark:border-amber-400/40 text-amber-800 dark:text-amber-300 hover:bg-amber-200/80 dark:hover:bg-amber-500/30'
+                    : 'bg-white dark:bg-[#10172A] border-slate-200 dark:border-slate-700/70 text-slate-600 dark:text-slate-300 hover:border-amber-300 dark:hover:border-amber-400/50 hover:text-amber-700 dark:hover:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-500/20'
                 }`}
               >
                 <PinIcon filled={disematkan} className="w-3.5 h-3.5" />
@@ -205,7 +205,7 @@ export default function BerkasDetailDrawer({
             <button
               type="button"
               onClick={onTutup}
-              className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 transition-smooth"
+              className="w-10 h-10 rounded-xl bg-white dark:bg-[#10172A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/70 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-smooth"
               aria-label="Tutup Rincian Berkas"
             >
               <svg
@@ -228,10 +228,10 @@ export default function BerkasDetailDrawer({
               {infoKondisi && (
                 <div
                   id="drawer-ringkasan-kondisi"
-                  className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/80 space-y-3.5"
+                  className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/80 dark:border-slate-700/60 space-y-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Kondisi Berkas Aktif
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -245,7 +245,7 @@ export default function BerkasDetailDrawer({
                         </span>
                       ))}
                       {infoGanda && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border bg-rose-50 text-rose-700 border-rose-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-400/30">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                           <span>{`Berkas Ganda (${infoGanda.jumlahMuncul}x)`}</span>
                         </span>
@@ -261,10 +261,10 @@ export default function BerkasDetailDrawer({
                     {infoKondisi.langkahTahapan.map((step) => {
                       const clsBox =
                         step.status === 'selesai'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-400/30 text-emerald-800 dark:text-emerald-300'
                           : step.status === 'menunggu'
-                          ? 'bg-amber-50 border-amber-300 text-amber-900 ring-1 ring-amber-200/70'
-                          : 'bg-white border-slate-200/80 text-slate-400';
+                          ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 ring-1 ring-amber-200/70'
+                          : 'bg-white dark:bg-[#10172A] border-slate-200/80 dark:border-slate-700/60 text-slate-400';
                       const ikon =
                         step.status === 'selesai'
                           ? '✓'
@@ -296,8 +296,8 @@ export default function BerkasDetailDrawer({
                   id="drawer-info-ganda"
                   className={`p-4 rounded-2xl border space-y-3.5 ${
                     infoGanda.tingkatPerhatian === 'tinggi'
-                      ? 'bg-rose-50/75 border-rose-200 text-slate-900'
-                      : 'bg-blue-50/80 border-blue-200 text-slate-900'
+                      ? 'bg-rose-50/75 dark:bg-rose-500/15 border-rose-200 dark:border-rose-400/30 text-slate-900 dark:text-slate-100'
+                      : 'bg-blue-50/80 dark:bg-blue-500/15 border-blue-200 dark:border-blue-400/30 text-slate-900 dark:text-slate-100'
                   }`}
                 >
                   {/* Header status berkas ganda */}
@@ -315,24 +315,24 @@ export default function BerkasDetailDrawer({
                       <p
                         className={`font-extrabold text-xs uppercase tracking-wider ${
                           infoGanda.tingkatPerhatian === 'tinggi'
-                            ? 'text-rose-700'
+                            ? 'text-rose-700 dark:text-rose-300'
                             : 'text-brand-blue'
                         }`}
                       >
                         {`Informasi Berkas Ganda (Muncul ${infoGanda.jumlahMuncul}x)`}
                       </p>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+                    <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
                       {`No. ${berkas.berkas}`}
                     </span>
                   </div>
 
                   {/* Alasan / Penyebab kenapa berkas ganda */}
-                  <div className="rounded-xl bg-white/95 border border-slate-200/70 p-3 space-y-2">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="rounded-xl bg-white/95 dark:bg-[#10172A]/95 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Kenapa Berkas Ini Ditandai Ganda?
                     </p>
-                    <p className="text-[12.5px] font-semibold text-slate-800 leading-relaxed">
+                    <p className="text-[12.5px] font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">
                       {infoGanda.penyebabUtama}
                     </p>
                     {infoGanda.perbedaanBidang.length > 0 && (
@@ -342,8 +342,8 @@ export default function BerkasDetailDrawer({
                             key={tag}
                             className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold border ${
                               tag.includes('Pemohon Berbeda') || tag.includes('Desa Berbeda')
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                                ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-400/30'
+                                : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-400/30'
                             }`}
                           >
                             {tag}
@@ -352,7 +352,7 @@ export default function BerkasDetailDrawer({
                       </div>
                     )}
                     {infoGanda.alasanDetail.length > 0 && (
-                      <ul className="space-y-1 pt-1 text-[12px] text-slate-600 list-disc pl-4">
+                      <ul className="space-y-1 pt-1 text-[12px] text-slate-600 dark:text-slate-300 list-disc pl-4">
                         {infoGanda.alasanDetail.map((alasan, i) => (
                           <li key={i} className="leading-snug">
                             {alasan}
@@ -365,7 +365,7 @@ export default function BerkasDetailDrawer({
                   {/* Rincian baris mana saja yang ganda (perbandingan) */}
                   {infoGanda.kemunculan.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                         {`Daftar Baris Ganda di Sheet OPNAME (${infoGanda.kemunculan.length} Baris):`}
                       </p>
                       <div className="space-y-2">
@@ -375,26 +375,26 @@ export default function BerkasDetailDrawer({
                             data-ganda-row={row.rowExcel}
                             className={`rounded-xl p-3 border text-[12px] space-y-1.5 ${
                               row.terpilih
-                                ? 'bg-white border-brand-blue/50 shadow-2xs ring-1 ring-brand-blue/15'
-                                : 'bg-white/85 border-amber-200/90'
+                                ? 'bg-white dark:bg-[#10172A] border-brand-blue/50 shadow-2xs ring-1 ring-brand-blue/15'
+                                : 'bg-white/85 dark:bg-[#10172A]/85 border-amber-200/90 dark:border-amber-400/35'
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-extrabold text-slate-900 tabular-nums">
+                              <span className="font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                                 {`Baris ${row.rowExcel} Excel`}
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
                                   row.terpilih
-                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/30'
+                                    : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30'
                                 }`}
                               >
                                 {row.terpilih ? '✓ Dipakai Saat Ini' : 'Baris Ganda Lainnya'}
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1.5 pt-1 border-t border-slate-100">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                               <div>
                                 <span className="text-[10.5px] text-slate-400 block">
                                   Nama Pemohon
@@ -402,8 +402,8 @@ export default function BerkasDetailDrawer({
                                 <span
                                   className={`font-bold ${
                                     infoGanda.fieldBerbeda.nama
-                                      ? 'text-rose-700 bg-rose-50 px-1 rounded'
-                                      : 'text-slate-800'
+                                      ? 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/15 px-1 rounded'
+                                      : 'text-slate-800 dark:text-slate-100'
                                   }`}
                                 >
                                   {row.nama || '-'}
@@ -416,8 +416,8 @@ export default function BerkasDetailDrawer({
                                 <span
                                   className={`font-semibold ${
                                     infoGanda.fieldBerbeda.desa || infoGanda.fieldBerbeda.kecamatan
-                                      ? 'text-amber-900 bg-amber-50 px-1 rounded'
-                                      : 'text-slate-700'
+                                      ? 'text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/15 px-1 rounded'
+                                      : 'text-slate-700 dark:text-slate-200'
                                   }`}
                                 >
                                   {`${row.desa ? `${row.desa}, ` : ''}${row.kecamatan}`}
@@ -428,8 +428,8 @@ export default function BerkasDetailDrawer({
                                 <span
                                   className={`font-bold ${
                                     infoGanda.fieldBerbeda.posisi
-                                      ? 'text-brand-blue bg-blue-50 px-1 rounded'
-                                      : 'text-slate-800'
+                                      ? 'text-brand-blue bg-blue-50 dark:bg-blue-500/15 px-1 rounded'
+                                      : 'text-slate-800 dark:text-slate-100'
                                   }`}
                                 >
                                   {row.posisiAsli || '(Kosong)'}
@@ -442,21 +442,21 @@ export default function BerkasDetailDrawer({
                                 <span
                                   className={`font-semibold tabular-nums ${
                                     infoGanda.fieldBerbeda.tanggal
-                                      ? 'text-amber-900 bg-amber-50 px-1 rounded'
-                                      : 'text-slate-700'
+                                      ? 'text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/15 px-1 rounded'
+                                      : 'text-slate-700 dark:text-slate-200'
                                   }`}
                                 >
                                   {row.tanggalPosisiTeks || '-'}
                                 </span>
                               </div>
                               {(row.namaPU || row.namaPG) && (
-                                <div className="col-span-2 text-[11.5px] text-slate-600">
+                                <div className="col-span-2 text-[11.5px] text-slate-600 dark:text-slate-300">
                                   <span className="text-slate-400">PU / PG: </span>
                                   <span
                                     className={
                                       infoGanda.fieldBerbeda.pu || infoGanda.fieldBerbeda.pg
-                                        ? 'font-bold text-amber-900 bg-amber-50 px-1 rounded'
-                                        : 'font-semibold text-slate-700'
+                                        ? 'font-bold text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/15 px-1 rounded'
+                                        : 'font-semibold text-slate-700 dark:text-slate-200'
                                     }
                                   >
                                     {`${row.namaPU || '-'} / ${row.namaPG || '-'}`}
@@ -464,7 +464,7 @@ export default function BerkasDetailDrawer({
                                 </div>
                               )}
                               {tampilKet && row.keterangan && (
-                                <div className="col-span-2 text-[11.5px] text-slate-600">
+                                <div className="col-span-2 text-[11.5px] text-slate-600 dark:text-slate-300">
                                   <span className="text-slate-400">Keterangan: </span>
                                   <span>{row.keterangan}</span>
                                 </div>
@@ -478,21 +478,21 @@ export default function BerkasDetailDrawer({
 
                   {/* Berkas lain dengan nomor sama yang masih aktif di daftar */}
                   {infoGanda.berkasTerkaitDiDaftar.length > 0 && (
-                    <div className="rounded-xl bg-white/95 border border-slate-200/80 p-3 space-y-1.5">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <div className="rounded-xl bg-white/95 dark:bg-[#10172A]/95 border border-slate-200/80 dark:border-slate-700/60 p-3 space-y-1.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Berkas Lain dengan Nomor Sama di Daftar Aktif:
                       </p>
                       <div className="space-y-1.5">
                         {infoGanda.berkasTerkaitDiDaftar.map((lain) => (
                           <div
                             key={lain.id}
-                            className="flex items-center justify-between gap-2 text-xs bg-slate-50 rounded-lg px-2.5 py-1.5"
+                            className="flex items-center justify-between gap-2 text-xs bg-slate-50 dark:bg-[#141D33] rounded-lg px-2.5 py-1.5"
                           >
                             <div className="min-w-0">
-                              <span className="font-bold text-slate-900 tabular-nums">
+                              <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                                 {lain.berkas}
                               </span>
-                              <span className="text-slate-600">{` — ${lain.nama} (${formatLabelStatus(
+                              <span className="text-slate-600 dark:text-slate-300">{` — ${lain.nama} (${formatLabelStatus(
                                 lain.statusStandar
                               )})`}</span>
                             </div>
@@ -513,8 +513,8 @@ export default function BerkasDetailDrawer({
 
                   {/* Alasan pemilihan baris aktif */}
                   {infoGanda.alasanDipilih && (
-                    <p className="text-[11.5px] text-slate-600 leading-relaxed pt-0.5">
-                      <strong className="text-slate-800">Penanganan Sistem: </strong>
+                    <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed pt-0.5">
+                      <strong className="text-slate-800 dark:text-slate-100">Penanganan Sistem: </strong>
                       {infoGanda.alasanDipilih}
                     </p>
                   )}
@@ -546,13 +546,13 @@ export default function BerkasDetailDrawer({
                           </span>
                         </div>
 
-                        <div className="rounded-xl bg-white/95 border border-slate-200/70 p-3 space-y-2.5">
-                          <p className="text-[12.5px] text-slate-700 leading-relaxed">
+                        <div className="rounded-xl bg-white/95 dark:bg-[#10172A]/95 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-2.5">
+                          <p className="text-[12.5px] text-slate-700 dark:text-slate-200 leading-relaxed">
                             {k.penjelasan}
                           </p>
 
                           {k.fakta.length > 0 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 text-[12px]">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-[12px]">
                               {k.fakta.map((f, fIdx) => (
                                 <div key={`${k.kode}-f-${fIdx}`} className="min-w-0">
                                   <span className="text-[10.5px] text-slate-400 block">
@@ -567,8 +567,8 @@ export default function BerkasDetailDrawer({
                           )}
 
                           {k.saran && (
-                            <p className="text-[11.5px] text-slate-600 pt-2 border-t border-slate-100 leading-relaxed">
-                              <strong className="text-slate-800">Tindak Lanjut: </strong>
+                            <p className="text-[11.5px] text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
+                              <strong className="text-slate-800 dark:text-slate-100">Tindak Lanjut: </strong>
                               {k.saran}
                             </p>
                           )}
@@ -579,25 +579,25 @@ export default function BerkasDetailDrawer({
                 </div>
               )}
 
-              <div className="p-5 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3">
+              <div className="p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-3">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Nama Pemohon
                   </span>
-                  <p className="text-[16px] font-bold text-slate-900 mt-0.5">{berkas.nama}</p>
+                  <p className="text-[16px] font-bold text-slate-900 dark:text-slate-100 mt-0.5">{berkas.nama}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/60">
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
                   <div>
                     <span className="text-[11px] font-semibold text-slate-400">
                       No Berkas Ukur
                     </span>
-                    <p className="font-semibold text-slate-800 mt-0.5 tabular-nums">
+                    <p className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">
                       {berkas.noBerkasUkur || '-'}
                     </p>
                   </div>
                   <div>
                     <span className="text-[11px] font-semibold text-slate-400">Non Ukur</span>
-                    <p className="font-semibold text-slate-800 mt-0.5 tabular-nums">
+                    <p className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">
                       {berkas.nonUkur || '-'}
                     </p>
                   </div>
@@ -605,13 +605,13 @@ export default function BerkasDetailDrawer({
                     <span className="text-[11px] font-semibold text-slate-400">
                       Jenis Permohonan
                     </span>
-                    <p className="font-semibold text-slate-800 mt-0.5">{berkas.permohonan}</p>
+                    <p className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{berkas.permohonan}</p>
                   </div>
                   <div>
                     <span className="text-[11px] font-semibold text-slate-400">
                       Wilayah (Desa / Kecamatan)
                     </span>
-                    <p className="font-semibold text-slate-800 mt-0.5">
+                    <p className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">
                       {`${berkas.desa ? `${berkas.desa}, ` : ''}${berkas.kecamatan}`}{' '}
                       {berkas.kecamatanAsli && berkas.kecamatanAsli !== berkas.kecamatan && (
                         <span className="text-[11px] text-slate-400">
@@ -624,7 +624,7 @@ export default function BerkasDetailDrawer({
                     <span className="text-[11px] font-semibold text-slate-400">
                       Petugas Penanggung Jawab
                     </span>
-                    <p className="font-semibold text-slate-800 mt-0.5">{berkas.petugas || '-'}</p>
+                    <p className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{berkas.petugas || '-'}</p>
                   </div>
                   {tampilLamaDiPosisi && (
                     <div>
@@ -633,7 +633,7 @@ export default function BerkasDetailDrawer({
                       </span>
                       <p
                         className={`font-bold tabular-nums mt-0.5 ${
-                          hari !== null && hari > 14 ? 'text-amber-600' : 'text-slate-900'
+                          hari !== null && hari > 14 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'
                         }`}
                       >
                         {teksHari}
@@ -644,13 +644,13 @@ export default function BerkasDetailDrawer({
                     <span className="text-[11px] font-semibold text-slate-400">
                       Petugas Ukur (Nama PU)
                     </span>
-                    <p className="font-semibold text-slate-800 mt-0.5">{berkas.namaPU || '-'}</p>
+                    <p className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{berkas.namaPU || '-'}</p>
                   </div>
                   <div>
                     <span className="text-[11px] font-semibold text-slate-400">
                       Petugas Gambar (PG &amp; SU)
                     </span>
-                    <p className="font-semibold text-slate-800 mt-0.5">{berkas.namaPG || '-'}</p>
+                    <p className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{berkas.namaPG || '-'}</p>
                   </div>
                 </div>
               </div>
@@ -662,26 +662,26 @@ export default function BerkasDetailDrawer({
                   } gap-3`}
                 >
                   {tampilStatusStandar && (
-                    <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/70">
+                    <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-500/15 border border-blue-200/70 dark:border-blue-400/30">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
                         Status Standar
                       </span>
-                      <p className="text-[15px] font-extrabold text-slate-900 mt-1">
+                      <p className="text-[15px] font-extrabold text-slate-900 dark:text-slate-100 mt-1">
                         {formatLabelStatus(berkas.statusStandar)}
                       </p>
                       {aturanStatus?.keterangan && (
-                        <p className="text-[11.5px] text-slate-600 mt-1 leading-snug">
+                        <p className="text-[11.5px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">
                           {aturanStatus.keterangan}
                         </p>
                       )}
                     </div>
                   )}
                   {tampilTulisanAsliPosisi && (
-                    <div className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/80">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <div className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/80 dark:border-slate-700/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Tulisan Asli Kolom Posisi
                       </span>
-                      <p className="text-[15px] font-extrabold text-slate-900 mt-1">
+                      <p className="text-[15px] font-extrabold text-slate-900 dark:text-slate-100 mt-1">
                         {berkas.posisiAsli || '(Kosong)'}
                       </p>
                     </div>
@@ -689,12 +689,12 @@ export default function BerkasDetailDrawer({
                 </div>
               )}
 
-              <div className="p-4 rounded-2xl bg-white border border-slate-200/80">
+              <div className="p-4 rounded-2xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   KETERANGAN
                 </span>
                 {tampilKet ? (
-                  <p className="text-[13px] text-slate-700 mt-1.5 leading-relaxed">
+                  <p className="text-[13px] text-slate-700 dark:text-slate-200 mt-1.5 leading-relaxed">
                     {berkas.keterangan || '-'}
                   </p>
                 ) : (
@@ -706,7 +706,7 @@ export default function BerkasDetailDrawer({
               </div>
 
               <div className="space-y-3">
-                <h4 className="text-[14px] font-bold text-slate-900">
+                <h4 className="text-[14px] font-bold text-slate-900 dark:text-slate-100">
                   Timeline Tahapan (Dari Kolom Tanggal OPNAME)
                 </h4>
                 <ol className="space-y-3">
@@ -717,29 +717,29 @@ export default function BerkasDetailDrawer({
                         key={`${t.judul}-${idx}`}
                         className={`p-4 rounded-2xl border flex items-start gap-3.5 ${
                           terakhir
-                            ? 'bg-blue-50/50 border-brand-blue/30'
-                            : 'bg-[#F7F9FC] border-slate-200/60'
+                            ? 'bg-blue-50/50 dark:bg-blue-500/15 border-brand-blue/30'
+                            : 'bg-[#F7F9FC] dark:bg-[#162038] border-slate-200/60 dark:border-slate-700/60'
                         }`}
                       >
                         <span
                           className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums ${
-                            terakhir ? 'bg-brand-blue text-white' : 'bg-slate-200 text-slate-700'
+                            terakhir ? 'bg-brand-blue text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           {idx + 1}
                         </span>
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-1">
-                            <p className="font-bold text-slate-900 text-[13px]">{t.judul}</p>
+                            <p className="font-bold text-slate-900 dark:text-slate-100 text-[13px]">{t.judul}</p>
                             <span
                               className={`text-[11px] font-semibold tabular-nums ${
-                                t.janggal ? 'text-orange-600' : 'text-slate-500'
+                                t.janggal ? 'text-orange-600 dark:text-orange-400' : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {t.tanggal}
                             </span>
                           </div>
-                          <p className="text-[12px] text-slate-600 mt-1 leading-relaxed">
+                          <p className="text-[12px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
                             {t.info}
                           </p>
                         </div>
@@ -752,13 +752,13 @@ export default function BerkasDetailDrawer({
           )}
         </div>
 
-        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-slate-100 bg-[#F7F9FC] flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-2.5">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-slate-100 dark:border-slate-800 bg-[#F7F9FC] dark:bg-[#162038] flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-2.5">
           {peran === 'ADMIN' && berkas && (
             <button
               id="btn-drawer-edit-admin"
               type="button"
               onClick={() => onEditDariDrawer(berkas.id)}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-brand-blue/40 bg-blue-50 text-brand-blue hover:bg-blue-100 text-xs font-bold transition-smooth text-center"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-brand-blue/40 bg-blue-50 dark:bg-blue-500/15 text-brand-blue hover:bg-blue-100 dark:hover:bg-blue-500/25 text-xs font-bold transition-smooth text-center"
             >
               Edit Berkas Ini
             </button>

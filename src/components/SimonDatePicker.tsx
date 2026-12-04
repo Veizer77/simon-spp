@@ -62,14 +62,14 @@ export default function SimonDatePicker({
     <div
       id="simon-date-picker"
       style={{ left: `${Math.round(left)}px`, top: `${Math.round(top)}px` }}
-      className="fixed z-[90] w-[292px] bg-white rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden select-none"
+      className="fixed z-[90] w-[292px] bg-white dark:bg-[#131C33] rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-700/70 overflow-hidden select-none"
     >
-      <div className="px-3 py-2.5 bg-[#F7F9FC] border-b border-slate-100 flex items-center justify-between gap-1.5">
+      <div className="px-3 py-2.5 bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5">
         <button
           type="button"
           onClick={() => onGeserBulan(-1)}
           aria-label="Bulan Sebelumnya"
-          className="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 shrink-0 transition-smooth"
+          className="w-8 h-8 rounded-lg bg-white dark:bg-[#10172A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0 transition-smooth"
         >
           <svg
             className="w-4 h-4"
@@ -88,7 +88,7 @@ export default function SimonDatePicker({
             value={state.viewMonth}
             onChange={(e) => onUbahBulanTahun(Number(e.target.value), state.viewYear)}
             aria-label="Pilih Bulan"
-            className="select-clean py-1 px-2 rounded-lg bg-white border border-slate-200/80 text-xs font-bold text-slate-800 focus:outline-none focus:border-brand-blue cursor-pointer"
+            className="select-clean py-1 px-2 rounded-lg bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-brand-blue cursor-pointer"
           >
             {BULAN_PANJANG.map((nama, i) => (
               <option key={nama} value={i}>
@@ -101,7 +101,7 @@ export default function SimonDatePicker({
             value={state.viewYear}
             onChange={(e) => onUbahBulanTahun(state.viewMonth, Number(e.target.value))}
             aria-label="Pilih Tahun"
-            className="select-clean py-1 px-2 rounded-lg bg-white border border-slate-200/80 text-xs font-bold text-slate-800 tabular-nums focus:outline-none focus:border-brand-blue cursor-pointer"
+            className="select-clean py-1 px-2 rounded-lg bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 tabular-nums focus:outline-none focus:border-brand-blue cursor-pointer"
           >
             {years.map((yr) => (
               <option key={yr} value={yr}>
@@ -115,7 +115,7 @@ export default function SimonDatePicker({
           type="button"
           onClick={() => onGeserBulan(1)}
           aria-label="Bulan Berikutnya"
-          className="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 shrink-0 transition-smooth"
+          className="w-8 h-8 rounded-lg bg-white dark:bg-[#10172A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0 transition-smooth"
         >
           <svg
             className="w-4 h-4"
@@ -151,8 +151,8 @@ export default function SimonDatePicker({
             const cls = isSel
               ? 'bg-brand-blue text-white font-bold shadow-xs'
               : isToday
-              ? 'bg-blue-50 text-brand-blue font-bold ring-1 ring-brand-blue/40 hover:bg-blue-100'
-              : 'text-slate-700 hover:bg-slate-100 font-semibold';
+              ? 'bg-blue-50 dark:bg-blue-500/20 text-brand-blue dark:text-sky-300 font-bold ring-1 ring-brand-blue/40 hover:bg-blue-100 dark:hover:bg-blue-500/30'
+              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold';
             return (
               <button
                 key={iso}
@@ -167,11 +167,11 @@ export default function SimonDatePicker({
         </div>
       </div>
 
-      <div className="px-3 py-2.5 bg-[#F7F9FC] border-t border-slate-100 flex items-center justify-between gap-2">
+      <div className="px-3 py-2.5 bg-[#F7F9FC] dark:bg-[#162038] border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => onPilihTanggal('')}
-          className="px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-200/70 transition-smooth"
+          className="px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-smooth"
         >
           Kosongkan
         </button>
@@ -179,14 +179,14 @@ export default function SimonDatePicker({
           <button
             type="button"
             onClick={() => onPilihTanggal(tanggalHariIniISO())}
-            className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[11.5px] font-bold text-brand-blue transition-smooth"
+            className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/20 hover:bg-blue-100 dark:hover:bg-blue-500/30 text-[11.5px] font-bold text-brand-blue dark:text-sky-300 transition-smooth"
           >
             Hari Ini
           </button>
           <button
             type="button"
             onClick={onTutup}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11.5px] font-semibold text-slate-600 transition-smooth"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#10172A] hover:bg-slate-50 dark:hover:bg-slate-800 text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 transition-smooth"
           >
             Tutup
           </button>

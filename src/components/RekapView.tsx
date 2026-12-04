@@ -110,8 +110,8 @@ export default function RekapView({
           badgeText: `Belum Setor: ${r.belumSetor}`,
           badgeClass:
             r.belumSetor > 0
-              ? 'bg-amber-50 text-amber-800 border-amber-200'
-              : 'bg-slate-100 text-slate-600 border-slate-200',
+              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-400/30'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/70',
           metaKanan: r.tunggakanBatas > 0 ? `>10 hr: ${r.tunggakanBatas}` : undefined,
           onClick: () => onLihatBerkasPU(r.nama),
         })),
@@ -129,8 +129,8 @@ export default function RekapView({
           badgeText: `Belum Korsub: ${r.belumSetor}`,
           badgeClass:
             r.belumSetor > 0
-              ? 'bg-amber-50 text-amber-800 border-amber-200'
-              : 'bg-slate-100 text-slate-600 border-slate-200',
+              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-400/30'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/70',
           metaKanan: r.tunggakanBatas > 0 ? `>4 hr: ${r.tunggakanBatas}` : undefined,
           onClick: () => onLihatBerkasPG(r.nama),
         })),
@@ -148,8 +148,8 @@ export default function RekapView({
           badgeText: `Belum Tuntas: ${r.aktif}`,
           badgeClass:
             r.aktif > 0
-              ? 'bg-amber-50 text-amber-800 border-amber-200'
-              : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-400/30'
+              : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/30',
           metaKanan: r.lebih14 > 0 ? `>14 hr: ${r.lebih14}` : undefined,
           onClick: () => onLihatBerkasPermohonan(r.permohonan),
         })),
@@ -167,8 +167,8 @@ export default function RekapView({
           badgeText: `Belum Setor PU: ${k.belumSetorPU}`,
           badgeClass:
             k.belumSetorPU > 0
-              ? 'bg-amber-50 text-amber-800 border-amber-200'
-              : 'bg-slate-100 text-slate-600 border-slate-200',
+              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-400/30'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/70',
           metaKanan: formatPersen(k.selesai, k.total),
           onClick: () => onLihatBerkasWilayah(k.kecamatan),
         })),
@@ -186,8 +186,8 @@ export default function RekapView({
           badgeText: `Belum Setor PU: ${d.belumSetorPU}`,
           badgeClass:
             d.belumSetorPU > 0
-              ? 'bg-amber-50 text-amber-800 border-amber-200'
-              : 'bg-slate-100 text-slate-600 border-slate-200',
+              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-400/30'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/70',
           metaKanan: formatPersen(d.selesai, d.total),
           onClick: () => onLihatBerkasWilayah(d.kecamatan, d.desa),
         })),
@@ -219,8 +219,8 @@ export default function RekapView({
       judul: '1. SPK & Pengukuran (PU)',
       nilai: rekap.belumSetorPU,
       sub: 'Sudah terbit SPK, belum setor hasil ukur',
-      toneBg: 'bg-amber-50 border-amber-200/80 hover:border-amber-400',
-      toneVal: 'text-amber-700',
+      toneBg: 'bg-amber-50 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/30 hover:border-amber-400 dark:hover:border-amber-400/60',
+      toneVal: 'text-amber-700 dark:text-amber-300',
       toneDot: 'bg-amber-500',
     },
     {
@@ -228,8 +228,8 @@ export default function RekapView({
       judul: '2. Pemetaan (PG)',
       nilai: rekap.prosesPG,
       sub: 'Proses pemetaan bidang & entry SU oleh PG',
-      toneBg: 'bg-cyan-50 border-cyan-200/80 hover:border-cyan-400',
-      toneVal: 'text-cyan-700',
+      toneBg: 'bg-cyan-50 dark:bg-cyan-500/15 border-cyan-200/80 dark:border-cyan-400/30 hover:border-cyan-400 dark:hover:border-cyan-400/60',
+      toneVal: 'text-cyan-700 dark:text-cyan-300',
       toneDot: 'bg-cyan-500',
     },
     {
@@ -237,8 +237,8 @@ export default function RekapView({
       judul: '3. Verifikasi KORSUB',
       nilai: rekap.verifikasiKorsub,
       sub: 'Semua berkas tercatat di kolom Korsub Tematik / Survei',
-      toneBg: 'bg-sky-50 border-sky-200/80 hover:border-sky-400',
-      toneVal: 'text-sky-700',
+      toneBg: 'bg-sky-50 dark:bg-sky-500/15 border-sky-200/80 dark:border-sky-400/30 hover:border-sky-400 dark:hover:border-sky-400/60',
+      toneVal: 'text-sky-700 dark:text-sky-300',
       toneDot: 'bg-sky-500',
     },
     {
@@ -246,8 +246,8 @@ export default function RekapView({
       judul: '4. Pemeriksaan & Persetujuan Kasi',
       nilai: rekap.antreKasi,
       sub: 'Sudah diperiksa Korsub, menunggu persetujuan Kasi',
-      toneBg: 'bg-indigo-50 border-indigo-200/80 hover:border-indigo-400',
-      toneVal: 'text-indigo-700',
+      toneBg: 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-200/80 dark:border-indigo-400/30 hover:border-indigo-400 dark:hover:border-indigo-400/60',
+      toneVal: 'text-indigo-700 dark:text-indigo-300',
       toneDot: 'bg-indigo-500',
     },
     {
@@ -255,8 +255,8 @@ export default function RekapView({
       judul: '5. Siap Serah',
       nilai: rekap.kasiBelumSelesai,
       sub: 'Sudah disetujui Kasi, siap ke 307 / LOKET / PHP',
-      toneBg: 'bg-emerald-50 border-emerald-200/80 hover:border-emerald-400',
-      toneVal: 'text-emerald-700',
+      toneBg: 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/30 hover:border-emerald-400 dark:hover:border-emerald-400/60',
+      toneVal: 'text-emerald-700 dark:text-emerald-300',
       toneDot: 'bg-emerald-500',
     },
   ];
@@ -278,10 +278,10 @@ export default function RekapView({
             type="button"
             id="btn-salin-rekap-wa"
             onClick={() => bukaModalWA(tabAktif === 'PG' ? 'PG' : 'PU', null)}
-            className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2 shadow-2xs transition-smooth"
+            className="h-10 px-3.5 rounded-xl bg-white dark:bg-[#10172A] hover:bg-slate-50 dark:hover:bg-white/5 border border-slate-200 dark:border-slate-700/70 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 shadow-2xs transition-smooth"
           >
             <svg
-              className="w-4 h-4 text-emerald-600 shrink-0"
+              className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -333,19 +333,19 @@ export default function RekapView({
       <section
         id="section-rekap-bottleneck"
         aria-label="Antrean Tahapan Berkas Aktif"
-        className="bg-white rounded-[22px] p-4 sm:p-6 shadow-card border border-slate-200/60 space-y-4"
+        className="bg-white dark:bg-[#10172A] rounded-[22px] p-4 sm:p-6 shadow-card border border-slate-200/60 dark:border-slate-700/60 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-[17px] font-bold text-slate-900">
+            <h2 className="text-[17px] font-bold text-slate-900 dark:text-slate-100">
               Antrean Tahapan &amp; Titik Tunggakan Aktif
             </h2>
-            <p className="text-[12.5px] text-slate-500 mt-0.5">
+            <p className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-0.5">
               Perhitungan otomatis dari tanggal SPK, Setor PU, Korsub, dan Kasi pada sheet OPNAME.
               Klik kartu untuk langsung melihat daftar berkasnya.
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[11.5px] font-semibold tabular-nums">
+          <span className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11.5px] font-semibold tabular-nums">
             {`${daftarBerkas.length.toLocaleString('id-ID')} berkas dianalisis`}
           </span>
         </div>
@@ -360,25 +360,25 @@ export default function RekapView({
               className={`text-left p-4 rounded-2xl border transition-smooth hover:-translate-y-0.5 ${card.toneBg}`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-[12px] font-bold text-slate-700">
+                <span className="inline-flex items-center gap-2 text-[12px] font-bold text-slate-700 dark:text-slate-200">
                   <span className={`w-2 h-2 rounded-full ${card.toneDot}`} />
                   <span>{card.judul}</span>
                 </span>
-                <span className="text-[11px] font-bold text-slate-500">Lihat →</span>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">Lihat →</span>
               </div>
               <p className={`text-[30px] font-extrabold leading-tight mt-2 tabular-nums ${card.toneVal}`}>
                 {card.nilai.toLocaleString('id-ID')}
               </p>
-              <p className="text-[11.5px] text-slate-600 mt-1 leading-snug">{card.sub}</p>
+              <p className="text-[11.5px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">{card.sub}</p>
             </button>
           ))}
         </div>
       </section>
 
       {/* Tabel Rekap PU / PG / Jenis Permohonan / Wilayah */}
-      <section className="bg-white rounded-[22px] p-4 sm:p-6 shadow-card border border-slate-200/60 space-y-5">
+      <section className="bg-white dark:bg-[#10172A] rounded-[22px] p-4 sm:p-6 shadow-card border border-slate-200/60 dark:border-slate-700/60 space-y-5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <div className="grid grid-cols-2 sm:inline-flex sm:flex-wrap rounded-2xl bg-[#F4F7FB] p-1 border border-slate-200/70 gap-1 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:inline-flex sm:flex-wrap rounded-2xl bg-[#F4F7FB] dark:bg-[#131B31] p-1 border border-slate-200/70 dark:border-slate-700/60 gap-1 w-full sm:w-auto">
             <button
               type="button"
               id="tab-rekap-PU"
@@ -388,8 +388,8 @@ export default function RekapView({
               }}
               className={
                 tabAktif === 'PU'
-                  ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-brand-blue shadow-xs transition-smooth'
-                  : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                  ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#10172A] text-brand-blue shadow-xs transition-smooth'
+                  : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth'
               }
             >
               {`Petugas Ukur / PU (${rekap.rekapPU.length})`}
@@ -403,8 +403,8 @@ export default function RekapView({
               }}
               className={
                 tabAktif === 'PG'
-                  ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-brand-blue shadow-xs transition-smooth'
-                  : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                  ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#10172A] text-brand-blue shadow-xs transition-smooth'
+                  : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth'
               }
             >
               {`Petugas Gambar / PG (${rekap.rekapPG.length})`}
@@ -418,8 +418,8 @@ export default function RekapView({
               }}
               className={
                 tabAktif === 'PERMOHONAN'
-                  ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-brand-blue shadow-xs transition-smooth'
-                  : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                  ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#10172A] text-brand-blue shadow-xs transition-smooth'
+                  : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth'
               }
             >
               {`Jenis Permohonan (${rekap.rekapPermohonan.length})`}
@@ -433,15 +433,15 @@ export default function RekapView({
               }}
               className={
                 tabAktif === 'WILAYAH'
-                  ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-brand-blue shadow-xs transition-smooth'
-                  : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                  ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#10172A] text-brand-blue shadow-xs transition-smooth'
+                  : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth'
               }
             >
               {`Wilayah / Kecamatan (${rekap.rekapKecamatan.length})`}
             </button>
           </div>
 
-          <div className="relative flex items-center w-full xl:w-64 h-10 bg-[#F4F7FB] rounded-xl px-3 border border-slate-200/70 focus-within:border-brand-blue focus-within:bg-white transition-smooth">
+          <div className="relative flex items-center w-full xl:w-64 h-10 bg-[#F4F7FB] dark:bg-[#131B31] rounded-xl px-3 border border-slate-200/70 dark:border-slate-700/60 focus-within:border-brand-blue focus-within:bg-white dark:focus-within:bg-[#10172A] transition-smooth">
             <svg
               className="w-4 h-4 text-slate-400 mr-2 shrink-0"
               fill="none"
@@ -466,7 +466,7 @@ export default function RekapView({
                   ? 'Cari jenis permohonan...'
                   : 'Cari kecamatan atau desa...'
               }
-              className="w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none"
+              className="w-full bg-transparent text-xs text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none"
             />
           </div>
         </div>
@@ -474,12 +474,12 @@ export default function RekapView({
         {/* Konten Tab PU */}
         {tabAktif === 'PU' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span>
                 Acuan batas waktu sesuai sheet <code>Live View</code>: berkas ukur dengan SPK belum
                 setor <strong>&gt; 10 hari</strong> ditandai sebagai tunggakan PU.
               </span>
-              <span className="font-bold text-rose-600 tabular-nums">
+              <span className="font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                 {`Total Tunggakan PU > 10 Hari: ${totalTunggakanPU10.toLocaleString('id-ID')} berkas`}
               </span>
             </div>
@@ -493,10 +493,10 @@ export default function RekapView({
               onClearAll={pinPU.clearPins}
             />
 
-            <div className="overflow-x-auto border border-slate-200/80 rounded-2xl">
+            <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-700/60 rounded-2xl">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F7F9FC] border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-200/80 dark:border-slate-700/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4 w-12">No</th>
                     <th className="py-3 px-4">Nama PU</th>
                     <th className="py-3 px-4 text-right">Total Ukur</th>
@@ -508,7 +508,7 @@ export default function RekapView({
                     <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="tbody-rekap-pu" className="divide-y divide-slate-100 text-[13px]">
+                <tbody id="tbody-rekap-pu" className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
                   {puTampil.map((r, idx) => {
                     const disematkan = pinPU.isPinned(r.nama);
                     return (
@@ -516,11 +516,11 @@ export default function RekapView({
                       key={r.nama}
                       data-pinned-row={disematkan ? 'true' : undefined}
                       className={`transition-smooth ${
-                        disematkan ? 'bg-amber-50/75 hover:bg-amber-100/60' : 'hover:bg-blue-50/30'
+                        disematkan ? 'bg-amber-50/75 dark:bg-amber-500/15 hover:bg-amber-100/60 dark:hover:bg-amber-500/25' : 'hover:bg-blue-50/30 dark:hover:bg-blue-500/12'
                       }`}
                     >
                       <td className="py-3 px-4 text-xs text-slate-400 tabular-nums">{idx + 1}</td>
-                      <td className="py-3 px-4 font-bold text-slate-900">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
                         <div className="flex items-center gap-2">
                           <PinRowButton
                             pinned={disematkan}
@@ -532,21 +532,21 @@ export default function RekapView({
                           <span>{r.nama}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-slate-700 tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {r.total.toLocaleString('id-ID')}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-emerald-600 tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                         {r.selesai.toLocaleString('id-ID')}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-slate-800 tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                         {r.aktif.toLocaleString('id-ID')}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums">
                         <span
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                             r.belumSetor > 0
-                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                              : 'bg-slate-100 text-slate-500'
+                              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {r.belumSetor.toLocaleString('id-ID')}
@@ -556,8 +556,8 @@ export default function RekapView({
                         <span
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                             r.tunggakanBatas > 0
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                              : 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/30'
+                              : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           }`}
                         >
                           {r.tunggakanBatas.toLocaleString('id-ID')}
@@ -565,13 +565,13 @@ export default function RekapView({
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                             <div
                               className="h-full rounded-full bg-emerald-500"
                               style={{ width: `${r.persenTuntas}%` }}
                             />
                           </div>
-                          <span className="text-[11.5px] font-bold text-slate-600 tabular-nums w-9 text-right">
+                          <span className="text-[11.5px] font-bold text-slate-600 dark:text-slate-300 tabular-nums w-9 text-right">
                             {formatPersen(r.selesai, r.total)}
                           </span>
                         </div>
@@ -581,7 +581,7 @@ export default function RekapView({
                           <button
                             type="button"
                             onClick={() => onLihatBerkasPU(r.nama)}
-                            className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue text-xs font-bold transition-smooth"
+                            className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-brand-blue text-xs font-bold transition-smooth"
                           >
                             Lihat Berkas
                           </button>
@@ -589,7 +589,7 @@ export default function RekapView({
                             type="button"
                             title="Pilih & salin pesan WhatsApp untuk PU ini"
                             onClick={() => bukaModalWA('PU', r.nama)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-smooth"
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-smooth"
                           >
                             Salin WA
                           </button>
@@ -607,13 +607,13 @@ export default function RekapView({
         {/* Konten Tab PG */}
         {tabAktif === 'PG' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span>
                 Acuan batas waktu sesuai sheet <code>Live View</code>: berkas aktif di PG lebih dari{' '}
                 <strong>4 hari</strong> sejak setor PU / tanggal posisi ditandai sebagai tunggakan
                 PG.
               </span>
-              <span className="font-bold text-rose-600 tabular-nums">
+              <span className="font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                 {`Total Tunggakan PG > 4 Hari: ${totalTunggakanPG4.toLocaleString('id-ID')} berkas`}
               </span>
             </div>
@@ -627,10 +627,10 @@ export default function RekapView({
               onClearAll={pinPG.clearPins}
             />
 
-            <div className="overflow-x-auto border border-slate-200/80 rounded-2xl">
+            <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-700/60 rounded-2xl">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F7F9FC] border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-200/80 dark:border-slate-700/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4 w-12">No</th>
                     <th className="py-3 px-4">Nama PG / Entry SU</th>
                     <th className="py-3 px-4 text-right">Total</th>
@@ -642,7 +642,7 @@ export default function RekapView({
                     <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="tbody-rekap-pg" className="divide-y divide-slate-100 text-[13px]">
+                <tbody id="tbody-rekap-pg" className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
                   {pgTampil.map((r, idx) => {
                     const disematkan = pinPG.isPinned(r.nama);
                     return (
@@ -650,11 +650,11 @@ export default function RekapView({
                       key={r.nama}
                       data-pinned-row={disematkan ? 'true' : undefined}
                       className={`transition-smooth ${
-                        disematkan ? 'bg-amber-50/75 hover:bg-amber-100/60' : 'hover:bg-blue-50/30'
+                        disematkan ? 'bg-amber-50/75 dark:bg-amber-500/15 hover:bg-amber-100/60 dark:hover:bg-amber-500/25' : 'hover:bg-blue-50/30 dark:hover:bg-blue-500/12'
                       }`}
                     >
                       <td className="py-3 px-4 text-xs text-slate-400 tabular-nums">{idx + 1}</td>
-                      <td className="py-3 px-4 font-bold text-slate-900">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
                         <div className="flex items-center gap-2">
                           <PinRowButton
                             pinned={disematkan}
@@ -666,21 +666,21 @@ export default function RekapView({
                           <span>{r.nama}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-slate-700 tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {r.total.toLocaleString('id-ID')}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-emerald-600 tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                         {r.selesai.toLocaleString('id-ID')}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-slate-800 tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                         {r.aktif.toLocaleString('id-ID')}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums">
                         <span
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                             r.belumSetor > 0
-                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                              : 'bg-slate-100 text-slate-500'
+                              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {r.belumSetor.toLocaleString('id-ID')}
@@ -690,8 +690,8 @@ export default function RekapView({
                         <span
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                             r.tunggakanBatas > 0
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                              : 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/30'
+                              : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           }`}
                         >
                           {r.tunggakanBatas.toLocaleString('id-ID')}
@@ -699,13 +699,13 @@ export default function RekapView({
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                             <div
                               className="h-full rounded-full bg-brand-blue"
                               style={{ width: `${r.persenTuntas}%` }}
                             />
                           </div>
-                          <span className="text-[11.5px] font-bold text-slate-600 tabular-nums w-9 text-right">
+                          <span className="text-[11.5px] font-bold text-slate-600 dark:text-slate-300 tabular-nums w-9 text-right">
                             {formatPersen(r.selesai, r.total)}
                           </span>
                         </div>
@@ -715,7 +715,7 @@ export default function RekapView({
                           <button
                             type="button"
                             onClick={() => onLihatBerkasPG(r.nama)}
-                            className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue text-xs font-bold transition-smooth"
+                            className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-brand-blue text-xs font-bold transition-smooth"
                           >
                             Lihat Berkas
                           </button>
@@ -723,7 +723,7 @@ export default function RekapView({
                             type="button"
                             title="Pilih & salin pesan WhatsApp untuk PG ini"
                             onClick={() => bukaModalWA('PG', r.nama)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-smooth"
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-smooth"
                           >
                             Salin WA
                           </button>
@@ -741,7 +741,7 @@ export default function RekapView({
         {/* Konten Tab Jenis Permohonan */}
         {tabAktif === 'PERMOHONAN' && (
           <div className="space-y-3">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Rekap otomatis pengganti sheet <code>REKAP</code>, <code>PENATAAN BATAS</code>, dan{' '}
               <code>LINTOR WAKAF</code> — diurutkan dari jumlah tunggakan aktif terbanyak.
             </p>
@@ -755,10 +755,10 @@ export default function RekapView({
               onClearAll={pinPerm.clearPins}
             />
 
-            <div className="overflow-x-auto border border-slate-200/80 rounded-2xl">
+            <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-700/60 rounded-2xl">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F7F9FC] border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-200/80 dark:border-slate-700/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4 w-12">No</th>
                     <th className="py-3 px-4">Jenis Permohonan</th>
                     <th className="py-3 px-4 text-right">Total</th>
@@ -769,7 +769,7 @@ export default function RekapView({
                     <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="tbody-rekap-permohonan" className="divide-y divide-slate-100 text-[13px]">
+                <tbody id="tbody-rekap-permohonan" className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
                   {permTampil.map((r, idx) => {
                     const disematkan = pinPerm.isPinned(r.permohonan);
                     return (
@@ -777,11 +777,11 @@ export default function RekapView({
                       key={r.permohonan}
                       data-pinned-row={disematkan ? 'true' : undefined}
                       className={`transition-smooth ${
-                        disematkan ? 'bg-amber-50/75 hover:bg-amber-100/60' : 'hover:bg-blue-50/30'
+                        disematkan ? 'bg-amber-50/75 dark:bg-amber-500/15 hover:bg-amber-100/60 dark:hover:bg-amber-500/25' : 'hover:bg-blue-50/30 dark:hover:bg-blue-500/12'
                       }`}
                     >
                       <td className="py-3 px-4 text-xs text-slate-400 tabular-nums">{idx + 1}</td>
-                      <td className="py-3 px-4 font-bold text-slate-900 max-w-[340px]">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 max-w-[340px]">
                         <div className="flex items-center gap-2">
                           <PinRowButton
                             pinned={disematkan}
@@ -793,18 +793,18 @@ export default function RekapView({
                           <span>{r.permohonan}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-slate-700 tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {r.total.toLocaleString('id-ID')}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-emerald-600 tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                         {r.selesai.toLocaleString('id-ID')}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums">
                         <span
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                             r.aktif > 0
-                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                              : 'bg-slate-100 text-slate-500'
+                              ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {r.aktif.toLocaleString('id-ID')}
@@ -814,8 +814,8 @@ export default function RekapView({
                         <span
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                             r.lebih14 > 0
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                              : 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/30'
+                              : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           }`}
                         >
                           {r.lebih14.toLocaleString('id-ID')}
@@ -823,13 +823,13 @@ export default function RekapView({
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                             <div
                               className="h-full rounded-full bg-emerald-500"
                               style={{ width: `${r.persenTuntas}%` }}
                             />
                           </div>
-                          <span className="text-[11.5px] font-bold text-slate-600 tabular-nums w-9 text-right">
+                          <span className="text-[11.5px] font-bold text-slate-600 dark:text-slate-300 tabular-nums w-9 text-right">
                             {formatPersen(r.selesai, r.total)}
                           </span>
                         </div>
@@ -838,7 +838,7 @@ export default function RekapView({
                         <button
                           type="button"
                           onClick={() => onLihatBerkasPermohonan(r.permohonan)}
-                          className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue text-xs font-bold transition-smooth"
+                          className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-brand-blue text-xs font-bold transition-smooth"
                         >
                           Lihat Berkas
                         </button>
@@ -857,15 +857,15 @@ export default function RekapView({
           <div id="panel-rekap-wilayah" className="space-y-4">
             {/* Sub-mode & ringkasan singkat */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex rounded-xl bg-[#F4F7FB] p-1 border border-slate-200/70 gap-1">
+              <div className="inline-flex rounded-xl bg-[#F4F7FB] dark:bg-[#131B31] p-1 border border-slate-200/70 dark:border-slate-700/60 gap-1">
                 <button
                   type="button"
                   id="subtab-wilayah-kecamatan"
                   onClick={() => setModeWilayah('KECAMATAN')}
                   className={
                     modeWilayah === 'KECAMATAN'
-                      ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth'
-                      : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                      ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-[#10172A] text-brand-blue shadow-2xs transition-smooth'
+                      : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth'
                   }
                 >
                   {`Per Kecamatan (${rekap.rekapKecamatan.length})`}
@@ -876,19 +876,19 @@ export default function RekapView({
                   onClick={() => setModeWilayah('DESA')}
                   className={
                     modeWilayah === 'DESA'
-                      ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-blue shadow-2xs transition-smooth'
-                      : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                      ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-[#10172A] text-brand-blue shadow-2xs transition-smooth'
+                      : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth'
                   }
                 >
                   {`Per Desa (${rekap.rekapDesa.length})`}
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold tabular-nums">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold tabular-nums">
                   {`${rekap.rekapKecamatan.length} Kecamatan · ${rekap.rekapDesa.length} Desa`}
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 font-bold tabular-nums">
+                <span className="px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-400/30 text-amber-800 dark:text-amber-300 font-bold tabular-nums">
                   {`Belum Setor PU: ${totalBelumSetorWilayah.toLocaleString('id-ID')} berkas`}
                 </span>
               </div>
@@ -898,19 +898,19 @@ export default function RekapView({
             {top3KecamatanPrioritas.length > 0 && (
               <div
                 id="wilayah-prioritas-strip"
-                className="rounded-2xl bg-gradient-to-r from-blue-50/75 via-slate-50/80 to-amber-50/60 border border-slate-200/80 p-4 space-y-3"
+                className="rounded-2xl bg-gradient-to-r from-blue-50/75 via-slate-50/80 to-amber-50/60 border border-slate-200/80 dark:border-slate-700/60 p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-[12.5px] font-bold text-slate-900">
+                    <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
                       Prioritas Jadwal Ukur Lapangan (Belum Setor PU Terbanyak)
                     </p>
-                    <p className="text-[11.5px] text-slate-500">
+                    <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
                       Kelompokkan jadwal ukur ke wilayah dengan antrean tertinggi agar perjalanan
                       lapangan petugas ukur lebih efisien.
                     </p>
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-500">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Klik kartu untuk langsung buka daftar berkas
                   </span>
                 </div>
@@ -922,11 +922,11 @@ export default function RekapView({
                       id={`prioritas-kec-${idx + 1}`}
                       type="button"
                       onClick={() => onLihatBerkasWilayah(item.kecamatan)}
-                      className="text-left rounded-xl bg-white/95 hover:bg-white border border-slate-200/80 hover:border-brand-blue/50 p-3.5 shadow-2xs transition-smooth hover:-translate-y-0.5 flex flex-col justify-between gap-2"
+                      className="text-left rounded-xl bg-white/95 dark:bg-[#10172A]/95 hover:bg-white dark:hover:bg-[#162038] border border-slate-200/80 dark:border-slate-700/60 hover:border-brand-blue/50 p-3.5 shadow-2xs transition-smooth hover:-translate-y-0.5 flex flex-col justify-between gap-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-blue">
-                          <span className="w-5 h-5 rounded-full bg-blue-50 border border-blue-200/80 inline-flex items-center justify-center text-[10.5px]">
+                          <span className="w-5 h-5 rounded-full bg-blue-50 dark:bg-blue-500/15 border border-blue-200/80 dark:border-blue-400/30 inline-flex items-center justify-center text-[10.5px]">
                             {idx + 1}
                           </span>
                           <span>{`Kec. ${item.kecamatan}`}</span>
@@ -934,11 +934,11 @@ export default function RekapView({
                         <span className="text-[11px] font-bold text-slate-400">Lihat →</span>
                       </div>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-lg font-extrabold text-amber-700 tabular-nums">
+                        <span className="text-lg font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
                           {`${item.belumSetorPU.toLocaleString('id-ID')} Belum Setor PU`}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 tabular-nums">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         {`${item.aktif.toLocaleString('id-ID')} Belum Tuntas · ${item.jumlahDesa} Desa · ${formatPersen(item.selesai, item.total)} Tuntas`}
                       </p>
                     </button>
@@ -950,7 +950,7 @@ export default function RekapView({
             {/* Sub-tabel Per Kecamatan (dengan akordeon rincian desa) */}
             {modeWilayah === 'KECAMATAN' && (
               <div className="space-y-2.5">
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Diurutkan dari jumlah <strong>Belum Setor PU</strong> dan{' '}
                   <strong>Belum Tuntas</strong> terbanyak. Klik <strong>Rincian Desa</strong> untuk
                   melihat sebaran desa di kecamatan tersebut.
@@ -965,10 +965,10 @@ export default function RekapView({
                   onClearAll={pinKec.clearPins}
                 />
 
-                <div className="overflow-x-auto border border-slate-200/80 rounded-2xl">
+                <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-700/60 rounded-2xl">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#F7F9FC] border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <tr className="bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-200/80 dark:border-slate-700/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <th className="py-3 px-4 w-12">No</th>
                         <th className="py-3 px-4">Kecamatan</th>
                         <th className="py-3 px-4 text-right">Total</th>
@@ -982,7 +982,7 @@ export default function RekapView({
                     </thead>
                     <tbody
                       id="tbody-rekap-kecamatan"
-                      className="divide-y divide-slate-100 text-[13px]"
+                      className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]"
                     >
                       {kecTampil.length === 0 ? (
                         <tr>
@@ -1011,8 +1011,8 @@ export default function RekapView({
                               badgeText: `Belum Setor PU: ${d.belumSetorPU}`,
                               badgeClass:
                                 d.belumSetorPU > 0
-                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                  : 'bg-slate-100 text-slate-600 border-slate-200',
+                                  ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-400/30'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/70',
                               onClick: () => onLihatBerkasWilayah(r.kecamatan, d.desa),
                             }));
 
@@ -1022,10 +1022,10 @@ export default function RekapView({
                                 data-pinned-row={disematkanKec ? 'true' : undefined}
                                 className={
                                   disematkanKec
-                                    ? 'bg-amber-50/75 hover:bg-amber-100/60 transition-smooth'
+                                    ? 'bg-amber-50/75 dark:bg-amber-500/15 hover:bg-amber-100/60 dark:hover:bg-amber-500/25 transition-smooth'
                                     : isExpanded
-                                    ? 'bg-blue-50/45 transition-smooth'
-                                    : 'hover:bg-blue-50/30 transition-smooth'
+                                    ? 'bg-blue-50/45 dark:bg-blue-500/12 transition-smooth'
+                                    : 'hover:bg-blue-50/30 dark:hover:bg-blue-500/12 transition-smooth'
                                 }
                               >
                                 <td className="py-3 px-4 text-xs text-slate-400 tabular-nums">
@@ -1041,13 +1041,13 @@ export default function RekapView({
                                       onToggle={() => pinKec.togglePin(r.kecamatan)}
                                     />
                                     <div>
-                                      <div className="font-bold text-slate-900">{r.kecamatan}</div>
+                                      <div className="font-bold text-slate-900 dark:text-slate-100">{r.kecamatan}</div>
                                       <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                        <span className="text-[11px] text-slate-500">
+                                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
                                           {`${r.jumlahDesa} desa`}
                                         </span>
                                         {q && !kecMatchesQuery && (
-                                          <span className="px-1.5 py-0.5 rounded bg-blue-50 text-brand-blue text-[10.5px] font-semibold">
+                                          <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-500/15 text-brand-blue text-[10.5px] font-semibold">
                                             {`Cocok ${desaDiKec.length} desa`}
                                           </span>
                                         )}
@@ -1055,21 +1055,21 @@ export default function RekapView({
                                     </div>
                                   </div>
                                 </td>
-                                <td className="py-3 px-4 text-right font-semibold text-slate-700 tabular-nums">
+                                <td className="py-3 px-4 text-right font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                                   {r.total.toLocaleString('id-ID')}
                                 </td>
-                                <td className="py-3 px-4 text-right font-semibold text-emerald-600 tabular-nums">
+                                <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                                   {r.selesai.toLocaleString('id-ID')}
                                 </td>
-                                <td className="py-3 px-4 text-right font-semibold text-slate-800 tabular-nums">
+                                <td className="py-3 px-4 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                                   {r.aktif.toLocaleString('id-ID')}
                                 </td>
                                 <td className="py-3 px-4 text-right tabular-nums">
                                   <span
                                     className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                                       r.belumSetorPU > 0
-                                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                        : 'bg-slate-100 text-slate-500'
+                                        ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                                     }`}
                                   >
                                     {r.belumSetorPU.toLocaleString('id-ID')}
@@ -1079,8 +1079,8 @@ export default function RekapView({
                                   <span
                                     className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                                       r.lebih14 > 0
-                                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                        : 'bg-emerald-50 text-emerald-700'
+                                        ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/30'
+                                        : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                                     }`}
                                   >
                                     {r.lebih14.toLocaleString('id-ID')}
@@ -1088,13 +1088,13 @@ export default function RekapView({
                                 </td>
                                 <td className="py-3 px-4">
                                   <div className="flex items-center gap-2">
-                                    <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                                    <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                       <div
                                         className="h-full rounded-full bg-emerald-500"
                                         style={{ width: `${r.persenTuntas}%` }}
                                       />
                                     </div>
-                                    <span className="text-[11.5px] font-bold text-slate-600 tabular-nums w-9 text-right">
+                                    <span className="text-[11.5px] font-bold text-slate-600 dark:text-slate-300 tabular-nums w-9 text-right">
                                       {formatPersen(r.selesai, r.total)}
                                     </span>
                                   </div>
@@ -1112,7 +1112,7 @@ export default function RekapView({
                                       className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-smooth ${
                                         isExpanded
                                           ? 'bg-brand-blue text-white'
-                                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                          : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                                       }`}
                                     >
                                       <span>Rincian Desa</span>
@@ -1135,7 +1135,7 @@ export default function RekapView({
                                     <button
                                       type="button"
                                       onClick={() => onLihatBerkasWilayah(r.kecamatan)}
-                                      className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue text-xs font-bold transition-smooth"
+                                      className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-brand-blue text-xs font-bold transition-smooth"
                                     >
                                       Lihat Berkas
                                     </button>
@@ -1144,14 +1144,14 @@ export default function RekapView({
                               </tr>
 
                               {isExpanded && (
-                                <tr className="bg-[#F8FAFD]">
+                                <tr className="bg-[#F8FAFD] dark:bg-[#141D33]">
                                   <td colSpan={9} className="p-3 sm:p-4">
-                                    <div className="rounded-xl bg-white border border-slate-200/80 overflow-hidden shadow-2xs">
-                                      <div className="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
-                                        <span className="text-xs font-bold text-slate-800">
+                                    <div className="rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 overflow-hidden shadow-2xs">
+                                      <div className="px-4 py-2.5 bg-slate-50/90 dark:bg-[#141D33]/90 border-b border-slate-200/70 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                                           {`Rincian Desa di Kecamatan ${r.kecamatan} (${desaDiKec.length} desa)`}
                                         </span>
-                                        <span className="text-[11px] text-slate-500">
+                                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
                                           Diurutkan dari Belum Setor PU &amp; Belum Tuntas terbanyak
                                         </span>
                                       </div>
@@ -1166,7 +1166,7 @@ export default function RekapView({
 
                                       <div className="max-h-[320px] overflow-y-auto overflow-x-auto">
                                         <table className="w-full text-left border-collapse">
-                                          <thead className="sticky top-0 bg-white border-b border-slate-200/80 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                                          <thead className="sticky top-0 bg-white dark:bg-[#10172A] border-b border-slate-200/80 dark:border-slate-700/60 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                                             <tr>
                                               <th className="py-2 px-4 w-10">No</th>
                                               <th className="py-2 px-4">Nama Desa</th>
@@ -1181,7 +1181,7 @@ export default function RekapView({
                                               <th className="py-2 px-4 text-right">Aksi</th>
                                             </tr>
                                           </thead>
-                                          <tbody className="divide-y divide-slate-100 text-[12.5px]">
+                                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[12.5px]">
                                             {desaDiKec.map((d, dIdx) => {
                                               const dKey = keyDesa(r.kecamatan, d.desa);
                                               const disematkanDesa = pinDesa.isPinned(dKey);
@@ -1191,14 +1191,14 @@ export default function RekapView({
                                                 data-pinned-row={disematkanDesa ? 'true' : undefined}
                                                 className={`transition-smooth ${
                                                   disematkanDesa
-                                                    ? 'bg-amber-50/75 hover:bg-amber-100/60'
-                                                    : 'hover:bg-blue-50/35'
+                                                    ? 'bg-amber-50/75 dark:bg-amber-500/15 hover:bg-amber-100/60 dark:hover:bg-amber-500/25'
+                                                    : 'hover:bg-blue-50/35 dark:hover:bg-blue-500/12'
                                                 }`}
                                               >
                                                 <td className="py-2 px-4 text-[11px] text-slate-400 tabular-nums">
                                                   {dIdx + 1}
                                                 </td>
-                                                <td className="py-2 px-4 font-semibold text-slate-800">
+                                                <td className="py-2 px-4 font-semibold text-slate-800 dark:text-slate-100">
                                                   <div className="flex items-center gap-1.5">
                                                     <PinRowButton
                                                       pinned={disematkanDesa}
@@ -1210,21 +1210,21 @@ export default function RekapView({
                                                     <span>{d.desa}</span>
                                                   </div>
                                                 </td>
-                                                <td className="py-2 px-4 text-right text-slate-700 tabular-nums">
+                                                <td className="py-2 px-4 text-right text-slate-700 dark:text-slate-200 tabular-nums">
                                                   {d.total.toLocaleString('id-ID')}
                                                 </td>
-                                                <td className="py-2 px-4 text-right text-emerald-600 font-semibold tabular-nums">
+                                                <td className="py-2 px-4 text-right text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">
                                                   {d.selesai.toLocaleString('id-ID')}
                                                 </td>
-                                                <td className="py-2 px-4 text-right font-semibold text-slate-800 tabular-nums">
+                                                <td className="py-2 px-4 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                                                   {d.aktif.toLocaleString('id-ID')}
                                                 </td>
                                                 <td className="py-2 px-4 text-right tabular-nums">
                                                   <span
                                                     className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${
                                                       d.belumSetorPU > 0
-                                                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                                        : 'bg-slate-100 text-slate-500'
+                                                        ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30'
+                                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                                                     }`}
                                                   >
                                                     {d.belumSetorPU.toLocaleString('id-ID')}
@@ -1234,14 +1234,14 @@ export default function RekapView({
                                                   <span
                                                     className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${
                                                       d.lebih14 > 0
-                                                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                                        : 'bg-emerald-50 text-emerald-700'
+                                                        ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/30'
+                                                        : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                                                     }`}
                                                   >
                                                     {d.lebih14.toLocaleString('id-ID')}
                                                   </span>
                                                 </td>
-                                                <td className="py-2 px-4 text-right text-[11.5px] font-semibold text-slate-600 tabular-nums">
+                                                <td className="py-2 px-4 text-right text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                                                   {formatPersen(d.selesai, d.total)}
                                                 </td>
                                                 <td className="py-2 px-4 text-right whitespace-nowrap">
@@ -1250,7 +1250,7 @@ export default function RekapView({
                                                     onClick={() =>
                                                       onLihatBerkasWilayah(r.kecamatan, d.desa)
                                                     }
-                                                    className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue text-[11.5px] font-bold transition-smooth"
+                                                    className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-brand-blue text-[11.5px] font-bold transition-smooth"
                                                   >
                                                     Lihat Berkas
                                                   </button>
@@ -1278,7 +1278,7 @@ export default function RekapView({
             {/* Sub-tabel Per Desa (peringkat seluruh desa/kelurahan) */}
             {modeWilayah === 'DESA' && (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <span>
                     {q
                       ? `Menampilkan ${desaTampil.length.toLocaleString('id-ID')} desa/kelurahan cocok dengan "${cari}".`
@@ -1312,10 +1312,10 @@ export default function RekapView({
                   onClearAll={pinDesa.clearPins}
                 />
 
-                <div className="overflow-x-auto border border-slate-200/80 rounded-2xl">
+                <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-700/60 rounded-2xl">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#F7F9FC] border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <tr className="bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-200/80 dark:border-slate-700/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <th className="py-3 px-4 w-12">No</th>
                         <th className="py-3 px-4">Nama Desa</th>
                         <th className="py-3 px-4">Kecamatan</th>
@@ -1328,7 +1328,7 @@ export default function RekapView({
                         <th className="py-3 px-4 text-right">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody id="tbody-rekap-desa" className="divide-y divide-slate-100 text-[13px]">
+                    <tbody id="tbody-rekap-desa" className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
                       {desaTampil.length === 0 ? (
                         <tr>
                           <td colSpan={10} className="py-10 px-4 text-center text-xs text-slate-400">
@@ -1346,14 +1346,14 @@ export default function RekapView({
                               data-pinned-row={disematkanDesa ? 'true' : undefined}
                               className={`transition-smooth ${
                                 disematkanDesa
-                                  ? 'bg-amber-50/75 hover:bg-amber-100/60'
-                                  : 'hover:bg-blue-50/30'
+                                  ? 'bg-amber-50/75 dark:bg-amber-500/15 hover:bg-amber-100/60 dark:hover:bg-amber-500/25'
+                                  : 'hover:bg-blue-50/30 dark:hover:bg-blue-500/12'
                               }`}
                             >
                               <td className="py-3 px-4 text-xs text-slate-400 tabular-nums">
                                 {idx + 1}
                               </td>
-                              <td className="py-3 px-4 font-bold text-slate-900">
+                              <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
                                 <div className="flex items-center gap-2">
                                   <PinRowButton
                                     pinned={disematkanDesa}
@@ -1365,24 +1365,24 @@ export default function RekapView({
                                   <span>{d.desa}</span>
                                 </div>
                               </td>
-                              <td className="py-3 px-4 text-xs font-semibold text-slate-600">
+                              <td className="py-3 px-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
                                 {d.kecamatan}
                               </td>
-                              <td className="py-3 px-4 text-right font-semibold text-slate-700 tabular-nums">
+                              <td className="py-3 px-4 text-right font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                                 {d.total.toLocaleString('id-ID')}
                               </td>
-                              <td className="py-3 px-4 text-right font-semibold text-emerald-600 tabular-nums">
+                              <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                                 {d.selesai.toLocaleString('id-ID')}
                               </td>
-                              <td className="py-3 px-4 text-right font-semibold text-slate-800 tabular-nums">
+                              <td className="py-3 px-4 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                                 {d.aktif.toLocaleString('id-ID')}
                               </td>
                               <td className="py-3 px-4 text-right tabular-nums">
                                 <span
                                   className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                                     d.belumSetorPU > 0
-                                      ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                      : 'bg-slate-100 text-slate-500'
+                                      ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30'
+                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                                   }`}
                                 >
                                   {d.belumSetorPU.toLocaleString('id-ID')}
@@ -1392,8 +1392,8 @@ export default function RekapView({
                                 <span
                                   className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${
                                     d.lebih14 > 0
-                                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                      : 'bg-emerald-50 text-emerald-700'
+                                      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/30'
+                                      : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                                   }`}
                                 >
                                   {d.lebih14.toLocaleString('id-ID')}
@@ -1401,13 +1401,13 @@ export default function RekapView({
                               </td>
                               <td className="py-3 px-4">
                                 <div className="flex items-center gap-2">
-                                  <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                                  <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                     <div
                                       className="h-full rounded-full bg-brand-blue"
                                       style={{ width: `${d.persenTuntas}%` }}
                                     />
                                   </div>
-                                  <span className="text-[11.5px] font-bold text-slate-600 tabular-nums w-9 text-right">
+                                  <span className="text-[11.5px] font-bold text-slate-600 dark:text-slate-300 tabular-nums w-9 text-right">
                                     {formatPersen(d.selesai, d.total)}
                                   </span>
                                 </div>
@@ -1416,7 +1416,7 @@ export default function RekapView({
                                 <button
                                   type="button"
                                   onClick={() => onLihatBerkasWilayah(d.kecamatan, d.desa)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue text-xs font-bold transition-smooth"
+                                  className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-brand-blue text-xs font-bold transition-smooth"
                                 >
                                   Lihat Berkas
                                 </button>

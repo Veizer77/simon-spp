@@ -112,7 +112,7 @@ function FormDateField({
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <label htmlFor={`${idInput}-disp`} className="font-bold text-slate-600">
+        <label htmlFor={`${idInput}-disp`} className="font-bold text-slate-600 dark:text-slate-300">
           {label}
         </label>
         <button
@@ -125,7 +125,7 @@ function FormDateField({
       </div>
       <div
         ref={wrapRef}
-        className="dp-field-wrap relative flex items-center w-full h-10 rounded-xl bg-white border border-slate-200 focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/10 overflow-hidden transition-smooth"
+        className="dp-field-wrap relative flex items-center w-full h-10 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/10 overflow-hidden transition-smooth"
       >
         <input
           id={`${idInput}-disp`}
@@ -143,7 +143,7 @@ function FormDateField({
               });
             }
           }}
-          className="w-full h-full pl-3 pr-1 bg-transparent font-semibold text-slate-800 placeholder-slate-400 focus:outline-none tabular-nums"
+          className="w-full h-full pl-3 pr-1 bg-transparent font-semibold text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none tabular-nums"
         />
         <button
           type="button"
@@ -157,7 +157,7 @@ function FormDateField({
           }}
           aria-label={`Pilih ${label}`}
           title="Pilih Tanggal, Bulan & Tahun"
-          className="h-full px-2.5 text-brand-blue hover:bg-blue-50 flex items-center justify-center shrink-0 transition-smooth"
+          className="h-full px-2.5 text-brand-blue hover:bg-blue-50 dark:hover:bg-blue-500/20 flex items-center justify-center shrink-0 transition-smooth"
         >
           <svg
             className="w-4 h-4"
@@ -172,7 +172,7 @@ function FormDateField({
         </button>
       </div>
       {noteText && (
-        <p id="f-note-tgl-spk" className="text-[10.5px] text-orange-600 mt-0.5">
+        <p id="f-note-tgl-spk" className="text-[10.5px] text-orange-600 dark:text-orange-400 mt-0.5">
           {noteText}
         </p>
       )}
@@ -381,19 +381,19 @@ export default function BerkasFormModal({
       aria-labelledby="modal-form-title"
       className="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
     >
-      <div className="w-full max-w-3xl bg-white rounded-[24px] shadow-2xl border border-slate-100 flex flex-col max-h-[92vh]">
-        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 sm:gap-4 bg-[#F7F9FC] rounded-t-[24px]">
+      <div className="w-full max-w-3xl bg-white dark:bg-[#10172A] rounded-[24px] shadow-2xl border border-slate-100 dark:border-slate-800 flex flex-col max-h-[92vh]">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 sm:gap-4 bg-[#F7F9FC] dark:bg-[#162038] rounded-t-[24px]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
               Formulir Pengisian OPNAME
             </span>
             <div className="flex items-center gap-2.5 mt-0.5">
-              <h3 id="modal-form-title" className="text-[18px] font-extrabold text-slate-900">
+              <h3 id="modal-form-title" className="text-[18px] font-extrabold text-slate-900 dark:text-slate-100">
                 {adalahEdit && bEdit ? `Edit Berkas ${bEdit.berkas}` : 'Tambah Berkas Baru'}
               </h3>
               <span
                 id="modal-berkas-preview"
-                className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-blue text-xs font-bold tabular-nums"
+                className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-brand-blue text-xs font-bold tabular-nums"
               >
                 {previewNomor}
               </span>
@@ -402,7 +402,7 @@ export default function BerkasFormModal({
           <button
             type="button"
             onClick={onTutup}
-            className="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600"
+            className="w-9 h-9 rounded-xl bg-white dark:bg-[#10172A] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/70 flex items-center justify-center text-slate-600 dark:text-slate-300"
             aria-label="Tutup Form"
           >
             <svg
@@ -427,7 +427,7 @@ export default function BerkasFormModal({
           {bentrok && (
             <div
               id="form-duplikat-alert"
-              className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-400/30 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
             >
               <div>
                 <p className="font-bold text-xs">Nomor Berkas Sudah Terdaftar!</p>
@@ -448,13 +448,13 @@ export default function BerkasFormModal({
           )}
 
           {/* Bagian 1 */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3.5">
-            <h4 className="text-[13px] font-bold text-slate-900">
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-3.5">
+            <h4 className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
               1. Identitas Berkas &amp; Nama Pemohon
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-4">
-                <label htmlFor="f-no-berkas" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-no-berkas" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   NO BERKAS *
                 </label>
                 <input
@@ -465,11 +465,11 @@ export default function BerkasFormModal({
                   value={noBerkas}
                   onChange={(e) => setNoBerkas(e.target.value)}
                   placeholder="Contoh: 78561"
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-bold text-slate-900 focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-blue"
                 />
               </div>
               <div className="sm:col-span-3">
-                <label htmlFor="f-tahun" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-tahun" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   TAHUN *
                 </label>
                 <input
@@ -479,11 +479,11 @@ export default function BerkasFormModal({
                   value={tahun}
                   onChange={(e) => setTahun(e.target.value)}
                   placeholder="2026"
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-bold text-slate-900 focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-blue"
                 />
               </div>
               <div className="sm:col-span-5">
-                <label htmlFor="f-nama" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-nama" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   NAMA PEMOHON *
                 </label>
                 <input
@@ -493,11 +493,11 @@ export default function BerkasFormModal({
                   value={nama}
                   onChange={(e) => setNama(e.target.value)}
                   placeholder="Nama lengkap pemohon..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-semibold text-slate-900 uppercase focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-semibold text-slate-900 dark:text-slate-100 uppercase focus:outline-none focus:border-brand-blue"
                 />
               </div>
               <div className="sm:col-span-6">
-                <label htmlFor="f-no-berkas-ukur" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-no-berkas-ukur" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   No Berkas Ukur
                 </label>
                 <input
@@ -506,11 +506,11 @@ export default function BerkasFormModal({
                   value={noBerkasUkur}
                   onChange={(e) => setNoBerkasUkur(e.target.value)}
                   placeholder="Kosongkan jika belum ada..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-semibold text-slate-800 uppercase focus:outline-none focus:border-brand-blue tabular-nums"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-semibold text-slate-800 dark:text-slate-100 uppercase focus:outline-none focus:border-brand-blue tabular-nums"
                 />
               </div>
               <div className="sm:col-span-6">
-                <label htmlFor="f-non-ukur" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-non-ukur" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   Non Ukur
                 </label>
                 <input
@@ -519,11 +519,11 @@ export default function BerkasFormModal({
                   value={nonUkur}
                   onChange={(e) => setNonUkur(e.target.value)}
                   placeholder="Kosongkan jika belum ada..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-semibold text-slate-800 uppercase focus:outline-none focus:border-brand-blue tabular-nums"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-semibold text-slate-800 dark:text-slate-100 uppercase focus:outline-none focus:border-brand-blue tabular-nums"
                 />
               </div>
               <div className="sm:col-span-4">
-                <label htmlFor="f-desa" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-desa" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   DESA
                 </label>
                 <input
@@ -532,11 +532,11 @@ export default function BerkasFormModal({
                   value={desa}
                   onChange={(e) => setDesa(e.target.value)}
                   placeholder="Nama desa..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-semibold text-slate-800 uppercase focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-semibold text-slate-800 dark:text-slate-100 uppercase focus:outline-none focus:border-brand-blue"
                 />
               </div>
               <div className="sm:col-span-4">
-                <label htmlFor="f-kecamatan" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-kecamatan" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   KECAMATAN
                 </label>
                 <input
@@ -546,11 +546,11 @@ export default function BerkasFormModal({
                   value={kecamatan}
                   onChange={(e) => setKecamatan(e.target.value)}
                   placeholder="Pilih / ketik kecamatan..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-semibold text-slate-800 uppercase focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-semibold text-slate-800 dark:text-slate-100 uppercase focus:outline-none focus:border-brand-blue"
                 />
               </div>
               <div className="sm:col-span-4">
-                <label htmlFor="f-permohonan" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-permohonan" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   JENIS PERMOHONAN *
                 </label>
                 <input
@@ -561,20 +561,20 @@ export default function BerkasFormModal({
                   value={permohonan}
                   onChange={(e) => setPermohonan(e.target.value)}
                   placeholder="Pilih jenis permohonan..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-semibold text-slate-800 uppercase focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-semibold text-slate-800 dark:text-slate-100 uppercase focus:outline-none focus:border-brand-blue"
                 />
               </div>
             </div>
           </div>
 
           {/* Bagian 2 */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3.5">
-            <h4 className="text-[13px] font-bold text-slate-900">
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-3.5">
+            <h4 className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
               2. Petugas &amp; Progres Tanggal Tahapan
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="f-nama-pu" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-nama-pu" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   Nama PU (Petugas Ukur)
                 </label>
                 <input
@@ -584,7 +584,7 @@ export default function BerkasFormModal({
                   value={namaPU}
                   onChange={(e) => setNamaPU(e.target.value)}
                   placeholder="Pilih / ketik Nama PU..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-semibold uppercase focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-semibold uppercase focus:outline-none focus:border-brand-blue"
                 />
               </div>
 
@@ -608,7 +608,7 @@ export default function BerkasFormModal({
               />
 
               <div>
-                <label htmlFor="f-nama-pg" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-nama-pg" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   Nama PG dan Entry SU
                 </label>
                 <input
@@ -618,7 +618,7 @@ export default function BerkasFormModal({
                   value={namaPG}
                   onChange={(e) => setNamaPG(e.target.value)}
                   placeholder="Pilih / ketik Nama PG..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-semibold uppercase focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-semibold uppercase focus:outline-none focus:border-brand-blue"
                 />
               </div>
 
@@ -652,9 +652,9 @@ export default function BerkasFormModal({
           </div>
 
           {/* Bagian 3 */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/50 border border-blue-200/70 space-y-3.5">
+          <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/50 dark:bg-blue-500/15 border border-blue-200/70 dark:border-blue-400/30 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-[13px] font-bold text-slate-900">
+              <h4 className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
                 3. Posisi Terkini &amp; Keterangan
               </h4>
               <span
@@ -668,7 +668,7 @@ export default function BerkasFormModal({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="f-posisi" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-posisi" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   Posisi *
                 </label>
                 <input
@@ -684,7 +684,7 @@ export default function BerkasFormModal({
                     }
                   }}
                   placeholder="SELESAI, LOKET, atau Nama Petugas..."
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 font-bold text-slate-900 uppercase focus:outline-none focus:border-brand-blue"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 font-bold text-slate-900 dark:text-slate-100 uppercase focus:outline-none focus:border-brand-blue"
                 />
               </div>
 
@@ -698,7 +698,7 @@ export default function BerkasFormModal({
               />
 
               <div className="sm:col-span-2">
-                <label htmlFor="f-keterangan" className="block font-bold text-slate-600 mb-1">
+                <label htmlFor="f-keterangan" className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
                   KETERANGAN
                 </label>
                 <textarea
@@ -707,21 +707,21 @@ export default function BerkasFormModal({
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
                   placeholder="Catatan keterangan atau posisi detail berkas..."
-                  className="w-full p-3 rounded-xl bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-blue"
+                  className="w-full p-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-brand-blue"
                 />
               </div>
             </div>
           </div>
         </form>
 
-        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-slate-100 bg-[#F7F9FC] rounded-b-[24px] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-slate-100 dark:border-slate-800 bg-[#F7F9FC] dark:bg-[#162038] rounded-b-[24px] flex flex-wrap items-center justify-between gap-3">
           <div id="modal-delete-area">
             {editingBerkasId &&
               (!konfirmasiHapus ? (
                 <button
                   type="button"
                   onClick={() => setKonfirmasiHapus(true)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-smooth"
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/20 transition-smooth"
                 >
                   Hapus Berkas
                 </button>
@@ -737,7 +737,7 @@ export default function BerkasFormModal({
                   <button
                     type="button"
                     onClick={() => setKonfirmasiHapus(false)}
-                    className="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold"
+                    className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold"
                   >
                     Batal
                   </button>
@@ -748,7 +748,7 @@ export default function BerkasFormModal({
             <button
               type="button"
               onClick={onTutup}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#10172A] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5"
             >
               Batal
             </button>
@@ -757,7 +757,7 @@ export default function BerkasFormModal({
                 type="button"
                 id="btn-simpan-tambah-lagi"
                 onClick={() => submitForm(null, true)}
-                className="px-4 py-2.5 rounded-xl border border-brand-blue/40 bg-blue-50 text-brand-blue hover:bg-blue-100 text-xs font-bold transition-smooth"
+                className="px-4 py-2.5 rounded-xl border border-brand-blue/40 bg-blue-50 dark:bg-blue-500/15 text-brand-blue hover:bg-blue-100 dark:hover:bg-blue-500/25 text-xs font-bold transition-smooth"
               >
                 Simpan &amp; Tambah Lagi
               </button>

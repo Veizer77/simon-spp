@@ -70,34 +70,34 @@ export default function KolomView({
         >
           ← Kembali ke Pantau Berkas
         </button>
-        <span id="kolom-mode-note" className="text-xs font-medium text-slate-500">
+        <span id="kolom-mode-note" className="text-xs font-medium text-slate-500 dark:text-slate-400">
           {adalahAdmin
             ? 'Kebijakan Tampilan Informasi (Dapat diubah Admin)'
             : 'Hanya Admin yang dapat mengubah kebijakan kolom'}
         </span>
       </div>
 
-      <div className="bg-white rounded-[20px] p-4 sm:p-7 shadow-card max-w-3xl space-y-6">
+      <div className="bg-white dark:bg-[#10172A] rounded-[20px] p-4 sm:p-7 shadow-card max-w-3xl space-y-6">
         <div>
-          <h2 className="text-[18px] font-bold text-slate-900">
+          <h2 className="text-[18px] font-bold text-slate-900 dark:text-slate-100">
             Pengaturan Tampilan Kolom &amp; Rincian Berkas
           </h2>
-          <p className="text-[13px] text-slate-500 mt-1">
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1">
             Atur bagian mana saja yang ditampilkan atau disembunyikan untuk{' '}
             <strong>Dashboard User</strong> (pada tabel monitoring dan panel rincian berkas).{' '}
             <strong>Dashboard Admin</strong> selalu melihat seluruh kolom dan rincian secara lengkap.
           </p>
         </div>
 
-        <div className="border border-slate-100 rounded-2xl overflow-hidden">
-          <div className="p-5 flex items-center justify-between gap-4 bg-[#F7F9FC]/80">
+        <div className="border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden">
+          <div className="p-5 flex items-center justify-between gap-4 bg-[#F7F9FC]/80 dark:bg-[#162038]/80">
             <div>
-              <p className="text-[14px] font-bold text-slate-900">Dashboard Admin</p>
-              <p className="text-[12px] text-slate-500">
+              <p className="text-[14px] font-bold text-slate-900 dark:text-slate-100">Dashboard Admin</p>
+              <p className="text-[12px] text-slate-500 dark:text-slate-400">
                 Selalu dapat melihat dan mengelola seluruh kolom dan rincian berkas OPNAME.
               </p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-blue-50 text-brand-blue text-xs font-bold shrink-0">
+            <span className="px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/15 text-brand-blue text-xs font-bold shrink-0">
               Selalu Tampil
             </span>
           </div>
@@ -106,10 +106,10 @@ export default function KolomView({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-[14px] font-bold text-slate-900">
+              <p className="text-[14px] font-bold text-slate-900 dark:text-slate-100">
                 Visibilitas di Dashboard User
               </p>
-              <p className="text-[12px] text-slate-500">
+              <p className="text-[12px] text-slate-500 dark:text-slate-400">
                 Pilih elemen yang boleh dilihat oleh pengguna umum saat memantau berkas.
               </p>
             </div>
@@ -120,7 +120,7 @@ export default function KolomView({
                   id="btn-kolom-show-all"
                   disabled={saving || semuaTampil}
                   onClick={() => onSetAll(true)}
-                  className="px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-400/30 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Tampilkan Semua
                 </button>
@@ -129,7 +129,7 @@ export default function KolomView({
                   id="btn-kolom-hide-all"
                   disabled={saving || semuaSembunyi}
                   onClick={() => onSetAll(false)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-slate-50 dark:bg-[#141D33] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Sembunyikan Semua
                 </button>
@@ -137,7 +137,7 @@ export default function KolomView({
             )}
           </div>
 
-          <div className="divide-y divide-slate-100 border border-slate-100 rounded-2xl overflow-hidden">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden">
             {ITEM_PENGATURAN.map((item) => {
               const aktif = tampilanKolomUser[item.key];
               const btnText = aktif
@@ -148,11 +148,11 @@ export default function KolomView({
                 ? 'Disembunyikan'
                 : 'Disembunyikan (Terkunci)';
               const btnCls = aktif
-                ? `px-4 py-2 rounded-xl text-xs font-semibold transition-smooth bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 ${
-                    !adalahAdmin || saving ? 'opacity-65 cursor-not-allowed' : 'hover:bg-emerald-100'
+                ? `px-4 py-2 rounded-xl text-xs font-semibold transition-smooth bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/30 shrink-0 ${
+                    !adalahAdmin || saving ? 'opacity-65 cursor-not-allowed' : 'hover:bg-emerald-100 dark:hover:bg-emerald-500/25'
                   }`
-                : `px-4 py-2 rounded-xl text-xs font-semibold transition-smooth bg-slate-100 text-slate-600 border border-slate-200 shrink-0 ${
-                    !adalahAdmin || saving ? 'opacity-65 cursor-not-allowed' : 'hover:bg-slate-200/70'
+                : `px-4 py-2 rounded-xl text-xs font-semibold transition-smooth bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/70 shrink-0 ${
+                    !adalahAdmin || saving ? 'opacity-65 cursor-not-allowed' : 'hover:bg-slate-200/70 dark:hover:bg-slate-700/80'
                   }`;
 
               return (
@@ -162,12 +162,12 @@ export default function KolomView({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[14px] font-bold text-slate-900">{item.judul}</p>
-                      <span className="px-2 py-0.5 rounded-md bg-[#F4F7FB] border border-slate-200/70 text-[10.5px] font-semibold text-slate-600">
+                      <p className="text-[14px] font-bold text-slate-900 dark:text-slate-100">{item.judul}</p>
+                      <span className="px-2 py-0.5 rounded-md bg-[#F4F7FB] dark:bg-[#131B31] border border-slate-200/70 dark:border-slate-700/60 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
                         {item.lokasi}
                       </span>
                     </div>
-                    <p className="text-[12px] text-slate-500 mt-1 leading-relaxed">
+                    <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                       {item.deskripsi}
                     </p>
                   </div>

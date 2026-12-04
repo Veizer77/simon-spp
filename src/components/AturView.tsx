@@ -71,7 +71,7 @@ export default function AturView({
           judul: item.row.kodeExcel,
           subjudul: item.row.keterangan,
           badgeText: formatLabelStatus(item.row.statusStandar),
-          badgeClass: 'bg-blue-50 text-brand-blue border-blue-200',
+          badgeClass: 'bg-blue-50 dark:bg-blue-500/15 text-brand-blue border-blue-200 dark:border-blue-400/30',
         })),
     [aturanTerpin, pinAturan]
   );
@@ -85,7 +85,7 @@ export default function AturView({
           judul: item.row.mentah,
           subjudul: `Disamakan menjadi ${item.row.standar}`,
           badgeText: item.row.standar,
-          badgeClass: 'bg-blue-50 text-brand-blue border-blue-200',
+          badgeClass: 'bg-blue-50 dark:bg-blue-500/15 text-brand-blue border-blue-200 dark:border-blue-400/30',
         })),
     [aliasTerpin, pinAlias]
   );
@@ -131,7 +131,7 @@ export default function AturView({
         >
           ← Kembali ke Pantau Berkas
         </button>
-        <span id="atur-mode-note" className="text-xs font-medium text-slate-500">
+        <span id="atur-mode-note" className="text-xs font-medium text-slate-500 dark:text-slate-400">
           {adalahAdmin
             ? 'Perubahan langsung diterapkan ke seluruh berkas yang cocok'
             : 'Hanya Admin yang dapat mengubah aturan'}
@@ -139,12 +139,12 @@ export default function AturView({
       </div>
 
       <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6">
-        <div className="2xl:col-span-7 bg-white rounded-[20px] p-4 sm:p-6 shadow-card space-y-5 min-w-0">
+        <div className="2xl:col-span-7 bg-white dark:bg-[#10172A] rounded-[20px] p-4 sm:p-6 shadow-card space-y-5 min-w-0">
           <div>
-            <h2 className="text-[17px] font-bold text-slate-900">
+            <h2 className="text-[17px] font-bold text-slate-900 dark:text-slate-100">
               Pemetaan Nilai Kolom Posisi
             </h2>
-            <p className="text-[12.5px] text-slate-500 mt-1">
+            <p className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-1">
               Nilai asli kolom <code>Posisi</code> tetap disimpan, lalu dipetakan ke{' '}
               {STATUS_STANDAR_LIST.length} status standar berikut (untuk posisi{' '}
               <code>SELESAI</code> / <code>LOKET</code>: permohonan{' '}
@@ -158,11 +158,11 @@ export default function AturView({
           {adalahAdmin && (
             <div
               id="form-tambah-pemetaan-status"
-              className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3"
+              className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-3"
             >
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                     Nilai Kolom Posisi
                   </label>
                   <input
@@ -171,18 +171,18 @@ export default function AturView({
                     value={kode}
                     onChange={(e) => handleUbahKode(e.target.value)}
                     placeholder="Contoh: SP BA"
-                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold uppercase"
+                    className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs font-semibold uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                     Status Standar
                   </label>
                   <select
                     id="input-posisi-status"
                     value={adalahKodeLoketForm && statusStandar === 'PHP' ? 'LOKET' : statusStandar}
                     onChange={(e) => setStatusStandar(e.target.value)}
-                    className="select-clean w-full py-[11px] px-3 rounded-xl bg-white border border-slate-200 text-xs leading-4 font-semibold text-slate-800 focus:outline-none focus:border-brand-blue cursor-pointer"
+                    className="select-clean w-full py-[11px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs leading-4 font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-brand-blue cursor-pointer"
                   >
                     {opsiStatusForm.map((opt) => (
                       <option key={opt} value={opt}>
@@ -192,7 +192,7 @@ export default function AturView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                     Catatan Arti
                   </label>
                   <input
@@ -201,7 +201,7 @@ export default function AturView({
                     value={ket}
                     onChange={(e) => setKet(e.target.value)}
                     placeholder="Keterangan singkat..."
-                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs"
+                    className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs"
                   />
                 </div>
               </div>
@@ -224,17 +224,17 @@ export default function AturView({
             onClearAll={pinAturan.clearPins}
           />
 
-          <div className="overflow-x-auto border border-slate-100 rounded-2xl">
+          <div className="overflow-x-auto border border-slate-100 dark:border-slate-800 rounded-2xl">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F7F9FC] border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-200/70 dark:border-slate-700/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-4">Tulisan di Excel</th>
                   <th className="py-3 px-4">Status Standar</th>
                   <th className="py-3 px-4">Catatan Arti</th>
                   <th className="py-3 px-4 text-right">Hapus</th>
                 </tr>
               </thead>
-              <tbody id="tbody-pemetaan-status" className="divide-y divide-slate-100 text-[13px]">
+              <tbody id="tbody-pemetaan-status" className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
                 {aturanTerpin.map(({ row, origIdx }) => {
                   const adalahBarisLoket = row.kodeExcel.trim().toUpperCase() === 'LOKET';
                   const opsiStatusBaris = adalahBarisLoket
@@ -248,9 +248,9 @@ export default function AturView({
                     <tr
                       key={`${row.kodeExcel}-${origIdx}`}
                       data-pinned-row={disematkan ? 'true' : undefined}
-                      className={disematkan ? 'bg-amber-50/75' : ''}
+                      className={disematkan ? 'bg-amber-50/75 dark:bg-amber-500/15' : ''}
                     >
-                      <td className="py-3 px-4 font-bold text-slate-900">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
                         <div className="flex items-center gap-2">
                           <PinRowButton
                             pinned={disematkan}
@@ -267,7 +267,7 @@ export default function AturView({
                           disabled={!adalahAdmin}
                           value={nilaiStatusBaris}
                           onChange={(e) => onUbahPemetaanStatus(origIdx, e.target.value)}
-                          className="select-clean w-full min-w-[144px] py-2 px-3 rounded-xl bg-[#F7F9FC] border border-slate-200 text-xs leading-4 font-semibold text-slate-800 focus:outline-none focus:border-brand-blue cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="select-clean w-full min-w-[144px] py-2 px-3 rounded-xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200 dark:border-slate-700/70 text-xs leading-4 font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-brand-blue cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           {opsiStatusBaris.map((opt) => (
                             <option key={opt} value={opt}>
@@ -276,13 +276,13 @@ export default function AturView({
                           ))}
                         </select>
                       </td>
-                      <td className="py-3 px-4 text-xs text-slate-500">{row.keterangan}</td>
+                      <td className="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">{row.keterangan}</td>
                       <td className="py-3 px-4 text-right">
                         {adalahAdmin ? (
                           <button
                             type="button"
                             onClick={() => onHapusPemetaanStatus(origIdx)}
-                            className="text-xs font-semibold text-rose-600 hover:underline"
+                            className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline"
                           >
                             Hapus
                           </button>
@@ -298,10 +298,10 @@ export default function AturView({
           </div>
         </div>
 
-        <div className="2xl:col-span-5 bg-white rounded-[20px] p-5 sm:p-6 shadow-card space-y-5 min-w-0">
+        <div className="2xl:col-span-5 bg-white dark:bg-[#10172A] rounded-[20px] p-5 sm:p-6 shadow-card space-y-5 min-w-0">
           <div>
-            <h2 className="text-[17px] font-bold text-slate-900">Tabel Alias Nama Petugas</h2>
-            <p className="text-[12.5px] text-slate-500 mt-1">
+            <h2 className="text-[17px] font-bold text-slate-900 dark:text-slate-100">Tabel Alias Nama Petugas</h2>
+            <p className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-1">
               Seragamkan perbedaan ejaan nama petugas (misalnya SOEKARNO menjadi SUKARNO).
             </p>
           </div>
@@ -309,11 +309,11 @@ export default function AturView({
           {adalahAdmin && (
             <div
               id="form-tambah-nama-petugas"
-              className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-3"
+              className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-3"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                     Tulisan di Excel
                   </label>
                   <input
@@ -322,11 +322,11 @@ export default function AturView({
                     value={namaMentah}
                     onChange={(e) => setNamaMentah(e.target.value)}
                     placeholder="Contoh: PK KARNO"
-                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold uppercase"
+                    className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs font-semibold uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                     Disamakan Menjadi
                   </label>
                   <input
@@ -335,7 +335,7 @@ export default function AturView({
                     value={namaStandar}
                     onChange={(e) => setNamaStandar(e.target.value)}
                     placeholder="Contoh: SUKARNO"
-                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold uppercase"
+                    className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs font-semibold uppercase"
                   />
                 </div>
               </div>
@@ -358,25 +358,25 @@ export default function AturView({
             onClearAll={pinAlias.clearPins}
           />
 
-          <div className="overflow-x-auto border border-slate-100 rounded-2xl">
+          <div className="overflow-x-auto border border-slate-100 dark:border-slate-800 rounded-2xl">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F7F9FC] border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-200/70 dark:border-slate-700/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-4">Tulisan Excel</th>
                   <th className="py-3 px-4">Nama Standar</th>
                   <th className="py-3 px-4 text-right">Hapus</th>
                 </tr>
               </thead>
-              <tbody id="tbody-nama-petugas" className="divide-y divide-slate-100 text-[13px]">
+              <tbody id="tbody-nama-petugas" className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
                 {aliasTerpin.map(({ row, origIdx }) => {
                   const disematkan = pinAlias.isPinned(row.mentah);
                   return (
                     <tr
                       key={`${row.mentah}-${origIdx}`}
                       data-pinned-row={disematkan ? 'true' : undefined}
-                      className={disematkan ? 'bg-amber-50/75' : ''}
+                      className={disematkan ? 'bg-amber-50/75 dark:bg-amber-500/15' : ''}
                     >
-                      <td className="py-3 px-4 font-semibold text-slate-700">
+                      <td className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-200">
                         <div className="flex items-center gap-2">
                           <PinRowButton
                             pinned={disematkan}
@@ -394,7 +394,7 @@ export default function AturView({
                           <button
                             type="button"
                             onClick={() => onHapusAliasNama(origIdx)}
-                            className="text-xs font-semibold text-rose-600 hover:underline"
+                            className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline"
                           >
                             Hapus
                           </button>

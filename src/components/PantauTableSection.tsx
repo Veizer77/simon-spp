@@ -83,7 +83,7 @@ function renderSelTanggalTeks(val: string | null | undefined) {
   if (adalahTanggalISOValid(val)) {
     return <span className="tabular-nums whitespace-nowrap">{formatTanggalTeks(val)}</span>;
   }
-  return <span className="text-orange-600 font-semibold whitespace-nowrap">{val}</span>;
+  return <span className="text-orange-600 dark:text-orange-400 font-semibold whitespace-nowrap">{val}</span>;
 }
 
 type KolomUrutKey = 'no-berkas' | 'tgl-spk' | 'status-posisi' | 'tgl-posisi';
@@ -462,13 +462,13 @@ export default function PantauTableSection({
           hasActiveSort || isMenuOpen
             ? 'text-brand-blue'
             : isStickyLeft
-            ? 'text-slate-600 hover:text-brand-blue'
-            : 'text-slate-500 hover:text-brand-blue'
+            ? 'text-slate-600 dark:text-slate-300 hover:text-brand-blue'
+            : 'text-slate-500 dark:text-slate-400 hover:text-brand-blue'
         }`}
       >
         <span>{label}</span>
         {activeBadge && (
-          <span className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[9.5px] font-extrabold text-brand-blue normal-case tracking-normal">
+          <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-400/30 text-[9.5px] font-extrabold text-brand-blue normal-case tracking-normal">
             {activeBadge}
           </span>
         )}
@@ -500,20 +500,20 @@ export default function PantauTableSection({
     <section
       id="section-daftar-monitoring"
       aria-label="Daftar Monitoring Berkas"
-      className="bg-white rounded-[20px] p-4 sm:p-6 shadow-card space-y-5"
+      className="bg-white dark:bg-[#10172A] rounded-[20px] p-4 sm:p-6 shadow-card space-y-5"
     >
       <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-[18px] font-bold text-slate-900">Daftar Monitoring Berkas</h2>
+            <h2 className="text-[18px] font-bold text-slate-900 dark:text-slate-100">Daftar Monitoring Berkas</h2>
             <span
               id="badge-jumlah-tampil"
-              className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-blue text-[12px] font-bold tabular-nums"
+              className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-brand-blue text-[12px] font-bold tabular-nums"
             >
               {`${hasil.length.toLocaleString('id-ID')} berkas ditemukan`}
             </span>
           </div>
-          <p id="ringkasan-saring-aktif" className="text-[12.5px] text-slate-500 mt-0.5">
+          <p id="ringkasan-saring-aktif" className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-0.5">
             {bagianKet.length > 0
               ? `Menampilkan hasil saring (${bagianKet.join(' • ')})`
               : `Menampilkan seluruh ${totalSemuaBerkas.toLocaleString('id-ID')} berkas OPNAME.`}
@@ -526,7 +526,7 @@ export default function PantauTableSection({
             value={modeUrut}
             onChange={(e) => onUbahUrutan(e.target.value as UrutanBerkas)}
             aria-label="Urutkan Daftar Berkas"
-            className="col-span-2 sm:col-span-1 w-full sm:w-auto select-clean py-[11px] px-3 leading-4 rounded-xl bg-[#F4F7FB] border border-slate-200/80 text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-blue focus:bg-white cursor-pointer"
+            className="col-span-2 sm:col-span-1 w-full sm:w-auto select-clean py-[11px] px-3 leading-4 rounded-xl bg-[#F4F7FB] dark:bg-[#131B31] border border-slate-200/80 dark:border-slate-700/60 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue focus:bg-white dark:focus:bg-[#10172A] cursor-pointer"
           >
             <option value="DEFAULT">Urutan Bawaan</option>
             <option value="TERLAMA_POSISI">Urut: Terlama Tertahan</option>
@@ -540,7 +540,7 @@ export default function PantauTableSection({
           <button
             type="button"
             onClick={onHapusSemuaPilihan}
-            className="h-10 px-3 sm:px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[12.5px] font-semibold text-slate-600 transition-smooth whitespace-nowrap flex items-center justify-center"
+            className="h-10 px-3 sm:px-3.5 rounded-xl border border-slate-200 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-white/5 text-[12.5px] font-semibold text-slate-600 dark:text-slate-300 transition-smooth whitespace-nowrap flex items-center justify-center"
           >
             Hapus Pilihan
           </button>
@@ -570,7 +570,7 @@ export default function PantauTableSection({
       {/* Bilah Saring Utama & Panel Filter Lanjutan */}
       <div className="space-y-3 pt-1">
         <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-2.5 items-center">
-          <div className="min-w-0 relative flex items-center h-11 bg-[#F4F7FB] rounded-xl px-3.5 border border-slate-200/70 focus-within:border-brand-blue focus-within:bg-white transition-smooth">
+          <div className="min-w-0 relative flex items-center h-11 bg-[#F4F7FB] dark:bg-[#131B31] rounded-xl px-3.5 border border-slate-200/70 dark:border-slate-700/60 focus-within:border-brand-blue focus-within:bg-white dark:focus-within:bg-[#10172A] transition-smooth">
             <svg
               className="w-4 h-4 text-slate-400 mr-2.5 shrink-0"
               fill="none"
@@ -587,7 +587,7 @@ export default function PantauTableSection({
               value={kataKunci}
               onChange={(e) => onKataKunciChange(e.target.value)}
               placeholder="Saring no berkas, nama, desa, PU, PG..."
-              className="w-full bg-transparent text-[13px] text-slate-700 placeholder-slate-400 focus:outline-none"
+              className="w-full bg-transparent text-[13px] text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none"
             />
           </div>
 
@@ -600,8 +600,8 @@ export default function PantauTableSection({
               onClick={() => setFilterLanjutanTerbuka((v) => !v)}
               className={`w-full h-11 px-4 rounded-xl border text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-smooth whitespace-nowrap ${
                 filterLanjutanTerbuka || jumlahFilterLanjutan > 0
-                  ? 'bg-blue-50 border-brand-blue/40 text-brand-blue'
-                  : 'bg-[#F4F7FB] hover:bg-slate-100 border-slate-200/70 text-slate-700'
+                  ? 'bg-blue-50 dark:bg-blue-500/15 border-brand-blue/40 text-brand-blue'
+                  : 'bg-[#F4F7FB] dark:bg-[#131B31] hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200/70 dark:border-slate-700/60 text-slate-700 dark:text-slate-200'
               }`}
             >
               <svg
@@ -641,7 +641,7 @@ export default function PantauTableSection({
         {filterLanjutanTerbuka && (
           <div
             id="panel-filter-lanjutan"
-            className="p-3.5 rounded-2xl bg-[#F7F9FC] border border-slate-200/80 space-y-3"
+            className="p-3.5 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/80 dark:border-slate-700/60 space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <div className="min-w-0">
@@ -650,7 +650,7 @@ export default function PantauTableSection({
                   value={statusFilter}
                   onChange={(e) => onStatusChange(e.target.value)}
                   aria-label="Saring berdasarkan Status"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">Semua Status</option>
                   {STATUS_STANDAR_LIST.map((st) => (
@@ -667,7 +667,7 @@ export default function PantauTableSection({
                   value={namaPUFilter}
                   onChange={(e) => onNamaPUChange(e.target.value)}
                   aria-label="Saring berdasarkan Nama PU"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">Semua Nama PU</option>
                   {opsiNamaPU.map(([namaPu, jml]) => (
@@ -689,7 +689,7 @@ export default function PantauTableSection({
                   value={namaPGFilter}
                   onChange={(e) => onNamaPGChange(e.target.value)}
                   aria-label="Saring berdasarkan Nama PG"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">Semua Nama PG</option>
                   {opsiNamaPG.map(([namaPg, jml]) => (
@@ -711,7 +711,7 @@ export default function PantauTableSection({
                   value={verifikasiKorsubFilter}
                   onChange={(e) => onVerifikasiKorsubChange(e.target.value)}
                   aria-label="Saring berdasarkan Verifikasi KORSUB"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">Semua Verifikasi KORSUB</option>
                   <option value="TEMATIK">
@@ -729,7 +729,7 @@ export default function PantauTableSection({
                   value={kecamatan}
                   onChange={(e) => onKecamatanChange(e.target.value)}
                   aria-label="Saring berdasarkan Kecamatan"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">Semua Kecamatan</option>
                   {opsiKecamatan.map((v) => (
@@ -746,7 +746,7 @@ export default function PantauTableSection({
                   value={desaFilter}
                   onChange={(e) => onDesaChange(e.target.value)}
                   aria-label="Saring berdasarkan Nama Desa"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">
                     {kecamatan !== 'ALL' ? `Semua Desa (${kecamatan})` : 'Semua Desa'}
@@ -765,7 +765,7 @@ export default function PantauTableSection({
                   value={permohonan}
                   onChange={(e) => onPermohonanChange(e.target.value)}
                   aria-label="Saring berdasarkan Jenis Permohonan"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">Semua Jenis Permohonan</option>
                   {opsiPermohonan.map((v) => (
@@ -782,7 +782,7 @@ export default function PantauTableSection({
                   value={petugas}
                   onChange={(e) => onPetugasChange(e.target.value)}
                   aria-label="Saring berdasarkan Nama Petugas"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">Semua Petugas</option>
                   {opsiPetugas.map((v) => (
@@ -799,7 +799,7 @@ export default function PantauTableSection({
                   value={kondisiKhusus}
                   onChange={(e) => onKondisiKhususChange(e.target.value)}
                   aria-label="Saring berdasarkan Kondisi Khusus"
-                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white border border-slate-200/80 text-[12.5px] leading-5 font-medium text-slate-700 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
+                  className="select-clean w-full py-[10px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 text-[12.5px] leading-5 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-blue transition-smooth cursor-pointer"
                 >
                   <option value="ALL">Semua Kondisi</option>
                   <option value="SELESAI_LOKET_PHP">Selesai (LOKET &amp; PHP)</option>
@@ -818,7 +818,7 @@ export default function PantauTableSection({
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-slate-200/70">
+            <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60">
               <PeriodeBulanFilter
                 bulanDari={periodeBulanDari}
                 bulanSampai={periodeBulanSampai}
@@ -831,13 +831,13 @@ export default function PantauTableSection({
 
         {/* Strip chip filter aktif agar mudah dipantau dan di-reset */}
         {bagianKet.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-blue-50/70 dark:bg-blue-500/15 border border-blue-200/70 dark:border-blue-400/30 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-bold text-slate-600 mr-1">Filter aktif:</span>
+              <span className="font-bold text-slate-600 dark:text-slate-300 mr-1">Filter aktif:</span>
               {bagianKet.map((item) => (
                 <span
                   key={item}
-                  className="px-2.5 py-0.5 rounded-full bg-white border border-blue-200 text-brand-blue font-semibold text-[11.5px]"
+                  className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#10172A] border border-blue-200 dark:border-blue-400/30 text-brand-blue font-semibold text-[11.5px]"
                 >
                   {item}
                 </span>
@@ -846,7 +846,7 @@ export default function PantauTableSection({
             <button
               type="button"
               onClick={onHapusSemuaPilihan}
-              className="text-[11.5px] font-bold text-rose-600 hover:underline shrink-0"
+              className="text-[11.5px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0"
             >
               Reset Semua
             </button>
@@ -868,9 +868,9 @@ export default function PantauTableSection({
       {hasilTerpin.length > 0 && maxScrollX > 0 && (
         <div
           id="pantau-scroll-controls"
-          className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl bg-[#F7F9FC] border border-slate-200/80 text-xs"
+          className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/80 dark:border-slate-700/60 text-xs"
         >
-          <div className="flex items-center gap-2 text-slate-600 font-semibold">
+          <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 font-semibold">
             <svg
               className="w-4 h-4 text-brand-blue shrink-0"
               fill="none"
@@ -900,7 +900,7 @@ export default function PantauTableSection({
               onClick={() => geserHorizontal(-360)}
               disabled={scrollLeft <= 1}
               aria-label="Geser kolom ke kiri"
-              className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-smooth shrink-0"
+              className="w-8 h-8 rounded-lg bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-smooth shrink-0"
             >
               ←
             </button>
@@ -926,7 +926,7 @@ export default function PantauTableSection({
               onClick={() => geserHorizontal(360)}
               disabled={scrollLeft >= maxScrollX - 1}
               aria-label="Geser kolom ke kanan"
-              className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-smooth"
+              className="w-8 h-8 rounded-lg bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-smooth"
             >
               →
             </button>
@@ -935,7 +935,7 @@ export default function PantauTableSection({
               type="button"
               id="btn-scroll-jump"
               onClick={() => lompatHorizontal(scrollLeft < maxScrollX / 2 ? maxScrollX : 0)}
-              className="h-8 px-2.5 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 hover:text-brand-blue hover:border-brand-blue/30 text-[11.5px] font-semibold text-slate-700 whitespace-nowrap transition-smooth"
+              className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 hover:bg-blue-50 dark:hover:bg-blue-500/20 hover:text-brand-blue hover:border-brand-blue/30 text-[11.5px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap transition-smooth"
             >
               {scrollLeft < maxScrollX / 2 ? 'Ke Kanan ⇥' : '⇤ Ke Awal'}
             </button>
@@ -949,13 +949,13 @@ export default function PantauTableSection({
         id="pantau-table-scroll"
         onScroll={syncScrollMetrics}
         onMouseDown={handleTableMouseDown}
-        className={`overflow-auto max-h-[68vh] sm:max-h-[72vh] border border-slate-200/80 rounded-2xl bg-white ${
+        className={`overflow-auto max-h-[68vh] sm:max-h-[72vh] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl bg-white dark:bg-[#10172A] ${
           maxScrollX > 0 ? (isDragging ? 'cursor-grabbing select-none' : 'cursor-grab') : ''
         }`}
       >
         <table className="w-full text-left border-collapse table-freeze-header">
           <thead id="thead-berkas">
-            <tr className="bg-[#F7F9FC] text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+            <tr className="bg-[#F7F9FC] dark:bg-[#162038] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">
               <th
                 scope="col"
                 aria-sort={
@@ -965,7 +965,7 @@ export default function PantauTableSection({
                     ? 'descending'
                     : 'none'
                 }
-                className="py-3 px-3 min-w-[152px] md:min-w-[180px] align-middle sticky-col-left bg-[#F7F9FC] border-b border-r border-slate-200 text-slate-600"
+                className="py-3 px-3 min-w-[152px] md:min-w-[180px] align-middle sticky-col-left bg-[#F7F9FC] dark:bg-[#162038] border-b border-r border-slate-200 dark:border-slate-700/70 text-slate-600 dark:text-slate-300"
               >
                 {renderSortHeaderTrigger(
                   'sort-col-no-berkas',
@@ -980,25 +980,25 @@ export default function PantauTableSection({
                   true
                 )}
               </th>
-              <th scope="col" className="py-3 px-3 min-w-[180px] align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 min-w-[180px] align-middle border-b border-slate-200 dark:border-slate-700/70">
                 NAMA PEMOHON/KUASA
               </th>
-              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70">
                 DESA
               </th>
-              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70">
                 KECAMATAN
               </th>
-              <th scope="col" className="py-3 px-3 min-w-[200px] align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 min-w-[200px] align-middle border-b border-slate-200 dark:border-slate-700/70">
                 JENIS PERMOHONAN
               </th>
-              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70">
                 Nama PU
               </th>
               <th
                 scope="col"
                 aria-sort={modeUrut === 'TGL_SPK_TERLAMA' ? 'ascending' : 'none'}
-                className="py-3 px-3 align-middle border-b border-slate-200"
+                className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70"
               >
                 {renderSortHeaderTrigger(
                   'sort-col-tgl-spk',
@@ -1008,25 +1008,25 @@ export default function PantauTableSection({
                   'Klik untuk memilih urutan Tanggal SPK'
                 )}
               </th>
-              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70">
                 TGL Setor PU
               </th>
-              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70">
                 Nama PG &amp; Entry SU
               </th>
-              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70">
                 Korsub Tematik
               </th>
-              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70">
                 Korsub Survei
               </th>
-              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200">
+              <th scope="col" className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70">
                 Kasi
               </th>
               <th
                 scope="col"
                 aria-sort={modeUrut === 'TERLAMA_POSISI' ? 'descending' : 'none'}
-                className="py-3 px-3 min-w-[170px] align-middle border-b border-slate-200"
+                className="py-3 px-3 min-w-[170px] align-middle border-b border-slate-200 dark:border-slate-700/70"
               >
                 {renderSortHeaderTrigger(
                   'sort-col-status-posisi',
@@ -1045,7 +1045,7 @@ export default function PantauTableSection({
                     ? 'ascending'
                     : 'none'
                 }
-                className="py-3 px-3 align-middle border-b border-slate-200"
+                className="py-3 px-3 align-middle border-b border-slate-200 dark:border-slate-700/70"
               >
                 {renderSortHeaderTrigger(
                   'sort-col-tgl-posisi',
@@ -1060,19 +1060,19 @@ export default function PantauTableSection({
                 )}
               </th>
               {bolehLihatKet && (
-                <th scope="col" className="py-3 px-3 min-w-[200px] align-middle border-b border-slate-200">
+                <th scope="col" className="py-3 px-3 min-w-[200px] align-middle border-b border-slate-200 dark:border-slate-700/70">
                   KETERANGAN
                 </th>
               )}
               <th
                 scope="col"
-                className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] border-l border-b border-slate-200 text-right"
+                className="py-3 px-3 align-middle sticky-col-right bg-[#F7F9FC] dark:bg-[#162038] border-l border-b border-slate-200 dark:border-slate-700/70 text-right"
               >
                 Rincian
               </th>
             </tr>
           </thead>
-          <tbody id="tbody-berkas" className="divide-y divide-slate-100 text-[12.5px] text-slate-800">
+          <tbody id="tbody-berkas" className="divide-y divide-slate-100 dark:divide-slate-800 text-[12.5px] text-slate-800 dark:text-slate-100">
             {hasilTerpin.length > 0 &&
               irisan.map((b) => {
                 const badgeClass = gayaLencanaStatus(b.statusStandar);
@@ -1090,22 +1090,22 @@ export default function PantauTableSection({
                   b.tidakDiUnggahanTerakhir ? (
                     <div className="flex flex-col items-start gap-1 mt-1.5">
                       {b.tahunJanggal && (
-                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30">
                           Tahun Janggal
                         </span>
                       )}
                       {b.tanggalJanggal && (
-                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-orange-50 text-orange-800 border border-orange-200">
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-orange-50 dark:bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-400/30">
                           Tanggal Janggal
                         </span>
                       )}
                       {b.berkasGanda && (
-                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-sky-300 border border-blue-200 dark:border-blue-400/30">
                           Berkas Ganda
                         </span>
                       )}
                       {b.tidakDiUnggahanTerakhir && (
-                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/70">
                           Tidak ada di unggahan terakhir
                         </span>
                       )}
@@ -1122,17 +1122,17 @@ export default function PantauTableSection({
                     }}
                     className={`cursor-pointer transition-smooth group ${
                       disematkan
-                        ? 'bg-amber-50/75 hover:bg-amber-100/60'
-                        : 'hover:bg-blue-50/40'
+                        ? 'bg-amber-50/75 dark:bg-amber-500/15 hover:bg-amber-100/60 dark:hover:bg-amber-500/25'
+                        : 'hover:bg-blue-50/40 dark:hover:bg-blue-500/12'
                     }`}
                   >
                     <td
-                      className={`py-3 px-3 min-w-[152px] md:min-w-[180px] align-top sticky-col-left border-r border-slate-100 font-bold ${
+                      className={`py-3 px-3 min-w-[152px] md:min-w-[180px] align-top sticky-col-left border-r border-slate-100 dark:border-slate-800 font-bold ${
                         disematkan
-                          ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
-                          : 'bg-white group-hover:bg-[#F5F9FF]'
+                          ? 'bg-[#FFFBEB] dark:bg-[#231D10] group-hover:bg-[#FEF3C7] dark:group-hover:bg-[#2D2412]'
+                          : 'bg-white dark:bg-[#10172A] group-hover:bg-[#F5F9FF] dark:group-hover:bg-[#152038]'
                       } ${
-                        b.tahunJanggal ? 'text-amber-700' : 'text-slate-900'
+                        b.tahunJanggal ? 'text-amber-700 dark:text-amber-300' : 'text-slate-900 dark:text-slate-100'
                       } tabular-nums whitespace-nowrap`}
                     >
                       <div className="flex items-center gap-1.5">
@@ -1147,13 +1147,13 @@ export default function PantauTableSection({
                           {noBerkasTampil}
                         </span>
                         {disematkan && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[9.5px] font-extrabold text-amber-800 uppercase tracking-wide">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/40 text-[9.5px] font-extrabold text-amber-800 dark:text-amber-300 uppercase tracking-wide">
                             Pin
                           </span>
                         )}
                         {b.tahunJanggal && (
                           <span
-                            className="text-[10px] text-amber-600 font-bold"
+                            className="text-[10px] text-amber-600 dark:text-amber-400 font-bold"
                             title="Tahun Janggal"
                           >
                             ●
@@ -1162,7 +1162,7 @@ export default function PantauTableSection({
                       </div>
                       {lencanaAnomali}
                     </td>
-                    <td className="py-3 px-3 align-top font-semibold text-slate-900 min-w-[180px]">
+                    <td className="py-3 px-3 align-top font-semibold text-slate-900 dark:text-slate-100 min-w-[180px]">
                       {b.nama}
                     </td>
                     <td className="py-3 px-3 align-top whitespace-nowrap">{b.desa || '-'}</td>
@@ -1184,21 +1184,21 @@ export default function PantauTableSection({
                       >
                         {formatLabelStatus(b.statusStandar)}
                       </span>
-                      <div className="text-[11.5px] font-medium text-slate-500 mt-1">
+                      <div className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400 mt-1">
                         {infoPosisi}
                       </div>
                     </td>
                     <td className="py-3 px-3 align-top">{renderSelTanggalTeks(b.tanggalPosisiISO)}</td>
                     {bolehLihatKet && (
-                      <td className="py-3 px-3 align-top min-w-[200px] max-w-xs text-slate-600">
+                      <td className="py-3 px-3 align-top min-w-[200px] max-w-xs text-slate-600 dark:text-slate-300">
                         <span className="line-clamp-2">{b.keterangan || '-'}</span>
                       </td>
                     )}
                     <td
-                      className={`py-3 px-3 align-top sticky-col-right border-l border-slate-100 text-right whitespace-nowrap ${
+                      className={`py-3 px-3 align-top sticky-col-right border-l border-slate-100 dark:border-slate-800 text-right whitespace-nowrap ${
                         disematkan
-                          ? 'bg-[#FFFBEB] group-hover:bg-[#FEF3C7]'
-                          : 'bg-white group-hover:bg-[#F5F9FF]'
+                          ? 'bg-[#FFFBEB] dark:bg-[#231D10] group-hover:bg-[#FEF3C7] dark:group-hover:bg-[#2D2412]'
+                          : 'bg-white dark:bg-[#10172A] group-hover:bg-[#F5F9FF] dark:group-hover:bg-[#152038]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-blue group-hover:translate-x-0.5 transition-smooth">
@@ -1225,7 +1225,7 @@ export default function PantauTableSection({
       {hasil.length > UKURAN_HALAMAN && (
         <div
           id="pagination-bar"
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs text-slate-600"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs text-slate-600 dark:text-slate-300"
         >
           <p id="pagination-info" className="font-medium tabular-nums text-center sm:text-left">
             {`Menampilkan ${(mulai + 1).toLocaleString('id-ID')}–${selesaiIdx.toLocaleString(
@@ -1238,13 +1238,13 @@ export default function PantauTableSection({
               id="btn-prev-page"
               onClick={() => handlePageDelta(-1)}
               disabled={pageSafe <= 1}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-smooth"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-white/5 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-smooth"
             >
               ← Sebelumnya
             </button>
             <span
               id="pagination-page-label"
-              className="px-3 py-1.5 rounded-lg bg-[#F7F9FC] font-bold text-slate-800 tabular-nums"
+              className="px-3 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-[#162038] font-bold text-slate-800 dark:text-slate-100 tabular-nums"
             >
               {`${pageSafe} / ${totalHalaman}`}
             </span>
@@ -1253,7 +1253,7 @@ export default function PantauTableSection({
               id="btn-next-page"
               onClick={() => handlePageDelta(1)}
               disabled={pageSafe >= totalHalaman}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-smooth"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-white/5 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-smooth"
             >
               Berikutnya →
             </button>
@@ -1263,10 +1263,10 @@ export default function PantauTableSection({
 
       {hasil.length === 0 && (
         <div id="empty-state-berkas" className="py-12 text-center space-y-3">
-          <p className="text-[16px] font-bold text-slate-900">
+          <p className="text-[16px] font-bold text-slate-900 dark:text-slate-100">
             Tidak ada berkas yang sesuai dengan pilihan saring Anda
           </p>
-          <p className="text-[13px] text-slate-500 max-w-md mx-auto">
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             Coba ubah kata kunci pencarian atau tekan tombol di bawah untuk menampilkan kembali
             seluruh daftar berkas.
           </p>
@@ -1294,9 +1294,9 @@ export default function PantauTableSection({
               left: openSortMenu.left,
               width: SORT_MENU_WIDTH,
             }}
-            className="z-50 rounded-xl bg-white border border-slate-200/90 shadow-lg py-1.5 text-left"
+            className="z-50 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/90 dark:border-slate-700/70 shadow-lg py-1.5 text-left"
           >
-            <div className="px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+            <div className="px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-800">
               {KOLOM_URUT_MENU[openSortMenu.key].judul}
             </div>
             <div className="py-1">
@@ -1313,11 +1313,11 @@ export default function PantauTableSection({
                       setOpenSortMenu(null);
                     }}
                     className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left transition-smooth ${
-                      opt.value === 'DEFAULT' ? 'border-t border-slate-100 mt-1 pt-2' : ''
+                      opt.value === 'DEFAULT' ? 'border-t border-slate-100 dark:border-slate-800 mt-1 pt-2' : ''
                     } ${
                       aktif
-                        ? 'bg-blue-50/80 text-brand-blue'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-blue-50/80 dark:bg-blue-500/15 text-brand-blue'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
                     }`}
                   >
                     <span className="min-w-0">

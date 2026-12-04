@@ -762,7 +762,7 @@ export default function UnggahView({
         >
           <span>← Kembali ke Pantau Berkas</span>
         </button>
-        <span className="text-xs font-medium text-slate-500">
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
           Impor File Excel / Koneksi Langsung Google Spreadsheets
         </span>
       </div>
@@ -770,22 +770,22 @@ export default function UnggahView({
       {!adalahAdmin ? (
         <div
           id="unggah-non-admin-banner"
-          className="bg-amber-50 border border-amber-200 rounded-[20px] p-5 sm:p-6"
+          className="bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-400/30 rounded-[20px] p-5 sm:p-6"
         >
-          <h3 className="text-[16px] font-bold text-amber-950">Akses Khusus Admin</h3>
-          <p className="text-[13px] text-amber-800 mt-1">
+          <h3 className="text-[16px] font-bold text-amber-950 dark:text-amber-200">Akses Khusus Admin</h3>
+          <p className="text-[13px] text-amber-800 dark:text-amber-300 mt-1">
             Hanya <strong>Admin</strong> yang berwenang mengimpor file rekap Excel.
           </p>
         </div>
       ) : (
         <div id="unggah-spp-workspace" className="space-y-6">
-          <div className="bg-white rounded-[20px] p-4 sm:p-7 shadow-card space-y-5">
+          <div className="bg-white dark:bg-[#10172A] rounded-[20px] p-4 sm:p-7 shadow-card space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
-                <h2 className="text-[18px] font-bold text-slate-900">
+                <h2 className="text-[18px] font-bold text-slate-900 dark:text-slate-100">
                   Impor &amp; Sinkronisasi Rekap OPNAME (Excel, CSV, atau Google Sheets)
                 </h2>
-                <p className="text-[13px] text-slate-500 mt-1">
+                <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1">
                   Data awal dari <code>Opname Berkas SP 2026.xlsx</code> (2.453 berkas) sudah
                   dimuat otomatis. Anda dapat mengunggah file lokal atau menarik langsung dari
                   Google Spreadsheets, lalu pilih mode <strong>Ganti Penuh</strong> (seluruh daftar
@@ -799,7 +799,7 @@ export default function UnggahView({
                   batalPratinjauUnggah();
                   onResetOpnameBawaan();
                 }}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 shrink-0 transition-smooth"
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-white/5 text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0 transition-smooth"
               >
                 Reset ke Data OPNAME Bawaan
               </button>
@@ -821,11 +821,11 @@ export default function UnggahView({
                 }}
                 className={`border-2 border-dashed rounded-2xl p-6 sm:p-7 text-center flex flex-col items-center justify-center space-y-3 transition-smooth ${
                   dragOver
-                    ? 'border-brand-blue bg-blue-50/40'
-                    : 'border-slate-200 hover:border-brand-blue/60 bg-[#F7F9FC]'
+                    ? 'border-brand-blue bg-blue-50/40 dark:bg-blue-500/12'
+                    : 'border-slate-200 dark:border-slate-700/70 hover:border-brand-blue/60 bg-[#F7F9FC] dark:bg-[#162038]'
                 }`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/15 text-brand-blue flex items-center justify-center mx-auto">
                   <svg
                     className="w-6 h-6"
                     fill="none"
@@ -841,10 +841,10 @@ export default function UnggahView({
                   </svg>
                 </div>
                 <div>
-                  <p className="text-[14px] font-bold text-slate-900">
+                  <p className="text-[14px] font-bold text-slate-900 dark:text-slate-100">
                     Pilih atau seret file Excel / CSV OPNAME SPP ke sini
                   </p>
-                  <p className="text-[12px] text-slate-500 mt-1 leading-relaxed">
+                  <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                     Kolom wajib dicocokkan lewat nama header: <strong>BERKAS</strong> (atau{' '}
                     <strong>NO BERKAS</strong> &amp; <strong>TAHUN</strong>),{' '}
                     <strong>NAMA PEMOHON</strong>, <strong>JENIS PERMOHONAN</strong>,{' '}
@@ -872,12 +872,12 @@ export default function UnggahView({
 
               <div
                 id="panel-google-sheets"
-                className="rounded-2xl p-4 sm:p-6 bg-[#F7F9FC] border border-emerald-200/80 flex flex-col justify-between space-y-4 min-w-0"
+                className="rounded-2xl p-4 sm:p-6 bg-[#F7F9FC] dark:bg-[#162038] border border-emerald-200/80 dark:border-emerald-400/30 flex flex-col justify-between space-y-4 min-w-0"
               >
                 <div className="space-y-3.5 min-w-0">
                   <div className="flex flex-wrap items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-400/30 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
                         <svg
                           className="w-5 h-5"
                           fill="none"
@@ -893,17 +893,17 @@ export default function UnggahView({
                         </svg>
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-[14px] font-bold text-slate-900 leading-snug">
+                        <h3 className="text-[14px] font-bold text-slate-900 dark:text-slate-100 leading-snug">
                           Koneksi Langsung Google Spreadsheets
                         </h3>
-                        <p className="text-[11.5px] text-slate-500 mt-0.5">
+                        <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
                           {gsMode === 'TWO_WAY_APPS_SCRIPT'
                             ? 'Sinkronisasi 2 arah lewat Apps Script Web App'
                             : 'Tarik langsung lewat link Viewer (.xlsx)'}
                         </p>
                       </div>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-bold shrink-0 whitespace-nowrap">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/30 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-bold shrink-0 whitespace-nowrap">
                       {gsMode === 'TWO_WAY_APPS_SCRIPT'
                         ? '2 Arah • Sheets ↔ SIMON'
                         : '1 Arah • Sheets → SIMON'}
@@ -911,7 +911,7 @@ export default function UnggahView({
                   </div>
 
                   {/* Switcher Mode 2 Arah vs 1 Arah */}
-                  <div className="grid grid-cols-2 rounded-xl bg-white p-1 border border-slate-200/80 gap-1">
+                  <div className="grid grid-cols-2 rounded-xl bg-white dark:bg-[#10172A] p-1 border border-slate-200/80 dark:border-slate-700/60 gap-1">
                     <button
                       id="tab-gs-twoway"
                       type="button"
@@ -923,7 +923,7 @@ export default function UnggahView({
                       className={
                         gsMode === 'TWO_WAY_APPS_SCRIPT'
                           ? 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold bg-emerald-600 text-white shadow-2xs transition-smooth text-center'
-                          : 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:text-slate-900 transition-smooth text-center'
+                          : 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth text-center'
                       }
                     >
                       2 Arah (Apps Script)
@@ -940,7 +940,7 @@ export default function UnggahView({
                       className={
                         gsMode === 'ONE_WAY_URL'
                           ? 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold bg-slate-800 text-white shadow-2xs transition-smooth text-center'
-                          : 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:text-slate-900 transition-smooth text-center'
+                          : 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth text-center'
                       }
                     >
                       1 Arah (Link Viewer)
@@ -950,20 +950,20 @@ export default function UnggahView({
                   {gsMode === 'TWO_WAY_APPS_SCRIPT' ? (
                     <>
                       {gsSavedConfig?.appsScriptUrl && (
-                        <div className="px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 space-y-1 text-[11.5px]">
+                        <div className="px-3 py-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-400/30 space-y-1 text-[11.5px]">
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="font-semibold text-emerald-800 inline-flex items-center gap-1.5">
+                            <span className="font-semibold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                               Bridge 2 Arah Tersambung
                             </span>
-                            <span className="px-2 py-0.5 rounded-md bg-white/80 border border-emerald-200 text-emerald-800 font-semibold text-[10.5px]">
+                            <span className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-[#10172A]/80 border border-emerald-200 dark:border-emerald-400/30 text-emerald-800 dark:text-emerald-300 font-semibold text-[10.5px]">
                               {gsSavedConfig.autoPushKelola !== false
                                 ? 'Auto-Sync Kelola Aktif'
                                 : 'Sinkron Manual'}
                             </span>
                           </div>
                           {(gsSavedConfig.terakhirTarik || gsSavedConfig.terakhirKirim) && (
-                            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-emerald-700/90">
+                            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-emerald-700/90 dark:text-emerald-300/90">
                               {gsSavedConfig.terakhirTarik && (
                                 <span>{`Tarik: ${gsSavedConfig.terakhirTarik}`}</span>
                               )}
@@ -973,7 +973,7 @@ export default function UnggahView({
                             </div>
                           )}
                           {gsSavedConfig.statusSinkronTerakhir && (
-                            <p className="text-[11px] text-slate-600 truncate">
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
                               {gsSavedConfig.statusSinkronTerakhir}
                             </p>
                           )}
@@ -984,7 +984,7 @@ export default function UnggahView({
                         <div>
                           <label
                             htmlFor="input-apps-script-url"
-                            className="block text-[11.5px] font-bold text-slate-700 mb-1"
+                            className="block text-[11.5px] font-bold text-slate-700 dark:text-slate-200 mb-1"
                           >
                             URL Web App Google Apps Script
                           </label>
@@ -999,14 +999,14 @@ export default function UnggahView({
                             }}
                             placeholder="https://script.google.com/macros/s/.../exec"
                             disabled={bridgeBusy}
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
                           />
                         </div>
 
                         <div>
                           <label
                             htmlFor="input-bridge-token"
-                            className="block text-[11.5px] font-bold text-slate-700 mb-1"
+                            className="block text-[11.5px] font-bold text-slate-700 dark:text-slate-200 mb-1"
                           >
                             Token Rahasia Bridge
                           </label>
@@ -1022,7 +1022,7 @@ export default function UnggahView({
                               }}
                               placeholder="Minimal 8 karakter (contoh: simon_...)"
                               disabled={bridgeBusy}
-                              className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 placeholder:text-slate-400 placeholder:font-sans focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+                              className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs font-mono text-slate-800 dark:text-slate-100 placeholder:text-slate-400 placeholder:font-sans focus:outline-none focus:border-emerald-500 disabled:opacity-60"
                             />
                             <button
                               id="btn-generate-bridge-token"
@@ -1033,7 +1033,7 @@ export default function UnggahView({
                                 if (gsError) setGsError(null);
                               }}
                               disabled={bridgeBusy}
-                              className="px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 shrink-0 transition-smooth"
+                              className="px-3 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-white/5 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0 transition-smooth"
                             >
                               Buat Token
                             </button>
@@ -1043,7 +1043,7 @@ export default function UnggahView({
                         <div>
                           <label
                             htmlFor="input-gsheets-sheet-twoway"
-                            className="block text-[11.5px] font-bold text-slate-700 mb-1"
+                            className="block text-[11.5px] font-bold text-slate-700 dark:text-slate-200 mb-1"
                           >
                             Nama Sheet Target (Opsional)
                           </label>
@@ -1057,11 +1057,11 @@ export default function UnggahView({
                             }}
                             placeholder="OPNAME (kosongkan untuk deteksi otomatis)"
                             disabled={bridgeBusy}
-                            className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+                            className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
                           />
                         </div>
 
-                        <label className="flex items-start gap-2 text-[11.5px] text-slate-600 cursor-pointer select-none pt-0.5">
+                        <label className="flex items-start gap-2 text-[11.5px] text-slate-600 dark:text-slate-300 cursor-pointer select-none pt-0.5">
                           <input
                             id="chk-auto-push-kelola"
                             type="checkbox"
@@ -1071,7 +1071,7 @@ export default function UnggahView({
                               setAutoPushKelola(e.target.checked);
                             }}
                             disabled={bridgeBusy}
-                            className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                            className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500"
                           />
                           <span>
                             Kirim otomatis ke Google Sheets setiap tambah, edit cepat, atau hapus di{' '}
@@ -1083,13 +1083,13 @@ export default function UnggahView({
                   ) : (
                     <>
                       {gsSavedConfig?.url && (
-                        <div className="px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 flex flex-wrap items-center justify-between gap-1.5 text-[11.5px]">
-                          <span className="font-semibold text-emerald-800 inline-flex items-center gap-1.5">
+                        <div className="px-3 py-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-400/30 flex flex-wrap items-center justify-between gap-1.5 text-[11.5px]">
+                          <span className="font-semibold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                             Link tersimpan
                           </span>
                           {gsSavedConfig.terakhirTarik && (
-                            <span className="text-emerald-700/90 font-medium">
+                            <span className="text-emerald-700/90 dark:text-emerald-300/90 font-medium">
                               {`Terakhir ditarik: ${gsSavedConfig.terakhirTarik}`}
                             </span>
                           )}
@@ -1100,7 +1100,7 @@ export default function UnggahView({
                         <div>
                           <label
                             htmlFor="input-gsheets-url"
-                            className="block text-[11.5px] font-bold text-slate-700 mb-1"
+                            className="block text-[11.5px] font-bold text-slate-700 dark:text-slate-200 mb-1"
                           >
                             Link Google Spreadsheets
                           </label>
@@ -1115,14 +1115,14 @@ export default function UnggahView({
                             }}
                             placeholder="https://docs.google.com/spreadsheets/d/.../edit"
                             disabled={bridgeBusy}
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
                           />
                         </div>
 
                         <div>
                           <label
                             htmlFor="input-gsheets-sheet"
-                            className="block text-[11.5px] font-bold text-slate-700 mb-1"
+                            className="block text-[11.5px] font-bold text-slate-700 dark:text-slate-200 mb-1"
                           >
                             Nama Sheet (Opsional)
                           </label>
@@ -1136,18 +1136,18 @@ export default function UnggahView({
                             }}
                             placeholder="OPNAME (kosongkan untuk deteksi otomatis)"
                             disabled={bridgeBusy}
-                            className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+                            className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
                           />
                         </div>
 
-                        <label className="flex items-center gap-2 text-[11.5px] text-slate-600 cursor-pointer select-none pt-0.5">
+                        <label className="flex items-center gap-2 text-[11.5px] text-slate-600 dark:text-slate-300 cursor-pointer select-none pt-0.5">
                           <input
                             id="chk-simpan-gsheets"
                             type="checkbox"
                             checked={gsSimpanLink}
                             onChange={(e) => setGsSimpanLink(e.target.checked)}
                             disabled={bridgeBusy}
-                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                            className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500"
                           />
                           <span>Simpan link ini agar sinkronisasi berikutnya cukup 1 klik</span>
                         </label>
@@ -1159,7 +1159,7 @@ export default function UnggahView({
                     <div
                       id="gsheets-error-box"
                       role="alert"
-                      className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-[12px] text-rose-800 leading-relaxed"
+                      className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-400/30 text-[12px] text-rose-800 dark:text-rose-300 leading-relaxed"
                     >
                       {gsError}
                     </div>
@@ -1168,7 +1168,7 @@ export default function UnggahView({
                   {gsSuccess && (
                     <div
                       id="gsheets-success-box"
-                      className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[12px] text-emerald-800 leading-relaxed font-medium"
+                      className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/30 text-[12px] text-emerald-800 dark:text-emerald-300 leading-relaxed font-medium"
                     >
                       {gsSuccess}
                     </div>
@@ -1235,7 +1235,7 @@ export default function UnggahView({
                           <button
                             type="button"
                             onClick={() => setConfirmPushAll(false)}
-                            className="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600"
+                            className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs font-semibold text-slate-600 dark:text-slate-300"
                           >
                             Batal
                           </button>
@@ -1247,7 +1247,7 @@ export default function UnggahView({
                         type="button"
                         onClick={handleTestBridge}
                         disabled={bridgeBusy || !appsScriptUrl.trim() || !bridgeToken.trim()}
-                        className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-55 text-xs font-semibold text-slate-700 transition-smooth cursor-pointer disabled:cursor-not-allowed"
+                        className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-white/5 disabled:opacity-55 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-smooth cursor-pointer disabled:cursor-not-allowed"
                       >
                         {gsTesting ? 'Menguji...' : 'Uji Koneksi'}
                       </button>
@@ -1257,7 +1257,7 @@ export default function UnggahView({
                         type="button"
                         onClick={handleSaveBridgeConfig}
                         disabled={bridgeBusy || !appsScriptUrl.trim() || !bridgeToken.trim()}
-                        className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-55 text-xs font-semibold text-slate-700 transition-smooth cursor-pointer disabled:cursor-not-allowed"
+                        className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-white/5 disabled:opacity-55 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-smooth cursor-pointer disabled:cursor-not-allowed"
                       >
                         {gsSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
                       </button>
@@ -1268,19 +1268,19 @@ export default function UnggahView({
                           type="button"
                           onClick={handleClearBridgeConfig}
                           disabled={bridgeBusy}
-                          className="px-3 py-2.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 disabled:opacity-55 text-xs font-semibold text-rose-700 transition-smooth cursor-pointer disabled:cursor-not-allowed"
+                          className="px-3 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-rose-200 dark:border-rose-400/30 hover:bg-rose-50 dark:hover:bg-rose-500/20 disabled:opacity-55 text-xs font-semibold text-rose-700 dark:text-rose-300 transition-smooth cursor-pointer disabled:cursor-not-allowed"
                         >
                           Putuskan
                         </button>
                       )}
                     </div>
 
-                    <div className="pt-2 border-t border-slate-200/70 space-y-2.5 min-w-0">
+                    <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2.5 min-w-0">
                       <button
                         id="btn-toggle-apps-script-guide"
                         type="button"
                         onClick={() => setGuideOpen((v) => !v)}
-                        className="text-[12px] font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1.5"
+                        className="text-[12px] font-bold text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 inline-flex items-center gap-1.5"
                       >
                         <span>
                           {guideOpen
@@ -1292,7 +1292,7 @@ export default function UnggahView({
                       {guideOpen && (
                         <div
                           id="apps-script-guide-box"
-                          className="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-3 text-[11.5px] text-slate-600 min-w-0"
+                          className="p-3.5 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200/80 dark:border-slate-700/60 space-y-3 text-[11.5px] text-slate-600 dark:text-slate-300 min-w-0"
                         >
                           <ol className="list-decimal pl-4 space-y-1 leading-relaxed">
                             <li>
@@ -1315,14 +1315,14 @@ export default function UnggahView({
                               <strong>Simpan Pengaturan</strong>.
                             </li>
                           </ol>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             Opsional real-time <strong>Sheets → SIMON</strong>: di Apps Script
                             buka menu <strong>Triggers → Add Trigger</strong> untuk fungsi{' '}
                             <code>onSimonSheetEdit</code> (Event type: <em>On edit</em>) selama
                             URL server SIMON dapat diakses internet publik.
                           </p>
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold text-slate-700">
+                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                               Pratinjau Code.gs
                             </span>
                             <button
@@ -1384,7 +1384,7 @@ export default function UnggahView({
                         type="button"
                         onClick={handleSimpanLinkSheets}
                         disabled={bridgeBusy || !gsUrl.trim()}
-                        className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-55 text-xs font-semibold text-slate-700 transition-smooth cursor-pointer disabled:cursor-not-allowed"
+                        className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-white/5 disabled:opacity-55 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-smooth cursor-pointer disabled:cursor-not-allowed"
                       >
                         {gsSaving ? 'Menyimpan...' : 'Simpan Link'}
                       </button>
@@ -1395,14 +1395,14 @@ export default function UnggahView({
                           type="button"
                           onClick={handleHapusLinkSheets}
                           disabled={bridgeBusy}
-                          className="px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 disabled:opacity-55 text-xs font-semibold text-rose-700 transition-smooth cursor-pointer disabled:cursor-not-allowed"
+                          className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#10172A] border border-rose-200 dark:border-rose-400/30 hover:bg-rose-50 dark:hover:bg-rose-500/20 disabled:opacity-55 text-xs font-semibold text-rose-700 dark:text-rose-300 transition-smooth cursor-pointer disabled:cursor-not-allowed"
                         >
                           Putuskan Link
                         </button>
                       )}
                     </div>
 
-                    <p className="text-[11.5px] text-slate-500 leading-relaxed pt-2 border-t border-slate-200/70">
+                    <p className="text-[11.5px] text-slate-500 dark:text-slate-400 leading-relaxed pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
                       Syarat akses: di Google Sheets klik <strong>Bagikan (Share)</strong> → ubah
                       Akses umum menjadi{' '}
                       <strong>&ldquo;Siapa saja yang memiliki link&rdquo;</strong> (Pengakses
@@ -1417,13 +1417,13 @@ export default function UnggahView({
             {sheetNames.length > 1 && (workbookAktif || remoteBridgePullActive) && (
               <div
                 id="sheet-selector-box"
-                className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/80 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div>
-                  <p className="text-xs font-bold text-slate-800">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
                     Pilih Sheet dari Workbook Excel
                   </p>
-                  <p className="text-[11.5px] text-slate-500">
+                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
                     Sistem otomatis memilih sheet <code>OPNAME</code> jika tersedia.
                   </p>
                 </div>
@@ -1441,7 +1441,7 @@ export default function UnggahView({
                       handlePullBridge(s);
                     }
                   }}
-                  className="select-clean py-[11px] px-3 rounded-xl bg-white border border-slate-200 text-xs leading-4 font-bold text-slate-800 focus:outline-none focus:border-brand-blue cursor-pointer"
+                  className="select-clean py-[11px] px-3 rounded-xl bg-white dark:bg-[#10172A] border border-slate-200 dark:border-slate-700/70 text-xs leading-4 font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-brand-blue cursor-pointer"
                 >
                   {sheetNames.map((s) => (
                     <option key={s} value={s}>
@@ -1456,21 +1456,21 @@ export default function UnggahView({
           {penolakan && (
             <div
               id="laporan-tolak-unggah"
-              className="bg-rose-50 border border-rose-200 rounded-[20px] p-6 space-y-2"
+              className="bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-400/30 rounded-[20px] p-6 space-y-2"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-[16px] font-bold text-rose-900">
+                <h3 className="text-[16px] font-bold text-rose-900 dark:text-rose-200">
                   File Ditolak — Kolom Wajib Tidak Lengkap
                 </h3>
-                <span id="tolak-nama-file" className="text-xs font-semibold text-rose-700">
+                <span id="tolak-nama-file" className="text-xs font-semibold text-rose-700 dark:text-rose-300">
                   {penolakan.namaFile}
                 </span>
               </div>
-              <p id="tolak-alasan-teks" className="text-[13px] text-rose-800 leading-relaxed">
+              <p id="tolak-alasan-teks" className="text-[13px] text-rose-800 dark:text-rose-300 leading-relaxed">
                 {penolakan.alasan}
               </p>
               {penolakan.headerDitemukan.length > 0 && (
-                <p id="tolak-header-ditemukan" className="text-[11.5px] text-rose-700/90">
+                <p id="tolak-header-ditemukan" className="text-[11.5px] text-rose-700/90 dark:text-rose-300/90">
                   {`Header terbaca: ${penolakan.headerDitemukan.join(', ')}`}
                 </p>
               )}
@@ -1479,84 +1479,84 @@ export default function UnggahView({
 
           {pratinjauImport && (
             <div id="laporan-pratinjau-unggah" className="space-y-5">
-              <div className="bg-white rounded-[20px] p-7 shadow-card space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div className="bg-white dark:bg-[#10172A] rounded-[20px] p-7 shadow-card space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
                       Laporan Pemeriksaan Nyata Sebelum Simpan
                     </span>
-                    <h3 id="pratinjau-nama-file" className="text-[17px] font-bold text-slate-900 mt-0.5">
+                    <h3 id="pratinjau-nama-file" className="text-[17px] font-bold text-slate-900 dark:text-slate-100 mt-0.5">
                       {pratinjauImport.namaFile}
                     </h3>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold w-fit">
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-semibold w-fit">
                     Seluruh Kolom Wajib Lengkap
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-5 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-1.5">
+                  <div className="p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-emerald-600">
+                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
                         BERKAS VALID SIAP MASUK
                       </span>
                       <span
                         id="prev-val-valid"
-                        className="text-lg font-extrabold text-slate-900 tabular-nums"
+                        className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tabular-nums"
                       >
                         {`${pratinjauImport.jumlahValidBaru.toLocaleString('id-ID')} Berkas`}
                       </span>
                     </div>
-                    <p id="prev-desc-valid" className="text-[13px] font-semibold text-slate-800">
+                    <p id="prev-desc-valid" className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
                       {`${pratinjauImport.jumlahValidBaru.toLocaleString('id-ID')} berkas unik valid siap diterapkan`}
                     </p>
-                    <p id="prev-sub-valid" className="text-[12px] text-slate-500">
+                    <p id="prev-sub-valid" className="text-[12px] text-slate-500 dark:text-slate-400">
                       {pratinjauImport.berkasHilangCount > 0
                         ? `${pratinjauImport.berkasHilangCount.toLocaleString('id-ID')} berkas sebelumnya tidak ada di file ini (tetap disimpan dengan tanda).`
                         : 'Kecamatan dinormalisasi otomatis.'}
                     </p>
                   </div>
 
-                  <div className="p-5 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-1.5">
+                  <div className="p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-brand-blue">
                         BERKAS GANDA (DEDUPLIKASI)
                       </span>
                       <span
                         id="prev-val-ganda"
-                        className="text-lg font-extrabold text-slate-900 tabular-nums"
+                        className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tabular-nums"
                       >
                         {`${pratinjauImport.daftarDuplikat.length} Berkas`}
                       </span>
                     </div>
-                    <p id="prev-desc-ganda" className="text-[13px] font-semibold text-slate-800">
+                    <p id="prev-desc-ganda" className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
                       {pratinjauImport.daftarDuplikat.length > 0
                         ? `${pratinjauImport.daftarDuplikat.length} nomor berkas muncul lebih dari 1 kali`
                         : 'Tidak ditemukan berkas ganda'}
                     </p>
-                    <p className="text-[12px] text-slate-500">
+                    <p className="text-[12px] text-slate-500 dark:text-slate-400">
                       Diambil dari TANGGAL POSISI terbaru (jika sama, ambil baris paling bawah).
                     </p>
                   </div>
 
-                  <div className="p-5 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-1.5">
+                  <div className="p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-brand-purple">
                         NAMA PETUGAS BELUM DIKENAL
                       </span>
                       <span
                         id="prev-val-nama"
-                        className="text-lg font-extrabold text-slate-900 tabular-nums"
+                        className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tabular-nums"
                       >
                         {`${pratinjauImport.namaBaruList.length} Nama`}
                       </span>
                     </div>
-                    <p id="prev-desc-nama" className="text-[13px] font-semibold text-slate-800">
+                    <p id="prev-desc-nama" className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
                       {pratinjauImport.namaBaruList.length > 0
                         ? `${pratinjauImport.namaBaruList.length} nama petugas belum dikenal`
                         : 'Semua nama petugas sudah dikenali'}
                     </p>
-                    <p id="prev-sub-nama" className="text-[12px] text-slate-500">
+                    <p id="prev-sub-nama" className="text-[12px] text-slate-500 dark:text-slate-400">
                       {pratinjauImport.namaBaruList.length > 0
                         ? `Contoh: ${pratinjauImport.namaBaruList
                             .slice(0, 4)
@@ -1566,24 +1566,24 @@ export default function UnggahView({
                     </p>
                   </div>
 
-                  <div className="p-5 rounded-2xl bg-[#F7F9FC] border border-slate-200/70 space-y-1.5">
+                  <div className="p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/60 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-amber-600">
+                      <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
                         PERHATIAN &amp; BARIS DILEWATI
                       </span>
                       <span
                         id="prev-val-anomali"
-                        className="text-lg font-extrabold text-slate-900 tabular-nums"
+                        className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tabular-nums"
                       >
                         {`${
                           pratinjauImport.barisKosongDilewati + pratinjauImport.barisErrorDilewati
                         } Dilewati • ${pratinjauImport.daftarAnomaliJanggal.length} Janggal`}
                       </span>
                     </div>
-                    <p id="prev-desc-anomali" className="text-[13px] font-semibold text-slate-800">
+                    <p id="prev-desc-anomali" className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
                       {`${pratinjauImport.barisKosongDilewati} baris kosong & ${pratinjauImport.barisErrorDilewati} baris error dilewati`}
                     </p>
-                    <p id="prev-sub-anomali" className="text-[12px] text-slate-500">
+                    <p id="prev-sub-anomali" className="text-[12px] text-slate-500 dark:text-slate-400">
                       {pratinjauImport.daftarAnomaliJanggal.length > 0
                         ? `${pratinjauImport.daftarAnomaliJanggal.length} berkas tahun/tanggal janggal tetap diimpor & ditandai.`
                         : 'Tidak ada tahun atau tanggal janggal.'}
@@ -1593,27 +1593,27 @@ export default function UnggahView({
 
                 <div id="pratinjau-detail-temuan" className="space-y-4">
                   {pratinjauImport.daftarDuplikat.length > 0 && (
-                    <div className="border border-slate-200 rounded-2xl overflow-hidden">
-                      <div className="px-4 py-3 bg-[#F7F9FC] border-b border-slate-200 flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-800">
+                    <div className="border border-slate-200 dark:border-slate-700/70 rounded-2xl overflow-hidden">
+                      <div className="px-4 py-3 bg-[#F7F9FC] dark:bg-[#162038] border-b border-slate-200 dark:border-slate-700/70 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                           {`Daftar Berkas Duplikat (${pratinjauImport.daftarDuplikat.length})`}
                         </span>
-                        <span className="text-[11px] text-slate-500">Untuk diperiksa SPP</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">Untuk diperiksa SPP</span>
                       </div>
-                      <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs">
+                      <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                         {pratinjauImport.daftarDuplikat.map((d) => (
                           <div
                             key={d.kunci}
                             className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
                           >
                             <div>
-                              <span className="font-bold text-slate-900 tabular-nums">
+                              <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                                 {d.kunci}
                               </span>{' '}
-                              <span className="text-slate-500 ml-1">{`(${d.jumlah}x)`}</span>
-                              <p className="text-[11px] text-slate-500 mt-0.5">{d.detail}</p>
+                              <span className="text-slate-500 dark:text-slate-400 ml-1">{`(${d.jumlah}x)`}</span>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{d.detail}</p>
                             </div>
-                            <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-brand-blue font-semibold shrink-0 w-fit">
+                            <span className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-500/15 text-brand-blue font-semibold shrink-0 w-fit">
                               {`Dipilih: Baris ${d.terpilihBaris}`}
                             </span>
                           </div>
@@ -1623,15 +1623,15 @@ export default function UnggahView({
                   )}
 
                   {pratinjauImport.namaBaruList.length > 0 && (
-                    <div className="border border-slate-200 rounded-2xl p-4 space-y-2">
-                      <p className="text-xs font-bold text-slate-800">
+                    <div className="border border-slate-200 dark:border-slate-700/70 rounded-2xl p-4 space-y-2">
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
                         {`Nama Baru Belum Dikenal (${pratinjauImport.namaBaruList.length})`}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {pratinjauImport.namaBaruList.map(([nama, cnt]) => (
                           <span
                             key={nama}
-                            className="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-semibold"
+                            className="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-500/15 border border-purple-200 dark:border-purple-400/30 text-purple-800 dark:text-purple-300 text-[11px] font-semibold"
                           >
                             {`${nama} (${cnt})`}
                           </span>
@@ -1641,22 +1641,22 @@ export default function UnggahView({
                   )}
 
                   {pratinjauImport.daftarAnomaliJanggal.length > 0 && (
-                    <div className="border border-amber-200 rounded-2xl overflow-hidden">
-                      <div className="px-4 py-3 bg-amber-50/70 border-b border-amber-200">
-                        <span className="text-xs font-bold text-amber-900">
+                    <div className="border border-amber-200 dark:border-amber-400/30 rounded-2xl overflow-hidden">
+                      <div className="px-4 py-3 bg-amber-50/70 dark:bg-amber-500/15 border-b border-amber-200 dark:border-amber-400/30">
+                        <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
                           {`Tahun / Tanggal Janggal (${pratinjauImport.daftarAnomaliJanggal.length})`}
                         </span>
                       </div>
-                      <div className="max-h-44 overflow-y-auto divide-y divide-amber-100 text-xs">
+                      <div className="max-h-44 overflow-y-auto divide-y divide-amber-100 dark:divide-amber-500/20 text-xs">
                         {pratinjauImport.daftarAnomaliJanggal.slice(0, 50).map((a, idx) => (
                           <div
                             key={`${a.kunci}-${idx}`}
                             className="px-4 py-2 flex flex-wrap justify-between gap-2"
                           >
-                            <span className="font-bold text-slate-900 tabular-nums">
+                            <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                               {`${a.kunci} (Baris ${a.baris})`}
                             </span>
-                            <span className="text-amber-800">{a.alasan}</span>
+                            <span className="text-amber-800 dark:text-amber-300">{a.alasan}</span>
                           </div>
                         ))}
                       </div>
@@ -1667,17 +1667,17 @@ export default function UnggahView({
                 {/* Pilihan Mode Impor: Ganti Penuh vs Gabung */}
                 <div
                   id="pilihan-mode-impor"
-                  className="p-4 rounded-2xl bg-[#F7F9FC] border border-slate-200/80 space-y-2.5"
+                  className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#162038] border border-slate-200/80 dark:border-slate-700/60 space-y-2.5"
                 >
-                  <p className="text-xs font-bold text-slate-800">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
                     Pilih Mode Penerapan Data &amp; Daftar Nama
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <label
                       className={`p-3.5 rounded-xl border-2 cursor-pointer transition-smooth flex items-start gap-3 ${
                         modeImpor === 'GANTI_PENUH'
-                          ? 'bg-blue-50/70 border-brand-blue'
-                          : 'bg-white border-slate-200 hover:border-slate-300'
+                          ? 'bg-blue-50/70 dark:bg-blue-500/15 border-brand-blue'
+                          : 'bg-white dark:bg-[#10172A] border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <input
@@ -1689,10 +1689,10 @@ export default function UnggahView({
                         className="mt-0.5 text-brand-blue focus:ring-brand-blue"
                       />
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900">
+                        <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                           {`Ganti Penuh (${pratinjauImport.jumlahValidBaru.toLocaleString('id-ID')} berkas)`}
                         </p>
-                        <p className="text-[11.5px] text-slate-500 mt-0.5 leading-snug">
+                        <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                           100% memakai data &amp; daftar nama (PU, PG, Petugas, Kecamatan,
                           Permohonan) dari file baru ini. Data lama tetap aman di Riwayat Versi.
                         </p>
@@ -1702,8 +1702,8 @@ export default function UnggahView({
                     <label
                       className={`p-3.5 rounded-xl border-2 cursor-pointer transition-smooth flex items-start gap-3 ${
                         modeImpor === 'GABUNG'
-                          ? 'bg-blue-50/70 border-brand-blue'
-                          : 'bg-white border-slate-200 hover:border-slate-300'
+                          ? 'bg-blue-50/70 dark:bg-blue-500/15 border-brand-blue'
+                          : 'bg-white dark:bg-[#10172A] border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <input
@@ -1715,10 +1715,10 @@ export default function UnggahView({
                         className="mt-0.5 text-brand-blue focus:ring-brand-blue"
                       />
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900">
+                        <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                           {`Gabung dengan Data Lama (${pratinjauImport.totalSetelahGabungHilang.toLocaleString('id-ID')} berkas)`}
                         </p>
-                        <p className="text-[11.5px] text-slate-500 mt-0.5 leading-snug">
+                        <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                           {`Mempertahankan ${pratinjauImport.berkasHilangCount.toLocaleString('id-ID')} berkas lama yang tidak tercantum di file baru (dengan penanda khusus).`}
                         </p>
                       </div>
@@ -1726,11 +1726,11 @@ export default function UnggahView({
                   </div>
                 </div>
 
-                <div className="pt-3 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
+                <div className="pt-3 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={batalPratinjauUnggah}
-                    className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/70 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5"
                   >
                     Batal
                   </button>

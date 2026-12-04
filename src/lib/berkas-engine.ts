@@ -84,8 +84,30 @@ export function adalahAntreKasi(b: BerkasRecord): boolean {
   );
 }
 
+const REGEX_PAK_HARI_PURWANTO =
+  /^(?:(?:P|PK|PAK|BPK)(?:\.\s*|\s+))?HARI(?:\s+PURWANTO(?:[.,\s].*)?)?$/;
+const REGEX_SP_BA = /^SP[\s./-]*BA$/;
+
+export function adalahSiapKirim(b: BerkasRecord): boolean {
+  if (adalahTuntasSpp(b.statusStandar)) return false;
+  const statusNorm = normalisasiNamaTeks(b.statusStandar || '');
+  const posisiNorm = normalisasiNamaTeks(b.posisiAsli || '');
+  const petugasNorm = normalisasiNamaTeks(b.petugas || '');
+
+  const adalahPakHari =
+    REGEX_PAK_HARI_PURWANTO.test(petugasNorm) ||
+    REGEX_PAK_HARI_PURWANTO.test(posisiNorm);
+  const adalahSpBa =
+    statusNorm === 'SP BA' ||
+    REGEX_SP_BA.test(statusNorm) ||
+    REGEX_SP_BA.test(posisiNorm);
+  const adalah307 = statusNorm === '307' || posisiNorm === '307';
+
+  return adalahPakHari || adalahSpBa || adalah307;
+}
+
 export function adalahKasiBelumSelesai(b: BerkasRecord): boolean {
-  return Boolean(b.kasiISO) && !adalahTuntasSpp(b.statusStandar);
+  return adalahSiapKirim(b);
 }
 
 export const LABEL_FILTER_KORSUB: Record<FilterVerifikasiKorsub, string> = {
@@ -1075,29 +1097,49 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
     const hariKasi = hitungLamaHari(berkas.kasiISO);
     daftarTagKondisi.push({
       kode: 'KASI_BELUM_SELESAI',
-      label: 'Sudah Kasi, Belum Serah',
+      label: 'Siap Kirim',
       tone: 'rose',
     });
     const fakta: KondisiFaktaItem[] = [
-      { label: 'Tanggal Kasi', nilai: formatTanggalTeks(berkas.kasiISO), sorot: 'emerald' },
       { label: 'Posisi Saat Ini', nilai: `${berkas.statusStandar} (${berkas.posisiAsli || '-'})`, sorot: 'amber' },
-      { label: 'Target Serah', nilai: tujuanAkhirDisarankan, sorot: 'blue' },
       {
-        label: 'Lama Menunggu Serah',
-        nilai: hariKasi !== null ? `${hariKasi} hari sejak tgl Kasi` : '-',
-        sorot: hariKasi !== null && hariKasi > 3 ? 'rose' : 'amber',
+        label: 'Tanggal Kasi',
+        nilai: adaKasi ? formatTanggalTeks(berkas.kasiISO) : '-',
+        sorot: adaKasi ? 'emerald' : undefined,
+      },
+      { label: 'Target Kirim', nilai: tujuanAkhirDisarankan, sorot: 'blue' },
+      {
+        label: 'Lama Menunggu',
+        nilai:
+          hariKasi !== null
+            ? `${hariKasi} hari sejak tgl Kasi`
+            : hariPosisi !== null
+            ? `${hariPosisi} hari sejak tgl Posisi`
+            : '-',
+        sorot:
+          (hariKasi !== null && hariKasi > 3) ||
+          (hariKasi === null && hariPosisi !== null && hariPosisi > 3)
+            ? 'rose'
+            : 'amber',
       },
     ];
     rincianKondisi.push({
       kode: 'KASI_BELUM_SELESAI',
-      judul: 'Antrean Tahap 5 — Siap Serah ke LOKET / PHP',
-      lencana: hariKasi !== null ? `Tertunda ${hariKasi} hari` : 'Siap Serah',
+      judul: 'Antrean Tahap 5 — Siap Kirim ke LOKET / PHP',
+      lencana:
+        hariKasi !== null
+          ? `Tertunda ${hariKasi} hari`
+          : hariPosisi !== null
+          ? `Di posisi ${hariPosisi} hari`
+          : 'Siap Kirim',
       tone: 'rose',
-      penjelasan: `Semua tahap teknis hingga Kasi sudah selesai pada ${formatTanggalTeks(
-        berkas.kasiISO
-      )}, tetapi kolom Posisi belum diperbarui menjadi SELESAI / ${tujuanAkhirDisarankan}.`,
+      penjelasan: adaKasi
+        ? `Berkas berada pada tahap Siap Kirim (${berkas.posisiAsli || berkas.statusStandar}) dan sudah melewati Kasi pada ${formatTanggalTeks(
+            berkas.kasiISO
+          )}, menunggu pengiriman menuju ${tujuanAkhirDisarankan}.`
+        : `Berkas berada pada tahap Siap Kirim (${berkas.posisiAsli || berkas.statusStandar}) dan siap dikirim menuju ${tujuanAkhirDisarankan}.`,
       fakta,
-      saran: `Segera selesaikan penyerahan berkas ke ${tujuanAkhirDisarankan} dan perbarui kolom Posisi di Kelola Berkas.`,
+      saran: `Segera kirim berkas ke ${tujuanAkhirDisarankan} dan perbarui kolom Posisi di Kelola Berkas.`,
     });
   }
 
@@ -1118,7 +1160,7 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
       : kondisiAntreKasi
       ? 'Koordinasikan jadwal pemeriksaan & persetujuan / paraf Kasi agar antrean tidak menumpuk.'
       : kondisiKasiBelumSerah
-      ? `Berkas sudah diparaf Kasi — segera serahkan ke ${tujuanAkhirDisarankan}.`
+      ? `Berkas berada di tahap Siap Kirim (${berkas.posisiAsli || berkas.statusStandar}) — segera kirim ke ${tujuanAkhirDisarankan}.`
       : `Periksa hambatan berkas di posisi ${berkas.posisiAsli || berkas.petugas || '-'} (${
           berkas.statusStandar
         }).`;
@@ -1318,7 +1360,7 @@ export function analisisKondisiBerkas(berkas: BerkasRecord): AnalisisKondisiBerk
       : kondisiAntreKasi
       ? 'Pemeriksaan / Paraf Kasi'
       : kondisiKasiBelumSerah
-      ? `Penyerahan ke ${tujuanAkhirDisarankan}`
+      ? `Pengiriman ke ${tujuanAkhirDisarankan}`
       : !adaSPK
       ? 'Penerbitan SPK / Verifikasi Berkas'
       : `Penyelesaian menuju ${tujuanAkhirDisarankan}`;
@@ -1363,17 +1405,28 @@ export function formatLabelStatus(status: string): string {
 
 export function gayaLencanaStatus(status: string): string {
   const map: Record<string, string> = {
-    'Diproses SPP': 'bg-blue-50 text-blue-700 border-blue-200',
-    '307': 'bg-cyan-50 text-cyan-800 border-cyan-200',
-    LOKET: 'bg-[#4C3277]/10 text-[#4C3277] border-[#4C3277]/25',
-    PHP: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    'SP BA': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    Disurati: 'bg-amber-50 text-amber-800 border-amber-200',
-    Bermasalah: 'bg-rose-50 text-rose-700 border-rose-200',
-    Ditutup: 'bg-slate-100 text-slate-700 border-slate-200',
-    Lainnya: 'bg-purple-50 text-purple-700 border-purple-200',
+    'Diproses SPP':
+      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-400/30',
+    '307':
+      'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-400/30',
+    LOKET:
+      'bg-[#4C3277]/10 text-[#4C3277] border-[#4C3277]/25 dark:bg-violet-500/20 dark:text-violet-200 dark:border-violet-400/35',
+    PHP: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/30',
+    'SP BA':
+      'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-400/30',
+    Disurati:
+      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/30',
+    Bermasalah:
+      'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-400/30',
+    Ditutup:
+      'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-700/50 dark:text-slate-300 dark:border-slate-600/60',
+    Lainnya:
+      'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-400/30',
   };
-  return map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+  return (
+    map[status] ||
+    'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-700/50 dark:text-slate-300 dark:border-slate-600/60'
+  );
 }
 
 export function teksLencanaPosisi(b: BerkasRecord): string {
@@ -2412,7 +2465,7 @@ export async function eksporRekapMultiSheet(daftarBerkas: BerkasRecord[]): Promi
     ['2. Pemetaan (PG) — Proses PG / Entry SU', rekap.prosesPG],
     ['3. Verifikasi KORSUB — Kolom Korsub Tematik / Survei', rekap.verifikasiKorsub],
     ['4. Pemeriksaan & Persetujuan Kasi — Sudah Korsub, Belum Kasi', rekap.antreKasi],
-    ['5. Siap Serah — Sudah Kasi, Belum LOKET / PHP', rekap.kasiBelumSelesai],
+    ['5. Siap Kirim — Pak Hari Purwanto, SP BA, & 307', rekap.kasiBelumSelesai],
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoaTahap), 'Antrean Tahapan');
 

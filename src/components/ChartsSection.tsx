@@ -501,7 +501,7 @@ export default function ChartsSection({
     <>
       {tampilkanHeaderToggle && (
         <div id="bar-kontrol-grafik" className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
             <span className="w-1.5 h-4 rounded-full bg-brand-blue" />
             <span id="lbl-status-seksi-grafik">
               {grafikTampil
@@ -513,7 +513,7 @@ export default function ChartsSection({
             type="button"
             id="btn-toggle-grafik"
             onClick={onToggleGrafik}
-            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/80 shadow-xs text-[12px] font-semibold text-slate-700 flex items-center gap-2 shrink-0 w-fit transition-smooth"
+            className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#10172A] hover:bg-slate-50 dark:hover:bg-[#162038] border border-slate-200/80 dark:border-slate-700/70 shadow-xs text-[12px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 shrink-0 w-fit transition-smooth"
           >
             <svg
               className="w-4 h-4 text-brand-blue"
@@ -537,7 +537,7 @@ export default function ChartsSection({
           <section
             id="section-status-strip"
             aria-label="Pilihan Filter Status Grafik"
-            className="bg-white rounded-[20px] p-3.5 sm:px-5 shadow-card"
+            className="bg-white dark:bg-[#10172A] dark:border dark:border-slate-700/60 rounded-[20px] p-3.5 sm:px-5 shadow-card"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2" id="status-breakdown-strip">
@@ -551,7 +551,7 @@ export default function ChartsSection({
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-smooth ${
                         aktif
                           ? 'bg-brand-blue text-white border-brand-blue shadow-xs'
-                          : 'bg-[#F7F9FC] hover:bg-slate-100 text-slate-700 border-slate-200/70'
+                          : 'bg-[#F7F9FC] dark:bg-[#162038] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/70 dark:border-slate-700/60'
                       }`}
                     >
                       <span
@@ -576,10 +576,10 @@ export default function ChartsSection({
             aria-label="Grafik Tren dan Komposisi Berkas"
             className="grid grid-cols-1 xl:grid-cols-12 gap-6"
           >
-            <div className="xl:col-span-7 bg-white rounded-[20px] p-6 shadow-card flex flex-col justify-between min-w-0">
+            <div className="xl:col-span-7 bg-white dark:bg-[#10172A] dark:border dark:border-slate-700/60 rounded-[20px] p-6 shadow-card flex flex-col justify-between min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                  <h3 className="text-[17px] font-bold text-slate-900">
+                  <h3 className="text-[17px] font-bold text-slate-900 dark:text-slate-100">
                     Tren Berkas per Bulan (Tgl Posisi)
                   </h3>
                   {partsChip.length > 0 && (
@@ -588,22 +588,22 @@ export default function ChartsSection({
                       id="chart-focus-chip"
                       onClick={onHapusFocusTren}
                       title="Klik untuk hapus filter aktif grafik"
-                      className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-brand-blue hover:bg-blue-100 transition-smooth"
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-500/15 text-brand-blue dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-blue-500/25 transition-smooth"
                     >
                       {`${partsChip.join(' • ')} ×`}
                     </button>
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <div className="inline-flex rounded-lg bg-[#F7F9FC] p-0.5 border border-slate-200/80 text-[11px]">
+                  <div className="inline-flex rounded-lg bg-[#F7F9FC] dark:bg-[#162038] p-0.5 border border-slate-200/80 dark:border-slate-700/60 text-[11px]">
                     <button
                       type="button"
                       id="btn-tren-6b"
                       onClick={() => onUbahRentangTren('6B')}
                       className={
                         rentangGrafikTren === '6B'
-                          ? 'px-2.5 py-1 rounded-md font-bold bg-white text-brand-blue shadow-2xs transition-smooth'
-                          : 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                          ? 'px-2.5 py-1 rounded-md font-bold bg-white dark:bg-[#1E2B48] text-brand-blue dark:text-sky-300 shadow-2xs transition-smooth'
+                          : 'px-2.5 py-1 rounded-md font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth'
                       }
                     >
                       6 Bulan
@@ -614,8 +614,8 @@ export default function ChartsSection({
                       onClick={() => onUbahRentangTren('ALL')}
                       className={
                         rentangGrafikTren === 'ALL'
-                          ? 'px-2.5 py-1 rounded-md font-bold bg-white text-brand-blue shadow-2xs transition-smooth'
-                          : 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition-smooth'
+                          ? 'px-2.5 py-1 rounded-md font-bold bg-white dark:bg-[#1E2B48] text-brand-blue dark:text-sky-300 shadow-2xs transition-smooth'
+                          : 'px-2.5 py-1 rounded-md font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-smooth'
                       }
                     >
                       Semua Bulan
@@ -623,7 +623,7 @@ export default function ChartsSection({
                   </div>
                   <span
                     id="chart-period-label"
-                    className="px-2.5 py-1 rounded-lg border border-slate-200/80 text-[11.5px] font-medium text-slate-500 whitespace-nowrap"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200/80 dark:border-slate-700/60 text-[11.5px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap"
                   >
                     {periodLabel}
                   </span>
@@ -724,7 +724,7 @@ export default function ChartsSection({
                                 cy={t.yTotal.toFixed(1)}
                                 r={bulanPosisiFilter === t.ym ? '4.5' : '3'}
                                 fill="#1967E5"
-                                stroke="#FFFFFF"
+                                className="stroke-white dark:stroke-[#10172A]"
                                 strokeWidth="1.5"
                               />
                             )}
@@ -734,7 +734,7 @@ export default function ChartsSection({
                                 cy={t.yAktif.toFixed(1)}
                                 r={bulanPosisiFilter === t.ym ? '4' : '2.8'}
                                 fill="#FB923C"
-                                stroke="#FFFFFF"
+                                className="stroke-white dark:stroke-[#10172A]"
                                 strokeWidth="1.3"
                               />
                             )}
@@ -848,8 +848,8 @@ export default function ChartsSection({
                               onClick={() => onKlikBulanTren(t.ym)}
                               className={
                                 aktif
-                                  ? 'fill-brand-blue font-extrabold'
-                                  : 'fill-slate-500 hover:fill-brand-blue hover:font-bold'
+                                  ? 'fill-brand-blue dark:fill-sky-400 font-extrabold'
+                                  : 'fill-slate-500 dark:fill-slate-400 hover:fill-brand-blue dark:hover:fill-sky-300 hover:font-bold'
                               }
                               x={t.x.toFixed(1)}
                               y="252"
@@ -869,12 +869,12 @@ export default function ChartsSection({
                   <button
                     type="button"
                     onClick={() => onToggleGarisTren('total')}
-                    className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 transition-smooth"
+                    className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-white/5 transition-smooth"
                   >
                     <span className="w-2.5 h-2.5 rounded-full bg-brand-blue" />
                     <span
                       id="lbl-garis-total"
-                      className={`text-[12px] font-medium text-slate-700 ${
+                      className={`text-[12px] font-medium text-slate-700 dark:text-slate-200 ${
                         garisTotalTampil ? '' : 'line-through opacity-50'
                       }`}
                     >
@@ -884,12 +884,12 @@ export default function ChartsSection({
                   <button
                     type="button"
                     onClick={() => onToggleGarisTren('selesai')}
-                    className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 transition-smooth"
+                    className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-white/5 transition-smooth"
                   >
                     <span className="w-2.5 h-2.5 rounded-full bg-brand-purple" />
                     <span
                       id="lbl-garis-selesai"
-                      className={`text-[12px] font-medium text-slate-700 ${
+                      className={`text-[12px] font-medium text-slate-700 dark:text-slate-200 ${
                         garisSelesaiTampil ? '' : 'line-through opacity-50'
                       }`}
                     >
@@ -899,12 +899,12 @@ export default function ChartsSection({
                   <button
                     type="button"
                     onClick={() => onToggleGarisTren('aktif')}
-                    className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 transition-smooth"
+                    className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-white/5 transition-smooth"
                   >
                     <span className="w-2.5 h-2.5 rounded-full bg-brand-orange" />
                     <span
                       id="lbl-garis-aktif"
-                      className={`text-[12px] font-medium text-slate-700 ${
+                      className={`text-[12px] font-medium text-slate-700 dark:text-slate-200 ${
                         garisAktifTampil ? '' : 'line-through opacity-50'
                       }`}
                     >
@@ -918,7 +918,7 @@ export default function ChartsSection({
               </div>
             </div>
 
-            <div className="xl:col-span-5 bg-[#0D1126] text-white rounded-[20px] p-5 sm:p-6 shadow-card border border-white/[0.08] flex flex-col justify-between min-w-0">
+            <div className="xl:col-span-5 bg-[#0D1126] text-white rounded-[20px] p-5 sm:p-6 shadow-card border border-white/[0.08] dark:border-slate-700/60 flex flex-col justify-between min-w-0">
               {/* Header: Judul + Pill Dropdown + Overflow Menu */}
               <div>
                 <div className="flex items-center justify-between gap-2">

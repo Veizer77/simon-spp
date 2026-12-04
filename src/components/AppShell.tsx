@@ -251,7 +251,7 @@ export default function AppShell({
           <img
             src="/assets/logo-atrbpn.png"
             alt=""
-            className="atrbpn-watermark-img relative w-[290px] sm:w-[370px] lg:w-[430px] h-auto object-contain opacity-[0.095] drop-shadow-[0_12px_28px_rgba(10,37,71,0.12)]"
+            className="atrbpn-watermark-img relative w-[290px] sm:w-[370px] lg:w-[430px] h-auto object-contain opacity-[0.095] dark:opacity-[0.055] drop-shadow-[0_12px_28px_rgba(10,37,71,0.12)]"
           />
         </div>
       </div>
@@ -302,9 +302,9 @@ export default function AppShell({
             {children}
           </main>
 
-          <footer className="border-t border-slate-200/70 bg-white/70 mt-6">
-            <div className="px-4 sm:px-6 lg:px-8 max-w-[1380px] mx-auto py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11.5px] text-slate-500 text-center sm:text-left">
-              <span className="font-semibold text-slate-600">
+          <footer className="border-t border-slate-200/70 dark:border-slate-800/80 bg-white/70 dark:bg-[#0B1121]/75 mt-6 transition-colors">
+            <div className="px-4 sm:px-6 lg:px-8 max-w-[1380px] mx-auto py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11.5px] text-slate-500 dark:text-slate-400 text-center sm:text-left">
+              <span className="font-semibold text-slate-600 dark:text-slate-300">
                 SIMON SPP — Sistem Monitoring Berkas OPNAME ATR/BPN Kab. Jombang
               </span>
               <span className="tabular-nums">
@@ -323,7 +323,7 @@ export default function AppShell({
 
       <div
         id="toast-msg"
-        className={`fixed bottom-4 inset-x-3 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:max-w-md z-50 bg-navy-950 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl text-center sm:text-left transition-all duration-300 ${
+        className={`fixed bottom-4 inset-x-3 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:max-w-md z-50 bg-navy-950 dark:bg-[#131C33] dark:border dark:border-slate-700/70 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl text-center sm:text-left transition-all duration-300 ${
           toastVisible
             ? 'opacity-100 translate-y-0'
             : 'opacity-0 translate-y-3 pointer-events-none'
